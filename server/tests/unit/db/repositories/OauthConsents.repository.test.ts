@@ -113,6 +113,32 @@ describe('OauthConsentsRepository', () => {
     });
   });
 
+  describe('removeGrant', () => {
+    it("OAUTHCONSENTREPO-008: deletes only the given user's grant for the given client", async () => {
+      const { user: a } = createUser(testDb);
+      const { user: b } = createUser(testDb);
+      await seedClient(a.id, 'proto-8');
+      await seedClient(a.id, 'proto-8b');
+      await consents.upsertGrant('proto-8', a.id, '["a"]');
+      await consents.upsertGrant('proto-8', b.id, '["b"]');
+      await consents.upsertGrant('proto-8b', a.id, '["c"]');
+
+      await consents.removeGrant('proto-8', a.id);
+
+      expect(await consents.findScopes('proto-8', a.id)).toBeNull();
+      expect(await consents.findScopes('proto-8', b.id)).toEqual({ scopes: '["b"]' });
+      expect(await consents.findScopes('proto-8b', a.id)).toEqual({ scopes: '["c"]' });
+      expect(await findRow(t, OauthClients, { client_id: 'proto-8' })).not.toBeNull();
+    });
+
+    it('OAUTHCONSENTREPO-009: removing a grant that does not exist is a no-op', async () => {
+      const { user } = createUser(testDb);
+      await seedClient(user.id, 'proto-9');
+      await expect(consents.removeGrant('proto-9', user.id)).resolves.toBeUndefined();
+      expect(await consents.findScopes('proto-9', user.id)).toBeNull();
+    });
+  });
+
   // task-4-review.md F2: this is NOT a B1/D-shape regression test — that
   // shape needs TWO managed reads with different field sets on the same
   // row (task-1-rereview.md M-A/M-B), and `OauthConsentsRepository` has

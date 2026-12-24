@@ -93,6 +93,9 @@ const tours: TranslationStrings = {
   'tours.detail.minAltitude': 'Ελάχιστο υψόμετρο',
   'tours.detail.maxAltitude': 'Μέγιστο υψόμετρο',
   'tours.detail.ascent': 'Υψομετρική άνοδος',
+  'tours.shape.outAndBack': 'Μετ’ επιστροφής',
+  'tours.shape.loop': 'Κυκλική',
+  'tours.shape.turn': 'Σημείο αναστροφής',
   'tours.detail.descent': 'Υψομετρική κάθοδος',
   'tours.detail.navigationHint':
     'Η πλοήγηση ανοίγει την αφετηρία του μονοπατιού· δεν σας καθοδηγεί κατά μήκος της διαδρομής.',
@@ -593,6 +596,12 @@ const tours: TranslationStrings = {
   'tours.bike.ways.way.path': 'Μονοπάτι',
   'tours.bike.ways.way.ferry': 'Πορθμείο',
   'tours.bike.ways.way.other': 'Άλλο',
+  'tours.bike.ways.network': 'Σηματοδοτημένες ποδηλατικές διαδρομές',
+  'tours.bike.ways.network.signed': 'Σε σηματοδοτημένη διαδρομή',
+  'tours.bike.ways.network.none': 'Εκτός σηματοδοτημένης διαδρομής',
+  'tours.bike.ways.network.unknown': 'Δεν υπάρχει στα δεδομένα',
+  'tours.bike.ways.network.infoLabel': 'Τι μετρά ως σηματοδοτημένη ποδηλατική διαδρομή',
+  'tours.bike.ways.network.info': 'Ποδηλατικές διαδρομές όπως τις κατέγραψαν οι χαρτογράφοι στο OpenStreetMap.',
   'tours.bike.ways.loading': 'Διαβάζονται οι δρόμοι κατά μήκος της διαδρομής…',
   'tours.bike.ways.offline': 'Η επιφάνεια και οι βαθμοί δυσκολίας χρειάζονται σύνδεση.',
   'tours.bike.ways.failed': 'Δεν διαβάστηκαν οι δρόμοι της διαδρομής. Η ίδια η διαδρομή δεν αλλάζει.',
@@ -705,7 +714,6 @@ const tours: TranslationStrings = {
   'tours.gpxExport.noRoute': 'Αυτή η εκδρομή δεν έχει αποθηκευμένη διαδρομή για εξαγωγή.',
   'tours.gpxExport.failed': 'Το αρχείο GPX δεν δημιουργήθηκε.',
   'tours.gpxExport.share': 'Κοινοποίηση GPX',
-  'tours.gpxExport.shareShort': 'Κοινοποίηση',
   'tours.gpxExport.shareSaveFirst': 'Αποθήκευσε πρώτα τη διαδρομή για να την κοινοποιήσεις ως GPX',
   'tours.gpxExport.shareReady':
     'Το αρχείο GPX είναι έτοιμο. Πάτησε ξανά Κοινοποίηση για να ανοίξει το μενού κοινοποίησης.',
@@ -1563,5 +1571,46 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'Η λίστα δείχνει την προβολή που αναζητήσατε. Αναζητήστε ξανά για αυτήν.',
   'tours.horse.dialog.adoptGapHint':
     'Συνδέστε πρώτα το κενό με ένα χειροκίνητο τμήμα ή επιλέξτε τμήμα που ξεκινά εκεί όπου τελειώνει η διαδρομή σας.',
+  'tours.conversion.mergeTitle': 'Σχεδιασμός μαζί με άλλα ίχνη',
+  'tours.conversion.mergeHint':
+    'Προσθέστε κι άλλα εισαγόμενα ίχνη αυτού του ταξιδιού. Σχεδιάζονται ως μία εκδρομή και η δρομολόγηση κλείνει τα κενά ανάμεσά τους.',
+  'tours.conversion.mergeAddTrack': 'Προσθήκη {name}',
+  'tours.conversion.mergeUp': 'Μετακίνηση ίχνους πάνω',
+  'tours.conversion.mergeDown': 'Μετακίνηση ίχνους κάτω',
+  'tours.conversion.mergeRemove': 'Αφαίρεση ίχνους',
+  'tours.conversion.mergePieces': 'Ίχνη',
+  'tours.conversion.mergeGaps': 'Κενά που έκλεισαν',
+  'tours.conversion.adoptHintMerged': 'Σχεδιάζει μια νέα εκδρομή μέσα από όλα τα ίχνη· οι εισαγωγές μένουν ως έχουν.',
+  'tours.conversion.mergeGap': 'Κενό {distance} πριν από αυτό το ίχνος',
+  'tours.conversion.mergeGapLarge':
+    'Μεγάλο κενό {distance} ανάμεσα σε {from} και {to}. Η δρομολόγηση το καλύπτει από όποιους δρόμους βρει, κάτι που μπορεί να σημαίνει μεγάλη παράκαμψη. Ελέγξτε αυτό το τμήμα στον χάρτη πριν υιοθετήσετε την εκδρομή.',
+  'tours.conversion.mergeFull':
+    'Δεν χωρούν άλλα ίχνη: μια εκδρομή δεν μπορεί να σχεδιαστεί μέσα από περισσότερα σημεία ελέγχου.',
+  'tours.stages.suggest.title': 'Πρόταση σκελών',
+  'tours.stages.suggest.by': 'Διαίρεση κατά',
+  'tours.stages.suggest.byDistance': 'Απόσταση',
+  'tours.stages.suggest.byGain': 'Ανάβαση',
+  'tours.stages.suggest.perStage': 'Ανά σκέλος το πολύ',
+  'tours.stages.suggest.action': 'Πρόταση',
+  'tours.stages.suggest.hint': 'Μοιράζει τη διαδρομή ισομερώς. Πρώτα βλέπετε μια προεπισκόπηση.',
+  'tours.stages.suggest.noRoute': 'Τα σκέλη μπορούν να προταθούν μόλις σχεδιαστεί η διαδρομή.',
+  'tours.stages.suggest.tooShort': 'Όλη η εκδρομή χωράει σε ένα σκέλος.',
+  'tours.stages.suggest.noPlace':
+    'Κανένα σκέλος δεν μπορεί να τελειώσει σε αυτή τη διαδρομή, γιατί τα τμήματά της είναι σταθερά ή σχεδιασμένα με το χέρι. Προσθέστε μια στάση όπου μπορεί να τελειώσει ένα σκέλος.',
+  'tours.stages.suggest.over':
+    'Ορισμένα σκέλη βγαίνουν μεγαλύτερα. Κανένα σκέλος δεν μπορεί να τελειώσει σε σταθερό ή σχεδιασμένο με το χέρι τμήμα, και μια εκδρομή έχει το πολύ {max} σκέλη.',
+  'tours.stages.suggest.preview': 'Προτεινόμενα σκέλη',
+  'tours.stages.suggest.newStop': 'Νέα στάση',
+  'tours.stages.suggest.newStopsNote':
+    'Όπου δεν υπάρχει στάση κοντά στο τέλος ενός σκέλους, τοποθετείται εκεί νέα στάση. Έπειτα η διαδρομή σχεδιάζεται ξανά μέσα από τις νέες στάσεις και μπορεί να αλλάξει λίγο.',
+  'tours.stages.suggest.atStops': 'Κάθε σκέλος τελειώνει σε στάση που ήδη έχει η διαδρομή. Η διαδρομή μένει ως έχει.',
+  'tours.stages.suggest.apply': 'Εφαρμογή',
+  'tours.stages.suggest.outcome.measuring':
+    'Τα σκέλη ορίστηκαν. Η διαδρομή σχεδιάζεται ξανά μέσα από τις νέες στάσεις.',
+  'tours.stages.suggest.outcome.set': 'Τα σκέλη ορίστηκαν.',
+  'tours.stages.suggest.outcome.measured': 'Τα σκέλη ορίστηκαν. Οι νέες στάσεις αλλάζουν τη διαδρομή κατά:',
+  'tours.stages.suggest.outcome.unchanged': 'Τα σκέλη ορίστηκαν. Οι νέες στάσεις αφήνουν τη διαδρομή σχεδόν όπως ήταν.',
+  'tours.stages.suggest.outcome.unmeasured':
+    'Τα σκέλη ορίστηκαν. Δεν ήταν δυνατό να υπολογιστεί πόσο αλλάζουν τη διαδρομή οι νέες στάσεις.',
 };
 export default tours;

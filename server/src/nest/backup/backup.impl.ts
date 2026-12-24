@@ -17,11 +17,13 @@ import type { StorageService } from '../storage/storage.service';
 import { OWNER_ONLY_FILE_MODE, StorageInvalidKeyError } from '../storage/storage.types';
 import { VALID_INTERVALS } from './auto-backup.settings';
 import { extractBackupArchive, markReclaimResetPending } from './backup-archive';
+import { clearUploadsUnfinished } from './unfinished-uploads';
 import { RequestContext } from '@mikro-orm/core';
 
 import archiver from 'archiver';
 import type { Response } from 'express';
 import fs from 'fs';
+import { randomUUID } from 'node:crypto';
 import { pipeline } from 'node:stream/promises';
 import path from 'path';
 
@@ -381,8 +383,27 @@ export function restoreBackup(deps: BackupDeps, filename: string): Promise<Resto
   return deps.storage.withLocalFile('backups', filename, (zipPath) => restoreFromZip(deps, zipPath));
 }
 
-const isBackupCategory = (dir: string): dir is (typeof BACKUP_UPLOAD_CATEGORIES)[number] =>
+type UploadCategory = (typeof BACKUP_UPLOAD_CATEGORIES)[number];
+
+const isBackupCategory = (dir: string): dir is UploadCategory =>
   (BACKUP_UPLOAD_CATEGORIES as readonly string[]).includes(dir);
+
+/**
+ * Stores one unpacked upload and removes it only then: put() consumes the file it
+ * is given even when it fails, and this may be the only copy, which a first-start
+ * restore needs for its next try. So it gets a second name for the file, or a copy
+ * where the filesystem has no hard links.
+ */
+async function putUpload(storage: StorageService, category: UploadCategory, key: string, file: string, spool: string) {
+  const handover = path.join(spool, `put-${randomUUID()}`);
+  try {
+    await fs.promises.link(file, handover).catch(() => fs.promises.copyFile(file, handover));
+    await storage.put(category, key, { tmpPath: handover });
+  } finally {
+    await fs.promises.rm(handover, { force: true });
+  }
+  await fs.promises.rm(file, { force: true });
+}
 
 /**
  * Per-entry storage.put replaces the old wipe-and-cpSync (and with it the
@@ -409,7 +430,7 @@ export async function rehydrateUploads(storage: StorageService, extractedUploads
       continue;
     }
     try {
-      await storage.put(top, rel.slice(slash + 1), { tmpPath: absPath });
+      await putUpload(storage, top, rel.slice(slash + 1), absPath, path.dirname(extractedUploads));
     } catch (err) {
       if (err instanceof StorageInvalidKeyError) {
         console.warn(`Restore: skipping upload entry with an invalid key: ${rel}`);
@@ -489,6 +510,8 @@ export async function restoreFromZip({ storage, database }: BackupDeps, zipPath:
       // reopen failure comes back here instead of propagating, because the
       // files already landed and that has to be reported as "restart required".
       ({ reopenError: reinitFailed } = await database.replace(path.join(extractDir, database.archiveEntry)));
+      // Uploads a first-start restore still owed belong to the database just replaced.
+      clearUploadsUnfinished(dataDir);
 
       // Restore the bundled at-rest encryption key (if the archive carries one)
       // so the restored DB's encrypted secrets can be decrypted. Only the file

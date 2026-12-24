@@ -47,3 +47,44 @@
   --bike-trail-s3: #e5e7eb;
   --bike-trail-s4: #a78bfa;
 }
+
+/* The kinds of way run from a cyclist's own to shared: a cycle path in green,
+   a lane in teal, a quiet street in violet, a road in red, a track in amber, a
+   path in brown, a ferry in slate, anything else in grey. The road differs from
+   the cycle path in lightness too, for riders who do not tell red from green.
+   None is the blue of the route itself, so a stretch pointed at stands out. */
+:root {
+  --bike-way-cycle-path: #16a34a;
+  --bike-way-cycle-lane: #0f766e;
+  --bike-way-quiet: #8b5cf6;
+  --bike-way-road: #b91c1c;
+  --bike-way-track: #d97706;
+  --bike-way-path: #78350f;
+  --bike-way-ferry: #334155;
+  --bike-way-other: #94a3b8;
+}
+
+.dark {
+  --bike-way-cycle-path: #4ade80;
+  --bike-way-cycle-lane: #06b6d4;
+  --bike-way-quiet: #a78bfa;
+  --bike-way-road: #ef4444;
+  --bike-way-track: #fbbf24;
+  --bike-way-path: #92602a;
+  --bike-way-ferry: #e2e8f0;
+  --bike-way-other: #64748b;
+}
+
+/* Signed cycle routes in violet; off every one of them and what the data does
+   not say in two greys. */
+:root {
+  --bike-network-signed: #7c3aed;
+  --bike-network-none: #475569;
+  --bike-network-unknown: #94a3b8;
+}
+
+.dark {
+  --bike-network-signed: #a78bfa;
+  --bike-network-none: #cbd5e1;
+  --bike-network-unknown: #64748b;
+}

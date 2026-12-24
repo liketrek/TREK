@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useRef, useLayoutEffect } from 'react'
 import { usePoiExplore, type Bbox } from '../../components/Map/usePoiExplore'
 import { placeActions } from '../../components/Planner/usePlaceActions'
 import { tourRouteStyle } from '../../components/Tours/planner/tourRouteStyle'
+import { conversionPreview } from '../../components/Tours/conversion/mergeTracks'
 import { usePaddlePaint } from '../../components/Tours/paddle/paddlePaint'
 import { useWalkRoutePaint } from '../../components/Tours/walk/walkRoutePaint'
 import { useTrackPortageParts } from '../../components/Tours/paddle/useTrackPortageParts'
@@ -19,7 +20,7 @@ import { useTripPlanner } from './useTripPlanner'
 import { useTripMapCards } from './useTripMapCards'
 import { useTourWorkspace } from './useTourWorkspace'
 import { useTourOverview } from './useTourOverview'
-import { mapFocusKeyOf, offeredWaysOf, paddleLineOf } from './tourMapFocus'
+import { mapFocusKeyOf, offeredWaysOf, paddleLineOf, plannerFocusOf } from './tourMapFocus'
 import { placeFormContext } from './placeFormContext'
 
 export function useTripPlannerPage() {
@@ -58,7 +59,8 @@ export function useTripPlannerPageOf(planner: ReturnType<typeof useTripPlanner>)
 
   // PAD-06: an obstacle or area the paddle checklist asks for moves the camera as a picked search result does.
   const paddleFocus = usePaddleObstacleStore(state => state.focus)
-  const { mapFocusPoints, mapFocusKey, locationSearch } = useMapLocationSearch(tourPlanner.mapFocusKey, focusPoints, paddleFocus)
+  const plannerFocus = plannerFocusOf(tourPlanner.mapFocusKey, focusPoints, tourConversion.merge.frame, wandererBrowser.open)
+  const { mapFocusPoints, mapFocusKey, locationSearch } = useMapLocationSearch(plannerFocus.key, plannerFocus.points, paddleFocus)
 
   const trackParts = useTrackPortageParts(tourPlanner)
   // PAD-05B: the obstacles around the paddle tour in view, for the map and the rails alike.
@@ -68,8 +70,8 @@ export function useTripPlannerPageOf(planner: ReturnType<typeof useTripPlanner>)
     if (tourPlanner.mode.type === 'view-gpx') {
       const coordinates = tourPlanner.readOnlyGpxAnalysis?.routeCoordinates
       if (!coordinates?.length) return null
-      // While an editable version is previewed, the import (dashed) and the suggestion side by side.
-      if (tourConversion.line) return [coordinates, tourConversion.line]
+      // While an editable version is previewed, the import(s) (dashed) and the suggestion side by side.
+      if (tourConversion.line || tourConversion.importLines) return conversionPreview(coordinates, tourConversion.line, tourConversion.importLines)
       // A paddle track with portages marked on it: the carried stretches as their own lines.
       return trackParts ? trackParts.map(part => part.coordinates) : [coordinates]
     }
@@ -83,7 +85,7 @@ export function useTripPlannerPageOf(planner: ReturnType<typeof useTripPlanner>)
     wandererBrowser.open,
     wandererBrowser.line,
     tourPlanner.mode.type, tourPlanner.readOnlyGpxAnalysis?.routeCoordinates, tourPlanner.route, tourPlanner.routeParts,
-    tourConversion.line, trackParts,
+    tourConversion.line, tourConversion.importLines, trackParts,
   ])
   const editingRoute = tourPlanner.mode.type === 'new-draft' || tourPlanner.mode.type === 'edit-saved'
   // What no router planned is dotted; a paddle tour's portages brown, whitewater amber, gaps red, a walk's ferry blue.
@@ -97,7 +99,7 @@ export function useTripPlannerPageOf(planner: ReturnType<typeof useTripPlanner>)
     { portage: paddlePaint.portage, rapids: paddlePaint.rapids, gap: paddlePaint.gap, casing: paddlePaint.disc, ...walkPaint },
     staleRoute,
   )
-  const routeWalking = partStyle.walking ?? (route && route.length === 2 && tourConversion.line ? [true, false] : null)
+  const routeWalking = partStyle.walking ?? (route && tourConversion.line ? route.map((_, index) => index < route.length - 1) : null)
   // BIK-01 to BIK-05 and MAP-03: the stretches a tour's card points at, over the tour's own line,
   // the one being edited or an import being viewed, never over a preview beside it.
   const ownLine = editingRoute || (tourPlanner.mode.type === 'view-gpx' && !tourConversion.line)

@@ -5579,6 +5579,8 @@ const help: TranslationStrings = {
     'Klik onder ‘Dagen’ op ‘Meerdaagse tocht’. Een opmerking vertelt waar het eerste etappe-einde komt.',
   'help.guide.tour-multi-day.tip.4':
     'Etappes worden opgeslagen als je op ‘Opslaan’ klikt. Verwijdert een wijziging een etappe die op een dag van de reis staat, dan meldt TREK dat opslaan die etappe van die dag haalt.',
+  'help.guide.tour-multi-day.tip.5':
+    'Bij een lange route zet ‘Etappes voorstellen’ onder ‘Meerdaagse tocht’ alle etappe-eindes in één keer: vul in hoeveel één dag hoogstens mag zijn, klik op ‘Voorstellen’, controleer de etappes en klik op ‘Toepassen’. Daarna kun je elk etappe-einde nog met de hand verplaatsen.',
   'help.guide.tour-stages-on-days.step.5':
     'Bij elke etappe staat de dag waarop die staat. Klik op de dag om de etappe naar een andere dag te verplaatsen, of kies ‘Geen dag’ om haar eraf te halen.',
   'help.ctx.trip-tour-hike.summary':
@@ -7113,6 +7115,8 @@ const help: TranslationStrings = {
     "Ook zonder geopende tocht is de schakelaar voor pistes er, zodat je een skigebied kunt bekijken voordat je iets plant. Bij een wandeling biedt het label in plaats daarvan Via ferrata's, met het aantal routes in beeld.",
   'help.ctx.trip-tour-stages.bullet.5':
     'Met het plusje in de rij van een tocht, ‘Toevoegen aan dag’, zet je de etappes vanaf de gekozen dag op opeenvolgende dagen van de reis, of de hele tocht op die ene dag.',
+  'help.ctx.trip-tour-stages.bullet.6':
+    '‘Etappes voorstellen’, onder ‘Meerdaagse tocht’, verdeelt de route op afstand of op klim, elke etappe hoogstens de waarde die je invult. ‘Voorstellen’ toont eerst de etappes en verandert niets; ‘Toepassen’ zet ze. Een etappe eindigt bij een bestaande stop als er een in de buurt ligt, anders bij een nieuwe stop. Nieuwe stops laten de route opnieuw plannen, en daarna zegt een melding hoeveel ze veranderde. Klim wordt alleen aangeboden als de route hoogtegegevens heeft. ‘Ongedaan maken’ draait het hele voorstel in één stap terug.',
   'help.guide.tour-multi-day.step.6':
     'Wil je er weer een dagtocht van maken, klik dan op ‘Dagtocht’ en bevestig ‘Er een dagtocht van maken?’ met ‘Etappe-eindes verwijderen’. De route blijft zoals hij is.',
   'help.guide.tour-stages-on-days.step.1':
@@ -7540,7 +7544,7 @@ const help: TranslationStrings = {
   'help.guide.tour-walk-check-off.tip.1':
     'Markeringen worden per dag opgeslagen: open de wandeling vanuit de dag in de planning, niet vanuit de lijst met tochten.',
   'help.ctx.trip-tour-bike.bullet.3':
-    'De kaart ‘Ondergrond en wegen’ onder Waypoints toont waarover de route loopt: de ondergronden, de soorten wegen en het deel waarvan bekend is dat het onverhard is. Klik op een rij om die stukken op de kaart te laten oplichten.',
+    'De kaart ‘Ondergrond en wegen’ onder Waypoints toont waarover de route loopt: de ondergronden, de soorten wegen en het deel waarvan bekend is dat het onverhard is. Klik op een rij om die stukken op de kaart te laten oplichten. Onder Bewegwijzerde fietsroutes staat hoeveel van de route over zo’n route loopt.',
   'help.guide.tour-bike-profile.step.5':
     'Bekijk ‘Fietstijd’ in het Tochtoverzicht rechts. Beweeg je muis over het infopuntje om te zien hoe die wordt berekend.',
   'help.guide.tour-bike-surfaces.title': 'De ondergrond van een fietstocht bekijken',

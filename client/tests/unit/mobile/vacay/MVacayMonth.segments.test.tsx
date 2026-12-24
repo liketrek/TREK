@@ -4,6 +4,7 @@ import { render, screen } from '@testing-library/react';
 import MVacayMonth from '../../../../src/mobile/screens/vacay/MVacayMonth';
 import { personTint } from '../../../../src/mobile/screens/vacay/vacayDayModel';
 import type { DayVisualContext } from '../../../../src/mobile/screens/vacay/vacayDayModel';
+import { backgroundOf } from '../../../helpers/css';
 
 /** jsdom rewrites hsl() to rgb() on assignment — compare through the same path. */
 function asRendered(css: string): string {
@@ -59,7 +60,7 @@ describe('MVacayMonth segments', () => {
     expect(segments[0].style.background).toBe(asRendered(personTint('#3b82f6')));
     expect(segments[1].style.background).toContain('repeating-linear-gradient(45deg');
     // With overlays the cell itself stays transparent underneath them.
-    expect(cell.style.background).toBe('transparent');
+    expect(backgroundOf(cell)).toBe('transparent');
   });
 
   it('FE-MOB-MVACMS-002: a single person fills the cell without overlays', () => {

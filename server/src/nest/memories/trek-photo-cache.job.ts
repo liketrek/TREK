@@ -29,14 +29,7 @@ export class TrekPhotoCacheJob implements OnApplicationBootstrap {
         /* cache dir may not exist yet — harmless */
       }
     });
-    this.registrar.register(
-      'trek-photo-cache',
-      '0 */2 * * *',
-      () => {
-        void this.tick();
-      },
-      { timezone: 'none' },
-    );
+    this.registrar.register('trek-photo-cache', '0 */2 * * *', () => this.tick(), { timezone: 'none' });
   }
 
   async tick(): Promise<void> {

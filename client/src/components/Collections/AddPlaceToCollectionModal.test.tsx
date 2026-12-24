@@ -352,11 +352,14 @@ describe('AddPlaceToCollectionModal', () => {
     expect(screen.queryByPlaceholderText('https://…')).not.toBeInTheDocument()
   })
 
-  it('FE-COMP-ADDPLACECOL-022: a description renders a live markdown preview and is trimmed on save', async () => {
+  it('FE-COMP-ADDPLACECOL-022: a description shows once, in its field, and is trimmed on save', async () => {
     setup()
     typeName('Manual spot')
-    fireEvent.change(screen.getByPlaceholderText('Add a description…'), { target: { value: '  **Great** coffee  ' } })
-    expect(screen.getByText('Great')).toBeInTheDocument()
+    const field = screen.getByPlaceholderText('Add a description…')
+    fireEvent.change(field, { target: { value: '  **Great** coffee  ' } })
+    // Only the field holds the text: no second rendered copy under it (#3458).
+    expect(field).toHaveValue('  **Great** coffee  ')
+    expect(screen.queryByText(/Great/, { ignore: 'script, style, textarea' })).not.toBeInTheDocument()
 
     fireEvent.click(screen.getByRole('button', { name: /Add$/ }))
     await waitFor(() => expect(savedBodies).toHaveLength(1))

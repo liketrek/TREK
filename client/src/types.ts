@@ -94,6 +94,8 @@ export interface TripFile {
   place_id?: number | null
   reservation_id?: number | null
   note_id?: number | null
+  /** The chat message the file was sent with. */
+  message_id?: number | null
   uploaded_by?: number | null
   uploaded_by_name?: string | null
   uploaded_by_avatar?: string | null
@@ -110,6 +112,8 @@ export interface TripFile {
   linked_place_ids?: (number | null)[]
   /** Stops in the plan the file is pinned to (MCP's link_trip_file, plugins). */
   linked_assignment_ids?: (number | null)[]
+  /** Expenses the file is the receipt of. */
+  linked_budget_item_ids?: (number | null)[]
   /** Served download path — always present on list/create/update responses (formatFile). */
   url: string
 }

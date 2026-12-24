@@ -6,6 +6,7 @@ import { fireEvent } from '@testing-library/react'
 import PoiCategoryPill from './PoiCategoryPill'
 import { POI_CATEGORIES } from './poiCategories'
 import { corePoiCategories, pluginPoiCategories, type PoiCategoryGroups } from './usePoiCategories'
+import { backgroundOf } from '../../../tests/helpers/css'
 
 const CAFE = POI_CATEGORIES.find(c => c.key === 'cafe')!
 const BAR = POI_CATEGORIES.find(c => c.key === 'bar')!
@@ -172,7 +173,7 @@ describe('PoiCategoryPill', () => {
     fireEvent.mouseEnter(idle)
     expect(idle.style.background).toBe('var(--bg-hover)')
     fireEvent.mouseLeave(idle)
-    expect(idle.style.background).toBe('transparent')
+    expect(backgroundOf(idle)).toBe('transparent')
 
     const on = screen.getByRole('button', { name: 'Trailheads' })
     fireEvent.mouseEnter(on)

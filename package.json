@@ -34,8 +34,8 @@
   "comment:devDependencies": "jsdom is the client's test DOM. It is listed here too so npm keeps one copy at the root: vitest's built-in jsdom environment resolves it from there, and with jsdom only in the client npm nested it under client/ where vitest cannot see it. Keep the two ranges equal.",
   "devDependencies": {
     "concurrently": "^10.1.0",
-    "jsdom": "^29.1.1",
-    "knip": "^6.51.1",
+    "jsdom": "^31.2.0",
+    "knip": "^6.56.2",
     "unrun": "^0.3.1"
   },
   "comment:scarfSettings": "swagger-ui-dist ships @scarf/scarf install-time analytics; TREK sends no telemetry, so it stays off.",
@@ -54,7 +54,7 @@
     "dompurify": "^3.5.1",
     "fast-uri": "^3.1.9",
     "file-type": "^21.3.4",
-    "hono": "^4.13.18",
+    "hono": "^4.13.28",
     "ip-address": "^10.7.4",
     "js-yaml@^5.0.0": "^5.4.1",
     "multer": "^2.5.0",

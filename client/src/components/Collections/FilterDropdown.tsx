@@ -11,11 +11,14 @@ export interface FilterOption {
 
 /** Small custom dropdown — compact trigger + click-away popover. */
 export default function FilterDropdown({
+  label,
   current,
   options,
   onSelect,
   lead,
 }: {
+  /** What the row filters or sorts by. Several triggers read "All" at once, so it is part of their name and tooltip. */
+  label: string;
   current: string | number;
   options: FilterOption[];
   onSelect: (key: string | number) => void;
@@ -24,23 +27,24 @@ export default function FilterDropdown({
   const { open, setOpen, ref } = useDropdownOpen();
 
   const cur = options.find((o) => o.key === current) ?? options[0];
+  const name = `${label}: ${cur.label}`;
   return (
     <div className="col-filter" ref={ref}>
       <button
         type="button"
-        className={['col-filter-btn', open && 'open', cur.key === options[0]?.key && 'is-default']
-          .filter(Boolean)
-          .join(' ')}
+        className={['col-filter-btn', open && 'open'].filter(Boolean).join(' ')}
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="listbox"
         aria-expanded={open}
+        aria-label={name}
+        title={name}
       >
         {cur.icon ?? lead}
         <span className="col-filter-lbl">{cur.label}</span>
         <ChevronDown size={14} className="col-filter-chev" />
       </button>
       {open && (
-        <div className="col-filter-pop" role="listbox">
+        <div className="col-filter-pop" role="listbox" aria-label={label}>
           {options.map((o) => (
             <button
               key={o.key}

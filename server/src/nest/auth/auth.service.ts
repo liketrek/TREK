@@ -4,7 +4,7 @@ import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import path from 'path';
 import fs from 'fs';
-import { authenticator } from 'otplib';
+import { authenticator } from './totp';
 import QRCode from 'qrcode';
 import { randomBytes, createHash } from 'crypto';
 import type { Request, Response } from 'express';
@@ -85,11 +85,6 @@ import {
   readAppSetting,
   type AppSettingKey,
 } from '../common/app-settings.registry';
-
-// Mutates otplib module state; must run before any TOTP verify in either the
-// container singleton or the bridge instance (legacy parity — same line sat at
-// the top of services/authService.ts).
-authenticator.options = { window: 1 };
 
 const MFA_SETUP_TTL_MS = 15 * 60 * 1000;
 // Module-scoped on purpose: the bridge instance and the container singleton

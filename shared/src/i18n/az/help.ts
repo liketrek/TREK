@@ -5537,6 +5537,8 @@ const help: TranslationStrings = {
     '«Gün» altında «Çoxgünlük» düyməsinə klikləyin. Qeyd ilk mərhələ sonunun harada qoyulduğunu bildirir.',
   'help.guide.tour-multi-day.tip.4':
     'Mərhələlər «Yadda saxla» düyməsinə kliklədikdə saxlanır. Dəyişiklik səyahətin bir günündə olan mərhələni silirsə, bildiriş yadda saxladıqda onun həmin gündən çıxarılacağını xəbər verir.',
+  'help.guide.tour-multi-day.tip.5':
+    'Uzun marşrutda «Çoxgünlük» altındakı «Mərhələ təklif et» bütün mərhələ sonlarını birdən qoyur: bir günün ən çox nə qədər olacağını daxil edin, «Təklif et» düyməsini klikləyin, mərhələləri yoxlayın və «Tətbiq et» düyməsini klikləyin. Sonra hər mərhələ sonunu yenə əllə köçürə bilərsiniz.',
   'help.guide.tour-stages-on-days.step.5':
     'Hər mərhələdə onun olduğu gün göstərilir. Mərhələni başqa günə köçürmək üçün gününə klikləyin, ya da gündən çıxarmaq üçün «Gün yoxdur» seçin.',
   'help.ctx.trip-tour-hike.summary':
@@ -7045,6 +7047,8 @@ const help: TranslationStrings = {
     'Heç bir tur açıq olmadıqda da pist açarı var, beləliklə, nəyisə planlaşdırmazdan əvvəl xizək ərazisinə baxa bilərsiniz. Yürüşdə panel bunun əvəzinə görünən sahədəki marşrutların sayı ilə «Via ferrata marşrutları» təklif edir.',
   'help.ctx.trip-tour-stages.bullet.5':
     'Turun sətrindəki artı, «Günə əlavə et», mərhələləri seçdiyiniz gündən başlayaraq gündə bir mərhələ olmaqla səyahətə yerləşdirir və ya bütün turu həmin bir günə qoyur.',
+  'help.ctx.trip-tour-stages.bullet.6':
+    '«Çoxgünlük» altındakı «Mərhələ təklif et» marşrutu məsafəyə və ya qalxışa görə bölür, hər mərhələ ən çox daxil etdiyiniz dəyər qədər olur. «Təklif et» əvvəlcə mərhələləri göstərir və heç nəyi dəyişmir; «Tətbiq et» onları qoyur. Mərhələ yaxında varsa mövcud dayanacaqda, yoxdursa yeni dayanacaqda bitir. Yeni dayanacaqlar marşrutu yenidən planlaşdırır, sonra bildiriş onun nə qədər dəyişdiyini deyir. Qalxış yalnız marşrutda hündürlük məlumatı olduqda təklif olunur. «Geri qaytar» bütün təklifi bir addımda geri qaytarır.',
   'help.guide.tour-multi-day.step.6':
     'Onu yenidən bir günlük tur etmək üçün «Bir günlük» düyməsinə klikləyin və «Bir günlük tura çevrilsin?» sualını «Mərhələ sonlarını sil» ilə təsdiqləyin. Marşrut olduğu kimi qalır.',
   'help.guide.tour-stages-on-days.step.1':
@@ -7477,7 +7481,7 @@ const help: TranslationStrings = {
   'help.guide.tour-walk-check-off.tip.1':
     'İşarələr hər gün üçün ayrıca saxlanır: gəzintini turlar siyahısından deyil, plandakı öz günündən açın.',
   'help.ctx.trip-tour-bike.bullet.3':
-    '«Yol nöqtələri» altındakı «Səth və yollar» kartı marşrutun zəminini göstərir: örtüklər, yol növləri və asfaltsız olduğu məlum olan pay. Xəritədə onun hissələrini vurğulamaq üçün sətrə klikləyin.',
+    '«Yol nöqtələri» altındakı «Səth və yollar» kartı marşrutun zəminini göstərir: örtüklər, yol növləri və asfaltsız olduğu məlum olan pay. Xəritədə onun hissələrini vurğulamaq üçün sətrə klikləyin. İşarələnmiş velosiped marşrutları bölməsində marşrutun nə qədərinin belə marşrutlarla getdiyi görünür.',
   'help.guide.tour-bike-profile.step.5':
     'Sağdakı «Turun xülasəsi»ndə «Sürüş vaxtı»nı oxuyun. Necə hesablandığını görmək üçün kursoru onun məlumat nöqtəsinin üzərinə gətirin.',
   'help.guide.tour-bike-surfaces.title': 'Velosiped turunun örtüklərini görmək',

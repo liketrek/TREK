@@ -8,9 +8,12 @@ import type { GlobePin } from '../../components/AtlasGlobe/GlobePins';
 import type { ArcLayer } from '../../components/AtlasGlobe/GlobeRenderer';
 import type { GlobeSkyHandle } from '../../components/AtlasGlobe/GlobeSky';
 import { useToast } from '../../components/shared/Toast';
+import { getCurrentPositionOnce } from '../../hooks/useGeolocation';
 import { useIsDark } from '../../hooks/useIsDark';
 import { usePlaceLanguage } from '../../hooks/usePlaceLanguage';
 import { useTranslation } from '../../i18n';
+import { isNativeApp } from '../../native/platform';
+import { atlasBucketRepo } from '../../repo/atlasBucketRepo';
 import { atlasPluginLayersRepo, type PluginAtlasLayer } from '../../repo/atlasPluginLayersRepo';
 import { atlasRepo, type AtlasFlights, type AtlasPerson } from '../../repo/atlasRepo';
 import { useAddonStore } from '../../store/addonStore';
@@ -252,6 +255,35 @@ export function useAtlasGlobe({ globeRef, skyRef }: AtlasGlobeRefs) {
   }, []);
 
   const engine = useCallback((): GlobeEngine | null => globeRef.current?.engine ?? null, [globeRef]);
+
+  const [locationCountry, setLocationCountry] = useState<string | null>(null);
+  useEffect(() => {
+    // The native location bridge has its own OS permission and can prompt independently of the webview.
+    if (isNativeApp() || !navigator.permissions?.query) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+
+    async function locateCountry() {
+      try {
+        const permission = await navigator.permissions.query({ name: 'geolocation' });
+        if (signal.aborted || permission.state !== 'granted') return;
+        const { lat, lng } = await getCurrentPositionOnce({ timeout: 5000, maximumAge: 60000 });
+        if (signal.aborted) return;
+        const location = await atlasBucketRepo.locate(lat, lng, signal);
+        if (!signal.aborted) setLocationCountry(location.country_code);
+      } catch {
+        if (!signal.aborted) setLocationCountry(null);
+      }
+    }
+
+    void locateCountry();
+    return () => controller.abort();
+  }, []);
+
+  useEffect(() => {
+    if (manifest && locationCountry) engine()?.centerInitiallyOnCountry(locationCountry);
+  }, [engine, locationCountry, manifest]);
+
   // Which countries the engine keeps their regions up for; the manifest marks the engine as ready.
   const pinnedCountries = useMemo(() => (regionView ? regionViewCountries(regions) : []), [regionView, regions]);
   useEffect(() => {

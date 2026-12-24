@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest';
+import { laneOffset, laneSections, lineShape, type LatLng } from './routeLanes';
+
+// FE-MAP-LANES-001 onwards
+
+/** A straight line east of a base point, `metres` long with a vertex every 100 m; `north` shifts it sideways. */
+function road(fromM: number, toM: number, north = 0): LatLng[] {
+  const steps = Math.round(Math.abs(toM - fromM) / 100);
+  return Array.from({ length: steps + 1 }, (_, i) => {
+    const x = fromM + ((toM - fromM) * i) / steps;
+    return [north / 111_320, x / 111_320] as LatLng;
+  });
+}
+const lanes = (sections: { lane: number }[]) => sections.map((section) => section.lane);
+
+describe('laneSections', () => {
+  it('FE-MAP-LANES-001: leaves lines that share nothing on their way', () => {
+    const [a, b] = laneSections([road(0, 2000), road(0, 2000, 500)]);
+    expect(lanes(a)).toEqual([0]);
+    expect(lanes(b)).toEqual([0]);
+    expect(a[0].coords).toHaveLength(21);
+  });
+
+  it('FE-MAP-LANES-002: the way there and the way back each keep to their own right', () => {
+    const [out, back] = laneSections([road(0, 2000), road(2000, 0)]);
+    expect(lanes(out)).toEqual([1]);
+    expect(lanes(back)).toEqual([1]);
+  });
+
+  it('FE-MAP-LANES-003: a second drive the same way lies further out', () => {
+    const [first, second] = laneSections([road(0, 2000), road(0, 2000)]);
+    expect(lanes(first)).toEqual([1]);
+    expect(lanes(second)).toEqual([2]);
+  });
+
+  it('FE-MAP-LANES-004: changes lane once where the shared part ends, and loses no length', () => {
+    const [, second] = laneSections([road(0, 1000), road(0, 2000)]);
+    expect(lanes(second)).toEqual([2, 1]);
+    const end = second[0].coords[second[0].coords.length - 1];
+    expect(second[1].coords[0]).toEqual(end);
+    expect(end[1] * 111_320).toBeGreaterThan(950);
+    expect(end[1] * 111_320).toBeLessThan(1050);
+    expect(second[1].coords[second[1].coords.length - 1]).toEqual(road(0, 2000)[20]);
+  });
+
+  it('FE-MAP-LANES-005: a crossing is not a shared way', () => {
+    const across: LatLng[] = Array.from({ length: 21 }, (_, i) => [(i - 10) / 1113.2, 0.009]);
+    const [a, b] = laneSections([road(0, 2000), across]);
+    expect(lanes(a)).toEqual([0]);
+    expect(lanes(b)).toEqual([0]);
+  });
+
+  it('FE-MAP-LANES-006: keeps left where the other carriageway lies on the right', () => {
+    // Eastbound on the northern carriageway, westbound on the southern one: left-hand traffic.
+    const [out, back] = laneSections([road(0, 2000, 12), road(2000, 0, 0)]);
+    expect(lanes(out)).toEqual([-1]);
+    expect(lanes(back)).toEqual([-1]);
+  });
+
+  it('FE-MAP-LANES-007: a line that turns round shares with itself', () => {
+    const [line] = laneSections([[...road(0, 2000), ...road(2000, 0).slice(1)]]);
+    expect(lanes(line)).toEqual([1]);
+  });
+
+  it('FE-MAP-LANES-008: answers empty and single-point lines', () => {
+    expect(laneSections([])).toEqual([]);
+    expect(laneSections([[], [[1, 1]]])).toEqual([[], []]);
+  });
+});
+
+it('FE-MAP-LANES-009: laneOffset puts lanes a gap apart on either side of the way', () => {
+  expect([0, 1, 2, -1].map((lane) => laneOffset(lane, 8))).toEqual([0, 4, 12, -4]);
+});
+
+describe('lineShape', () => {
+  it('FE-MAP-LANES-010: the same way back is out and back, turning at its far end', () => {
+    const { shape, turn } = lineShape([...road(0, 2000), ...road(2000, 0).slice(1)]);
+    expect(shape).toBe('out-and-back');
+    expect(turn).toEqual(road(0, 2000)[20]);
+  });
+
+  it('FE-MAP-LANES-011: a detour on the way out only does not move the turn', () => {
+    const detour: LatLng[] = [...road(0, 600), [200 / 111_320, 600 / 111_320], [200 / 111_320, 700 / 111_320]];
+    const { shape, turn } = lineShape([...detour, ...road(700, 2000), ...road(2000, 0).slice(1)]);
+    expect(shape).toBe('out-and-back');
+    expect((turn?.[1] ?? 0) * 111_320).toBeCloseTo(2000, 0);
+  });
+
+  it('FE-MAP-LANES-012: another way back is a loop', () => {
+    const { shape, turn } = lineShape([...road(0, 1000), ...road(1000, 0, 500), [0, 0]]);
+    expect(shape).toBe('loop');
+    expect(turn).toBeNull();
+  });
+
+  it('FE-MAP-LANES-013: ending elsewhere, or a line too short to tell, is one way', () => {
+    expect(lineShape(road(0, 2000)).shape).toBe('one-way');
+    expect(lineShape([[0, 0]]).shape).toBe('one-way');
+  });
+});

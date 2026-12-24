@@ -7,7 +7,7 @@ import { buildTripFile } from '../../../helpers/factories'
 import { buildPlanner } from '../../../helpers/mobileTrip'
 import { fireEvent, render, screen, waitFor } from '../../../helpers/render'
 
-// FE-MOB-PLFILE-001 to FE-MOB-PLFILE-017
+// FE-MOB-PLFILE-001 to FE-MOB-PLFILE-018
 
 vi.mock('../../../../src/utils/fileDownload', () => ({ openFile: vi.fn(async () => undefined) }))
 
@@ -117,6 +117,19 @@ describe('PlFileAttach', () => {
     expect(openFile).toHaveBeenCalledWith('/uploads/files/voucher.pdf', 'voucher.pdf')
   })
 
+  it('FE-MOB-PLFILE-018: an attached file is removed by its own button where the record offers it (#3480)', () => {
+    const run = vi.fn(async () => undefined)
+    const attached = [
+      { id: 1, original_name: 'map.pdf', url: '/u/map.pdf', mime_type: 'application/pdf' },
+      { id: 2, original_name: 'ticket.pdf', url: '/u/ticket.pdf', mime_type: 'application/pdf' },
+    ] as unknown as TripFile[]
+    setup({ attached, removalOf: f => (f.id === 1 ? { kind: 'trash', label: 'Delete', run } : null) })
+    fireEvent.click(screen.getByRole('button', { name: 'Delete: map.pdf' }))
+    expect(run).toHaveBeenCalledTimes(1)
+    expect(screen.queryByRole('button', { name: /ticket\.pdf$/ })).toHaveTextContent('ticket.pdf')
+    expect(screen.getAllByRole('button', { name: /^(Delete|Remove link): / })).toHaveLength(1)
+  })
+
   it('FE-MOB-PLFILE-013: the link pill needs both candidates and a link handler', () => {
     const { unmount } = setup({ linkable: [ticket] })
     expect(screen.queryByRole('button', { name: 'files.link' })).not.toBeInTheDocument()
@@ -162,5 +175,21 @@ describe('PlFileAttach', () => {
     setup({ linkable: [ticket], onLink: vi.fn(async () => true) })
     const buttons = screen.getAllByRole('button').map(b => b.textContent)
     expect(buttons).toEqual(['files.link', 'files.attach'])
+  })
+
+  it('FE-MOB-PLFILE-018: long names wrap and the scrolling picker keeps each row at its full height', () => {
+    const name = `ticket-${'a'.repeat(64)}-1234.pdf`
+    setup({
+      grouped: true,
+      linkable: [buildTripFile({ id: 4, original_name: name }), ticket, map],
+      attached: [voucher],
+      files: [file('fresh.pdf')],
+      onLink: vi.fn(async () => true),
+    })
+    fireEvent.click(screen.getByRole('button', { name: 'files.link' }))
+    expect(screen.getByRole('button', { name })).toHaveClass('shrink-0')
+    for (const label of [name, 'voucher.pdf', 'fresh.pdf']) {
+      expect(screen.getByText(label)).toHaveClass('min-w-0', '[overflow-wrap:anywhere]')
+    }
   })
 })

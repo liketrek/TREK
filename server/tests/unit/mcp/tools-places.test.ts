@@ -7,6 +7,7 @@
  * container's registry (tests/helpers/mcp-test-controllers.ts), so the assertions below
  * exercise the @Tool/@ResourceTemplate path instead of the deleted registrar.
  */
+import { AppSettings } from '../../../src/db/entities/AppSettings.entity';
 import { BudgetItems } from '../../../src/db/entities/BudgetItems.entity';
 import { Categories } from '../../../src/db/entities/Categories.entity';
 import { DayAssignments } from '../../../src/db/entities/DayAssignments.entity';
@@ -14,9 +15,11 @@ import { JourneyEntries } from '../../../src/db/entities/JourneyEntries.entity';
 import { PlaceRatings } from '../../../src/db/entities/PlaceRatings.entity';
 import { PlaceRegions } from '../../../src/db/entities/PlaceRegions.entity';
 import { Places } from '../../../src/db/entities/Places.entity';
+import { Trips } from '../../../src/db/entities/Trips.entity';
 import { DomainError } from '../../../src/nest/common/domain-error';
 import { JourneyDomainService } from '../../../src/nest/journey/journey-domain.service';
 import { MapsService } from '../../../src/nest/maps/maps.service';
+import { invalidatePermissionsCache } from '../../../src/nest/permissions/permissions-cache';
 import { PlacesService } from '../../../src/nest/places/places.service';
 import { StorageService } from '../../../src/nest/storage/storage.service';
 import { makeBudgetItem } from '../../helpers/factories/budget';
@@ -24,8 +27,9 @@ import { makeTripFile } from '../../helpers/factories/files';
 import { makeDayAssignment } from '../../helpers/factories/itinerary';
 import { linkTripToJourney, makeJourney } from '../../helpers/factories/journeys';
 import { makePlace } from '../../helpers/factories/places';
-import { countRows, findRow, findRows, insertRow, updateRows } from '../../helpers/factories/rows';
-import { makeDay, makeTrip } from '../../helpers/factories/trips';
+import { countRows, deleteRows, findRow, findRows, insertRow, updateRows } from '../../helpers/factories/rows';
+import { setAppSetting } from '../../helpers/factories/settings';
+import { addTripMember, makeDay, makeTrip } from '../../helpers/factories/trips';
 import { makeUser } from '../../helpers/factories/users';
 import { FakeRealtimeService } from '../../helpers/fake-realtime';
 import { createMcpHarness, parseToolResult, parseResourceResult, type McpHarness } from '../../helpers/mcp-harness';
@@ -696,6 +700,27 @@ describe('Tool: create_and_assign_place', () => {
     });
   });
 
+  it('puts a stop of the drive on the route where the trip leaves new places out of it', async () => {
+    const { user } = await makeUser(orm);
+    const trip = await makeTrip(orm, user.id);
+    const day = await makeDay(orm, trip.id);
+    await updateRows(orm, Trips, { id: trip.id }, { route_excluded_by_default: 1 });
+
+    await withHarness(user.id, async (h) => {
+      const add = async (args: Record<string, unknown>) =>
+        (
+          parseToolResult(
+            await h.client.callTool({
+              name: 'create_and_assign_place',
+              arguments: { tripId: trip.id, dayId: day.id, ...args },
+            }),
+          ) as { assignment: { route_excluded: boolean } }
+        ).assignment.route_excluded;
+      expect(await add({ name: 'Charger', stop_type: 'charging' })).toBe(false);
+      expect(await add({ name: 'Museum' })).toBe(true);
+    });
+  });
+
   it('persists image_url on the place it creates (#37)', async () => {
     const { user } = await makeUser(orm);
     const trip = await makeTrip(orm, user.id);
@@ -709,6 +734,47 @@ describe('Tool: create_and_assign_place', () => {
         }),
       ) as any;
       expect(await imageOf(result.place.id)).toBe('https://cdn.example.com/day.jpg');
+    });
+  });
+
+  it('refuses a member without day_edit, the right assign_place_to_day asks for, and saves nothing', async () => {
+    const { user: owner } = await makeUser(orm);
+    const { user: member } = await makeUser(orm);
+    const trip = await makeTrip(orm, owner.id);
+    await addTripMember(orm, trip.id, member.id);
+    const day = await makeDay(orm, trip.id);
+    await setAppSetting(orm, 'perm_day_edit', 'trip_owner');
+    await invalidatePermissionsCache();
+    try {
+      await withHarness(member.id, async (h) => {
+        const result = await h.client.callTool({
+          name: 'create_and_assign_place',
+          arguments: { tripId: trip.id, dayId: day.id, name: 'Sneaked in', place_time: '10:00' },
+        });
+        expect(result.isError).toBe(true);
+        expect(await countRows(orm, Places, { trip: trip.id })).toBe(0);
+        expect(await countRows(orm, DayAssignments, { day: day.id })).toBe(0);
+      });
+    } finally {
+      await deleteRows(orm, AppSettings, { key: 'perm_day_edit' });
+      await invalidatePermissionsCache();
+    }
+  });
+
+  it('lets a member with place and day editing rights create and assign the place', async () => {
+    const { user: owner } = await makeUser(orm);
+    const { user: member } = await makeUser(orm);
+    const trip = await makeTrip(orm, owner.id);
+    await addTripMember(orm, trip.id, member.id);
+    const day = await makeDay(orm, trip.id);
+    await withHarness(member.id, async (h) => {
+      const result = parseToolResult(
+        await h.client.callTool({
+          name: 'create_and_assign_place',
+          arguments: { tripId: trip.id, dayId: day.id, name: 'Member stop' },
+        }),
+      ) as { assignment: { id: number } };
+      expect(await findRow(orm, DayAssignments, { id: result.assignment.id })).not.toBeNull();
     });
   });
 });
@@ -809,6 +875,20 @@ describe('Tool: search_place', () => {
         { lat: 35.6812, lng: 139.7671, radius: 8000 },
         { googleOnly: false },
       );
+    });
+  });
+
+  it('refuses a lang over 35 characters before searching', async () => {
+    const { user } = await makeUser(orm);
+    searchPlacesMock.mockClear();
+
+    await withHarness(user.id, async (h) => {
+      const result = await h.client.callTool({
+        name: 'search_place',
+        arguments: { query: 'Central Station', lang: 'a'.repeat(36) },
+      });
+      expect(result.isError).toBe(true);
+      expect(searchPlacesMock).not.toHaveBeenCalled();
     });
   });
 
@@ -1727,6 +1807,54 @@ describe('place tools and a website without a scheme (#2483)', () => {
           maxLength: 500,
         });
       }
+    });
+  });
+});
+
+// ---------------------------------------------------------------------------
+// An empty website clears the field, the way the REST place routes read it
+// ---------------------------------------------------------------------------
+
+describe('place tools and an empty website', () => {
+  const websiteOf = async (placeId: number) => (await findRow(orm, Places, { id: placeId }))?.website;
+
+  it('MCP-PLACES-3460-01: create_place, create_and_assign_place, update_place and bulk_update_places take an empty website as none', async () => {
+    const { user } = await makeUser(orm);
+    const trip = await makeTrip(orm, user.id);
+    const day = await makeDay(orm, trip.id);
+
+    await withHarness(user.id, async (h) => {
+      const created = await h.client.callTool({
+        name: 'create_place',
+        arguments: { tripId: trip.id, name: 'Chapelle', website: '' },
+      });
+      expect(created.isError).toBeFalsy();
+      const createdId = (parseToolResult(created) as { place: { id: number } }).place.id;
+      expect(await websiteOf(createdId)).toBeNull();
+
+      const assigned = await h.client.callTool({
+        name: 'create_and_assign_place',
+        arguments: { tripId: trip.id, dayId: day.id, name: 'Halles', website: '' },
+      });
+      expect(assigned.isError).toBeFalsy();
+      const assignedId = (parseToolResult(assigned) as { place: { id: number } }).place.id;
+      expect(await websiteOf(assignedId)).toBeNull();
+
+      await updateRows(orm, Places, { id: { $in: [createdId, assignedId] } }, { website: 'https://example.fr' });
+      const updated = await h.client.callTool({
+        name: 'update_place',
+        arguments: { tripId: trip.id, placeId: createdId, website: '' },
+      });
+      expect(updated.isError).toBeFalsy();
+      expect(await websiteOf(createdId)).toBeFalsy();
+      expect(await websiteOf(assignedId)).toBe('https://example.fr');
+
+      const bulk = await h.client.callTool({
+        name: 'bulk_update_places',
+        arguments: { tripId: trip.id, placeIds: [assignedId], website: '' },
+      });
+      expect(bulk.isError).toBeFalsy();
+      expect(await websiteOf(assignedId)).toBeFalsy();
     });
   });
 });

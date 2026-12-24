@@ -24,6 +24,8 @@ function appWithAllowlist(corsOrigins: string[] | null) {
   }
   app.post('/api/auth/login', (_req, res) => res.json({ ok: true }));
   app.get('/api/auth/me', (_req, res) => res.json({ ok: true }));
+  const answered = ['/.well-known/*path', '/mcp/.well-known/*path', '/oauth/*path', '/mcp', '/api/oauth/*path'];
+  app.all(answered, (_req, res) => res.json({ ok: true }));
   app.all('/plugin-frame/:pluginId/*path', (_req, res) => res.type('text/css').send('body{}'));
   app.use((err: { statusCode?: number; message?: string }, _req: Request, res: Response, _next: NextFunction) => {
     const status = err.statusCode || 500;
@@ -114,6 +116,51 @@ describe('CORS for the sandboxed plugin frame with ALLOWED_ORIGINS set (#3341)',
   it('does not open a path that only starts like the frame route', async () => {
     const res = await request(app).get('/plugin-frame-x/visa-manager/style.css').set('Origin', 'null');
     expect(res.status).toBe(403);
+  });
+});
+
+const EXTERNAL_CLIENT_CALLS = [
+  ['get', '/.well-known/oauth-authorization-server'],
+  ['get', '/.well-known/oauth-protected-resource/mcp'],
+  ['post', '/oauth/register'],
+  ['get', '/oauth/authorize'],
+  ['post', '/oauth/token'],
+  ['post', '/oauth/revoke'],
+  ['get', '/oauth/userinfo'],
+  ['post', '/mcp'],
+  ['post', '/mcp/'],
+  ['get', '/mcp/.well-known/oauth-protected-resource'],
+] as const;
+
+describe('CORS for external MCP and OAuth clients with ALLOWED_ORIGINS set (#3497)', () => {
+  const app = appWithAllowlist(['https://trek.example.com']);
+
+  it.each(EXTERNAL_CLIENT_CALLS)('answers %s %s to any origin, without credentials', async (method, path) => {
+    const res = await request(app)[method](path).set('Origin', 'https://inspector.example');
+    expect(res.status).toBe(200);
+    expect(res.headers['access-control-allow-origin']).toBe('*');
+    expect(res.headers['access-control-allow-credentials']).toBeUndefined();
+    expect(res.headers['access-control-expose-headers']).toContain('Mcp-Session-Id');
+  });
+
+  it.each(EXTERNAL_CLIENT_CALLS)('passes the preflight for %s %s', async (method, path) => {
+    const res = await request(app)
+      .options(path)
+      .set('Origin', 'https://inspector.example')
+      .set('Access-Control-Request-Method', method.toUpperCase())
+      .set('Access-Control-Request-Headers', 'authorization,content-type');
+    expect(res.status).toBe(204);
+    expect(res.headers['access-control-allow-origin']).toBe('*');
+    expect(res.headers['access-control-allow-credentials']).toBeUndefined();
+    expect(res.headers['access-control-allow-headers']).toBe('authorization,content-type');
+  });
+
+  it('keeps the allowlist on the consent routes and on paths that only look alike', async () => {
+    const paths = ['/api/oauth/authorize', '/oauth/consent', '/oauth/token/x', '/oauth/tokens'];
+    const answers = await Promise.all(
+      paths.map((path) => request(app).get(path).set('Origin', 'https://inspector.example')),
+    );
+    expect(answers.map((res) => res.status)).toEqual([403, 403, 403, 403]);
   });
 });
 

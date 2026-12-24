@@ -196,6 +196,7 @@ describe('SaveTourToCollectionDialog', () => {
 describe('TourSaveToCollectionButton', () => {
   it('FE-COLLECTION-TOURS-005: is there only with the Collections addon, and waits for the save in the planner', async () => {
     const { unmount } = render(<TourSaveToCollectionButton target={target} />);
+    expect(screen.getByTestId('tour-keep-in-collection')).toHaveTextContent(/^$/);
     fireEvent.click(screen.getByTestId('tour-keep-in-collection'));
     expect(await screen.findByTestId('keep-tour-list-2')).toBeInTheDocument();
     unmount();

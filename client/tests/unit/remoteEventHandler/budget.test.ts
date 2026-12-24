@@ -1,7 +1,7 @@
 import { describe, it, expect, beforeEach } from 'vitest';
 import { useTripStore } from '../../../src/store/tripStore';
 import { resetAllStores } from '../../helpers/store';
-import { buildBudgetItem } from '../../helpers/factories';
+import { buildBudgetItem, buildTripFile } from '../../helpers/factories';
 import type { BudgetItemMember } from '../../../src/types';
 
 beforeEach(() => {
@@ -36,6 +36,20 @@ describe('remoteEventHandler > budget', () => {
     useTripStore.getState().handleRemoteEvent({ type: 'budget:created', item: duplicate });
     const { budgetItems } = useTripStore.getState();
     expect(budgetItems).toHaveLength(2);
+  });
+
+  it('FE-WSEVT-BUDGET-020: a file stops naming an expense that is deleted or drops its receipt', () => {
+    seedData();
+    useTripStore.setState({ files: [buildTripFile({ id: 7, linked_budget_item_ids: [1, 2] })] });
+    const linked = () => useTripStore.getState().files[0].linked_budget_item_ids;
+    const send = useTripStore.getState().handleRemoteEvent;
+
+    send({ type: 'budget:updated', item: buildBudgetItem({ id: 1, receipts: undefined }) });
+    expect(linked()).toEqual([1, 2]);
+    send({ type: 'budget:updated', item: buildBudgetItem({ id: 1, receipts: [] }) });
+    expect(linked()).toEqual([2]);
+    send({ type: 'budget:deleted', itemId: 2 });
+    expect(linked()).toEqual([]);
   });
 
   it('FE-WSEVT-BUDGET-003: budget:updated replaces item in array', () => {

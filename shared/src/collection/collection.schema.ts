@@ -4,7 +4,7 @@ import {
   placeImageUrlSchema,
   placeRatingToolFieldSchema,
   placeRatingVoteSchema,
-  placeWebsiteSchema,
+  placeWebsiteFieldSchema,
 } from '../place/place.schema';
 import { tagSchema } from '../tag/tag.schema';
 
@@ -194,7 +194,7 @@ export const collectionSavePlaceRequestSchema = z.object({
   google_place_id: z.string().nullable().optional(),
   google_ftid: z.string().nullable().optional(),
   osm_id: z.string().nullable().optional(),
-  website: placeWebsiteSchema.nullable().optional(),
+  website: placeWebsiteFieldSchema.nullable().optional(),
   phone: z.string().nullable().optional(),
   status: collectionStatusSchema.optional(),
   links: collectionLinksSchema.optional(),
@@ -250,7 +250,7 @@ export const collectionPlaceUpdateRequestSchema = z.object({
   google_place_id: z.string().nullable().optional(),
   google_ftid: z.string().nullable().optional(),
   osm_id: z.string().nullable().optional(),
-  website: placeWebsiteSchema.nullable().optional(),
+  website: placeWebsiteFieldSchema.nullable().optional(),
   phone: z.string().nullable().optional(),
   price: z.number().nullable().optional(),
   currency: z.string().nullable().optional(),

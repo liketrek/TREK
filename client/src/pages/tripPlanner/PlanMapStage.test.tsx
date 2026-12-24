@@ -1,4 +1,4 @@
-// FE-PAGE-PLANNER-MAPSTAGE-001 to FE-PAGE-PLANNER-MAPSTAGE-011
+// FE-PAGE-PLANNER-MAPSTAGE-001 to FE-PAGE-PLANNER-MAPSTAGE-012
 //
 // The plan tab's map and its floating controls, rendered on their own. The map
 // and the pills are stubs that record their props, so each mode the stage
@@ -41,7 +41,7 @@ function stageProps(overrides: Partial<Record<keyof PlanMapStageProps, unknown>>
     selectedDayId: 3, selectedPlaceId: null, selectedPlace: null, showDayDetail: null, handleSelectDay: vi.fn(),
     mapPlaces: ['day places'], dayPlaces: [], dayOrderMap: {}, mapTileUrl: 'tiles', fitKey: 1,
     mapLocked: false, toggleMapLocked: vi.fn(), mapFocusPoints: ['day focus'],
-    route: ['day route'], routeWalking: ['walking'], routeSegments: ['day segments'], routeVias: ['day vias'], transitRoutesShown: true,
+    route: ['day route'], routeWalking: ['walking'], dayMapLines: { dayLegs: ['legs'], dayTours: ['tours'] }, routeSegments: ['day segments'], routeVias: ['day vias'], transitRoutesShown: true,
     handleMarkerClick: vi.fn(), handleMapClick: vi.fn(), handleMapContextMenu: vi.fn(), handlePoiClick: vi.fn(),
     visibleConnections: ['day connections'], setMapTransportDetail: vi.fn(), openBookingDetail: vi.fn(),
     roadtripActive: false, roadtripMapPlaces: ['stops'], roadtripMapLines: ['drive'], roadtripLineColors: ['red'],
@@ -203,8 +203,8 @@ describe('PlanMapStage', () => {
     const { props, container } = renderStage({ mapInsetLeft: 330, mapInsetRight: 290, selectedPlace: place, showDayDetail: { id: 3 } })
     const cluster = container.querySelector('div[style*="translateX(-50%)"][style*="z-index: 25"]') as HTMLElement
 
-    // As the browser normalizes it: half the corridor past the left inset, and no wider than the corridor.
-    expect(cluster.style.left).toBe('calc(330px + 0.5 * (100% - 330px - 290px))')
+    // As the browser normalizes it: 330px + half of (100% - 330px - 290px) folds to 50% + 20px, and no wider than the corridor.
+    expect(cluster.style.left).toBe('calc(50% + 20px)')
     expect(cluster.style.maxWidth).toBe('calc(100% - 644px)')
     expect(recorded('map')).toMatchObject({ hasInspector: true, hasDayDetail: false, selectedPlace: place })
     const poi = props.poi as unknown as Record<string, unknown>
@@ -236,5 +236,14 @@ describe('PlanMapStage', () => {
     expect(useTourActivityCompareStore.getState().mapAvailable).toBe(true)
     rerender(<PlanMapStage {...stageProps({ ...compared, roadtripActive: true })} />)
     expect(useTourActivityCompareStore.getState().mapAvailable).toBe(false)
+  })
+
+  it('FE-PAGE-PLANNER-MAPSTAGE-012: the road trip draws its own lines, the overview keeps the tours', () => {
+    renderStage()
+    expect(recorded('map')).toMatchObject({ dayLegs: ['legs'], dayTours: ['tours'] })
+    renderStage({ roadtripActive: true })
+    expect(recorded('map').dayLegs).toBeUndefined()
+    renderStage({ overviewActive: true })
+    expect(recorded('map').dayTours).toEqual(['tours'])
   })
 })

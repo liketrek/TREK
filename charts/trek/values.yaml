@@ -249,6 +249,8 @@ secretEnv:
   VAPID_PRIVATE_KEY: ""
 
 # If true, a random ENCRYPTION_KEY is generated at install and preserved across upgrades.
+# Turned on for an existing release it generates nothing: the key in the Secret stays, and an
+# empty one stays empty, because TREK already made its own key in the data volume.
 # Only with helm install/upgrade against the cluster: under `helm template`, ArgoCD or Flux
 # the chart cannot read the existing secret and renders a new key every time. TREK then
 # refuses to start rather than lose its secrets; use existingSecret in those setups.

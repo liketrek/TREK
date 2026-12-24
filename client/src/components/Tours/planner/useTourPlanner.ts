@@ -15,7 +15,7 @@ import { useLegVariants } from './useLegVariants'
 import { useRoundHikes } from './useRoundHikes'
 import { useTourMapView } from './useTourMapView'
 import { DEFAULT_ROUTING_CHOICES, useRoutingChoices, type RoutingChoices } from './useRoutingChoices'
-import { draftChoices, type DerivedTourDraft, type DraftPayload, type DraftSource } from './tourPlannerDraft'
+import { draftChoices, draftIsBlank, type DerivedTourDraft, type DraftPayload, type DraftSource } from './tourPlannerDraft'
 import { paddleEstimateOf } from './paddlePlanOf'
 import { adoptChangedPoints } from './paddleRouting'
 import { NO_PADDLE_FIELDS, paddleFieldsOf, usePaddleFields } from './usePaddleFields'
@@ -403,6 +403,8 @@ export function useTourPlanner({ tripId, active = true, onSaved, canEdit: editPe
   const stages = useTourStages({
     waypoints, line: routeCurrent ? (enrichedGeometry ?? route) : null, tourType, routerSeconds: durationSeconds,
     paddle: stagePaddle, runPaceSecondsPerKm, commit: commitWaypoints, mayEdit: mayEditPoints,
+    routing: { current: routeCurrent, failed: status === 'routing-failed', distanceM: distanceMeters ?? null },
+    historyMark: history.mark,
     draftKey: `${editingPlaceId ?? 'new'}:${newDraftGeneration}`,
     lost: stageLoss,
   })
@@ -712,25 +714,31 @@ export function useTourPlanner({ tripId, active = true, onSaved, canEdit: editPe
   const focusOwner = mode.type === 'view-gpx' || mode.type === 'edit-saved' ? `${mode.type}:${mode.placeId}` : mode.type
   useEffect(() => { setRouteProfileFocus(null) }, [focusOwner, routeAnalysis, readOnlyGpxAnalysis, readOnlyGpxTour])
 
-  useEffect(() => {
-    if (!hasUnsavedChanges) return
-    const draft: DraftPayload = { version: 11, name, description, website, plannedDurationMinutes, breakAdditionalMinutes, waypoints, maxHikingDifficulty, editingPlaceId,
+  const keptDraft = useMemo<DraftPayload | null>(() => hasUnsavedChanges
+    ? { version: 11, name, description, website, plannedDurationMinutes, breakAdditionalMinutes, waypoints, maxHikingDifficulty, editingPlaceId,
       derivedFromPlaceId, draftSource, tourType, baseRevision: revision.base, hikingPreferences, bikeProfile, ski: ski.choice,
       runProfile, runPaceSecondsPerKm,
       paddle: { boatType: paddle.boatType, waterContext: paddle.waterContext, speedKmh: paddle.speedKmh, portageSpeedKmh: paddle.portageSpeedKmh, lakeStyle: paddle.lakeStyle },
     }
-    keepDraft(draft)
-  }, [breakAdditionalMinutes,
-    derivedFromPlaceId, draftSource, description, editingPlaceId, hasUnsavedChanges, maxHikingDifficulty, name, plannedDurationMinutes, keepDraft, waypoints, website,
+    : null, [breakAdditionalMinutes,
+    derivedFromPlaceId, draftSource, description, editingPlaceId, hasUnsavedChanges, maxHikingDifficulty, name, plannedDurationMinutes, waypoints, website,
     tourType, paddle.boatType, paddle.waterContext, paddle.speedKmh, paddle.portageSpeedKmh, paddle.lakeStyle, revision.base, hikingPreferences,
     bikeProfile, ski.choice, runProfile, runPaceSecondsPerKm])
+  // A new tour nobody has begun holds nothing to keep or to lose: the account drops what it held instead.
+  const draftBlank = useMemo(() => keptDraft !== null && draftIsBlank(keptDraft), [keptDraft])
 
   useEffect(() => {
-    if (!hasUnsavedChanges) return
+    if (!keptDraft) return
+    if (draftBlank) forgetDraft()
+    else keepDraft(keptDraft)
+  }, [draftBlank, forgetDraft, keepDraft, keptDraft])
+
+  useEffect(() => {
+    if (!hasUnsavedChanges || draftBlank) return
     const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = '' }
     window.addEventListener('beforeunload', warn)
     return () => window.removeEventListener('beforeunload', warn)
-  }, [hasUnsavedChanges])
+  }, [draftBlank, hasUnsavedChanges])
 
   // CW-12: a city walk's crossings by boat; one the travellers have not taken on purpose holds the save.
   const walkFerries = useWalkFerries({ tourType, ferries: routing.ferries, routeCurrent, walkGap: routing.walkGap, waypoints, editWaypoints: commitWaypoints })

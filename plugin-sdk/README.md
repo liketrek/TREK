@@ -76,6 +76,30 @@ const data = await trek.invoke('/status')   // calls your own route, host-proxie
 trek.notify('success', 'Saved')
 ```
 
+### Add a trip tab to a standalone page
+
+A `page` plugin can keep its navigation entry and also appear in the trip planner.
+Set `"capabilities": { "tripPage": { "position": 5 } }` in the manifest. The
+zero-based position (0 to 50) opts the page in. Only dedicated `trip-page` plugins
+can replace core tabs. Older hosts keep showing the standalone page.
+
+Both entries load `client/index.html`. In `trek.onContext`, check
+`ctx.viewport?.surface === 'trip-tab'` and use `ctx.tripId` for that view.
+Validate access in the server route with a membership-checked trip read before
+returning trip-specific data.
+
+### Scroll a frame that fills the surface
+
+When the host renders your page or trip tab in fill mode, the kit sets `data-fill` on
+`<html>` and anchors `html` and `body` to the frame's height: the host does not scroll
+for you. Put your content in a `.trek-scroll` element, and give every element between
+`body` and it (typically your mount point) `height: 100%`:
+
+```html
+<style>html[data-fill] #app { height: 100%; }</style>
+<div id="app"><div class="trek-scroll"><!-- your UI --></div></div>
+```
+
 ### Keep UI state for this browser tab
 
 The opaque frame cannot use browser storage directly. The bridge provides

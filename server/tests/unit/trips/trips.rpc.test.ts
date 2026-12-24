@@ -18,12 +18,14 @@ import { createTestPluginRegistry } from '../../../src/nest-rpc/rpc-kit/testing'
 import type { AccommodationsService } from '../../../src/nest/accommodations/accommodations.service';
 import type { AddonsService } from '../../../src/nest/addons/addons.service';
 import type { TripAddonsService } from '../../../src/nest/addons/trip-addons.service';
+import { DomainError } from '../../../src/nest/common/domain-error';
 import type { DaysService } from '../../../src/nest/days/days.service';
 import type { PermissionsService } from '../../../src/nest/permissions/permissions.service';
 import { PluginRpcHost } from '../../../src/nest/plugins/host/rpc-host';
 import type { RpcRequest, RpcError } from '../../../src/nest/plugins/protocol/envelope';
 import type { RealtimeService } from '../../../src/nest/realtime/realtime.service';
 import type { ReservationsService } from '../../../src/nest/reservations/reservations.service';
+import type { TripMemberWritesService } from '../../../src/nest/trip-members/trip-member-writes.service';
 import type { TripMembersService } from '../../../src/nest/trip-members/trip-members.service';
 import type { TripMembershipService } from '../../../src/nest/trip-membership/trip-membership.service';
 import { TripsModule } from '../../../src/nest/trips/trips.module';
@@ -83,7 +85,13 @@ export function build(
   const roster = {
     removeMember: vi.fn(),
     findMember: vi.fn(async (_tripId: number, userId: number) => ({ id: userId, username: 'bob', role: 'member' })),
+    // User 8 is a guest of trip 1.
+    guestOfTrip: vi.fn(async (_tripId: number, userId: number) => userId === 8),
   } as unknown as TripMembersService & Record<string, ReturnType<typeof vi.fn>>;
+  const memberWrites = {
+    removeMember: vi.fn(async () => undefined),
+    restWriter: vi.fn((_tripId: number, user: { id: number; role: string }) => ({ writerFor: user.id })),
+  } as unknown as TripMemberWritesService & Record<string, ReturnType<typeof vi.fn>>;
   const membership = { joinTripAsMember: vi.fn(() => ({ joined: true })) } as unknown as TripMembershipService &
     Record<string, ReturnType<typeof vi.fn>>;
   // `PluginGuards.canEditAs` (nest/plugins/host/, out of this task's scope)
@@ -161,6 +169,7 @@ export function build(
     roster,
     em,
     tripAddons,
+    memberWrites,
   );
   const host = (...grants: string[]) =>
     new PluginRpcHost(
@@ -169,7 +178,19 @@ export function build(
       makeDeps(),
       createTestPluginRegistry([rpc]),
     );
-  return { trips, reservations, days, accommodations, roster, membership, realtime, permissions, tripAddons, host };
+  return {
+    trips,
+    reservations,
+    days,
+    accommodations,
+    roster,
+    membership,
+    realtime,
+    permissions,
+    tripAddons,
+    memberWrites,
+    host,
+  };
 }
 
 describe('TripsRpc reads', () => {
@@ -259,6 +280,7 @@ describe('TripsRpc reads', () => {
       f.roster,
       em,
       f.tripAddons,
+      f.memberWrites,
     );
     const host = new PluginRpcHost('p', new Set(ALL_TRIP_GRANTS), makeDeps(), createTestPluginRegistry([rpc]));
 
@@ -437,6 +459,25 @@ describe('TripsRpc membership', () => {
     expect(f.realtime.broadcast).toHaveBeenCalledWith(1, 'member:removed', { userId: 7 });
     // The removed member's sockets already in the room are asked again.
     expect(f.realtime.recheckTripAccess).toHaveBeenCalledWith({ tripId: 1, userId: 7 });
+  });
+
+  it('TRIPS-RPC-022 a guest taken off is deleted the way REST and MCP do it (#3401)', async () => {
+    const f = build();
+    expect((await f.host().dispatch(req('trips.removeMember', { tripId: 1, userId: 8 }), 42)).ok).toBe(true);
+    // The whole room hears it: the writer leaves no socket out.
+    expect(f.memberWrites.restWriter).toHaveBeenCalledWith(1, { id: 42, role: 'user' }, undefined);
+    expect(f.memberWrites.removeMember).toHaveBeenCalledWith(1, 8, { writerFor: 42 });
+    // Not the bare membership removal, which left the guest on every expense.
+    expect(f.roster.removeMember).not.toHaveBeenCalled();
+  });
+
+  it('TRIPS-RPC-023 a guest only the owner may delete is a forbidden resource', async () => {
+    const f = build();
+    vi.mocked(f.memberWrites.removeMember).mockRejectedValueOnce(
+      new DomainError(403, 'Only the owner can manage guests'),
+    );
+    const res = (await f.host().dispatch(req('trips.removeMember', { tripId: 1, userId: 8 }), 42)) as RpcError;
+    expect(res.error).toMatchObject({ code: 'RESOURCE_FORBIDDEN', message: 'Only the owner can manage guests' });
   });
 
   it('TRIPS-RPC-018 without member_manage nothing changes', async () => {

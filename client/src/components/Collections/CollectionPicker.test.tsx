@@ -1,6 +1,7 @@
-// FE-COMP-COLPICKER-001 to FE-COMP-COLPICKER-025
+// FE-COMP-COLPICKER-001 to FE-COMP-COLPICKER-028
 import React from 'react'
 import { render, screen, fireEvent, waitFor, within } from '../../../tests/helpers/render'
+import userEvent from '@testing-library/user-event'
 import type { Collection, CollectionDetailResponse, CollectionPlace } from '@trek/shared'
 import { collectionsApi } from '../../api/collections'
 import { placesLibraryRepo } from '../../repo/placesLibraryRepo'
@@ -9,6 +10,7 @@ import { useAuthStore } from '../../store/authStore'
 import { resetAllStores, seedStore } from '../../../tests/helpers/store'
 import { buildUser } from '../../../tests/helpers/factories'
 import { useTranslation } from '../../i18n/TranslationContext'
+import { DialogShell } from '../shared/DialogShell'
 import CollectionPicker from './CollectionPicker'
 
 type Props = React.ComponentProps<typeof CollectionPicker>
@@ -389,5 +391,70 @@ describe('CollectionPicker with All places', () => {
     fireEvent.click(within(screen.getByRole('listbox')).getByRole('option', { name: /Visited/ }))
 
     expect(screen.getAllByText('Belem Tower')).toHaveLength(1)
+  })
+
+  it('FE-COMP-COLPICKER-026: a filter list opens over the column instead of inside it, and closes on a click outside', async () => {
+    const { container } = setup()
+    await screen.findByText('Zebra Cafe')
+    fireEvent.click(screen.getByRole('button', { name: /All lists/ }))
+
+    // Hung on the page, so the column's clipped edge cannot cut it off.
+    const menu = screen.getByRole('listbox')
+    expect(container.contains(menu)).toBe(false)
+    expect(document.body.contains(menu)).toBe(true)
+
+    fireEvent.mouseDown(within(menu).getByRole('option', { name: /Rome/ }))
+    expect(screen.getByRole('listbox')).toBeInTheDocument()
+    fireEvent.mouseDown(document.body)
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+  })
+
+  it('FE-COMP-COLPICKER-027: a filter is set by keyboard: focus goes into its list, the arrows walk it, the pick returns to the button', async () => {
+    const user = userEvent.setup()
+    setup()
+    await screen.findByText('Zebra Cafe')
+    const trigger = screen.getByRole('button', { name: /Status.*All/ })
+    trigger.focus()
+    await user.keyboard('{Enter}')
+    const options = within(screen.getByRole('listbox', { name: 'Status' })).getAllByRole('option')
+    expect(options[0]).toHaveFocus()
+    await user.keyboard('{ArrowDown}')
+    expect(options[1]).toHaveFocus()
+    await user.keyboard('{End}')
+    expect(options[options.length - 1]).toHaveFocus()
+    await user.keyboard('{Home}{ArrowUp}{Enter}')
+
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    expect(trigger).toHaveFocus()
+    expect(trigger).toHaveAccessibleName(/^Status Want to revisit/)
+    expect(screen.queryByText('Zebra Cafe')).not.toBeInTheDocument()
+
+    // Opened again it starts on the choice held now.
+    await user.keyboard('{Enter}')
+    expect(screen.getByRole('option', { name: /Want to revisit/ })).toHaveFocus()
+  })
+
+  it('FE-COMP-COLPICKER-028: in a dialog Escape and Tab leave the list for its button and the dialog stays open', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    render(
+      <DialogShell header={null} onClose={onClose} labelledBy="dialog-title">
+        <h2 id="dialog-title">Add place</h2>
+        <Harness onSelect={vi.fn()} />
+      </DialogShell>,
+    )
+    await screen.findByText('Zebra Cafe')
+    const trigger = screen.getByRole('button', { name: /All lists/ })
+    trigger.focus()
+    await user.keyboard('{Enter}')
+    expect(screen.getByRole('option', { name: /All lists/ })).toHaveFocus()
+    await user.keyboard('{Escape}')
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    expect(trigger).toHaveFocus()
+    expect(onClose).not.toHaveBeenCalled()
+
+    await user.keyboard('{Enter}{Tab}')
+    expect(screen.queryByRole('listbox')).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: /Status.*All/ })).toHaveFocus()
   })
 })

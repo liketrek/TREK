@@ -83,6 +83,8 @@ const budget: TranslationStrings = {
   'costs.emptyText': 'Chưa có chi phí nào. Thêm cái đầu tiên của bạn.',
   'costs.spent': '{amount} đã chi tiêu',
   'costs.noDate': 'Không có ngày',
+  'costs.stillToPay': 'Chưa thanh toán',
+  'costs.stillToPaySub': 'Các khoản chi chưa thanh toán',
   'costs.noOnePaid': 'Chưa có ai trả tiền',
   'costs.youLent': 'bạn đã cho mượn {amount}',
   'costs.youBorrowed': 'bạn đã mượn {amount}',

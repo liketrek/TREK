@@ -27,9 +27,9 @@ export const atlasBucketRepo = {
     return (result.places ?? []) as BucketPlaceHit[];
   },
 
-  /** The country and region a searched place lies in, for the globe's place search. */
-  async locate(lat: number, lng: number): Promise<AtlasLocation> {
-    return (await apiClient.get('/addons/atlas/locate', { params: { lat, lng } })).data as AtlasLocation;
+  /** The country and region containing a coordinate. */
+  async locate(lat: number, lng: number, signal?: AbortSignal): Promise<AtlasLocation> {
+    return (await apiClient.get('/addons/atlas/locate', { params: { lat, lng }, signal })).data as AtlasLocation;
   },
 
   async clearVisit(itemId: number): Promise<void> {

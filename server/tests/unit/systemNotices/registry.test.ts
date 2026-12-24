@@ -81,8 +81,8 @@ describe('registry integrity', () => {
     }
     expect(release!.maxVersion).toBeUndefined();
     // The window alone is not enough: a one-time dismissal would retire it for good
-    // the first time somebody closed it.
-    expect(release!.recurring).toBe('per-version');
+    // the first time somebody closed it. It comes back per minor release, not per patch.
+    expect(release!.recurring).toBe('per-minor');
   });
 
   it('the 4.0.0 release notice is retired and its id stays reserved', () => {

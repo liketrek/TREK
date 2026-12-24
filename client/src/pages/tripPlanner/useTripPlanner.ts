@@ -30,7 +30,7 @@ import { LinkedJournalIcon } from '../../components/Trips/LinkedJournalIcon'
 import { useTripJournal } from '../../components/Trips/useTripJournalLink'
 import { usePlannerHistory } from '../../hooks/usePlannerHistory'
 import { useIsTouch } from '../../hooks/useIsTouch'
-import { usePluginStore } from '../../store/pluginStore'
+import { hasTripTab, usePluginStore } from '../../store/pluginStore'
 import type { Assignment, TripMember, Day, Reservation } from '../../types'
 import { OFM_POSITRON, DEFAULT_MAP_LAT, DEFAULT_MAP_LNG, DEFAULT_MAP_ZOOM } from '../../constants/mapDefaults'
 import { useTileUrl } from '../../hooks/useTileUrl'
@@ -57,6 +57,7 @@ import { useAssistantCompareView, useAssistantMapLink } from './useAssistantMapL
 import { useAssistantPlaceDraft } from './useAssistantPlaceDraft'
 import { usePlannerMapView } from './usePlannerMapView'
 import { useMapPlaces } from './useMapPlaces'
+import { useDayMapLines } from './useDayMapLines'
 import { useRoadtripFeed } from './useRoadtripFeed'
 import { useRoadtripStopEdits } from './useRoadtripStopEdits'
 import { useRoadtripAlternatives } from './useRoadtripAlternatives'
@@ -223,7 +224,7 @@ export function useTripPlanner({ placeLinkState }: { placeLinkState?: unknown } 
   }, [])
 
 
-  const tripPagePlugins = allPlugins.filter(p => p.type === 'trip-page')
+  const tripPagePlugins = allPlugins.filter(hasTripTab)
   const tripPluginIds = tripPagePlugins.map(p => p.id).join(',')
 
   // A trip-page plugin may replace core tabs while it's active (its manifest names
@@ -523,7 +524,11 @@ export function useTripPlanner({ placeLinkState }: { placeLinkState?: unknown } 
   const roadtripVias = useRoadtripVias(tripId, !!enabledAddons.roadtrip)
   // MDT-02: where the stages of the multi-day tours run, so a day holding one routes to and draws that stage.
   const tourStageStops = useMemo(() => tourStageStopsByPlace(tours), [tours])
-  const { route, routeWalking, routeSegments, routeVias, routeInfo, setRoute, setRouteInfo, updateRouteForDay } = useRouteCalculation({ assignments: assistantView.assignments, roadtripVias: roadtripVias.byDay, tourStageStops }, selectedDayId, routeShown, routeProfile, tripAccommodations)
+  const { route, routeWalking, routeLegs, routeSegments, routeVias, routeInfo, setRoute, setRouteInfo, updateRouteForDay } = useRouteCalculation({ assignments: assistantView.assignments, roadtripVias: roadtripVias.byDay, tourStageStops }, selectedDayId, routeShown, routeProfile, tripAccommodations)
+  const dayMapLines = useDayMapLines({
+    tripId, selectedDayId, overviewActive, assignments: assistantView.assignments, mapPlaces, places,
+    accommodations: tripAccommodations, routeLegs, tours, toursEnabled, stageStops: tourStageStops,
+  })
   const overviewVias = useMemo(() => ({ storedAssignments, viasByDay: roadtripVias.byDay }), [storedAssignments, roadtripVias.byDay])
   const tripOverview = useTripRouteOverview(tripId, days, assignments, reservations, tripAccommodations, routeProfile, overviewActive, places, overviewVias, tourStageStops)
 
@@ -633,6 +638,7 @@ export function useTripPlanner({ placeLinkState }: { placeLinkState?: unknown } 
     toursEnabled, tourPlaceIds, invalidateTourPlaceIds, reloadTourPlaceIds, selectedPlaceId, setSelectedPlaceId,
     selectedDayId, updateRouteForDay, pushUndo, forgetPlace,
     editingPlace, editingAssignmentId, placeFormDayId, placeFormPosition, roadtripRoutes, roadtripVias, viaLiesBefore,
+    driveShown: roadtripActive || (roadtripFeedActive && activeTab === 'roadtrip'),
   })
 
   const {
@@ -837,7 +843,7 @@ export function useTripPlanner({ placeLinkState }: { placeLinkState?: unknown } 
     visibleConnections, roadtripConnections, toggleConnection, allConnectionsShown, toggleAllConnections, mapTransportDetail, setMapTransportDetail,
     isMobile, isTouch,
     expandedDayIds, setExpandedDayIds, mapPlaces,
-    route, routeWalking, routeSegments, routeInfo, setRoute, setRouteInfo, updateRouteForDay,
+    route, routeWalking, dayMapLines, routeSegments, routeInfo, setRoute, setRouteInfo, updateRouteForDay,
     handleSelectDay, handlePlaceClick, handleMarkerClick, handleMapClick, handleMapContextMenu, openAddPlaceFromPoi, handlePoiClick,
     handleSavePlace, openPlaceEditor, handleDeletePlace, confirmDeletePlace, confirmDeletePlaces, confirmChangeCategory,
     handleDeleteTour,

@@ -22,6 +22,7 @@ vi.mock('../../api/client', async (importOriginal) => {
 })
 
 import { AssignModal } from './FileManagerAssignModal'
+import { backgroundOf } from '../../../tests/helpers/css'
 
 const setAssignFileId = vi.fn()
 const handleAssign = vi.fn(async (_fileId: number, _data: unknown) => {})
@@ -278,7 +279,7 @@ describe('AssignModal place list', () => {
     fireEvent.mouseEnter(free)
     expect(free.style.background).toBe('var(--bg-hover)')
     fireEvent.mouseLeave(free)
-    expect(free.style.background).toBe('transparent')
+    expect(backgroundOf(free)).toBe('transparent')
   })
 })
 
@@ -398,7 +399,7 @@ describe('AssignModal reservation list', () => {
     fireEvent.mouseEnter(free)
     expect(free.style.background).toBe('var(--bg-hover)')
     fireEvent.mouseLeave(free)
-    expect(free.style.background).toBe('transparent')
+    expect(backgroundOf(free)).toBe('transparent')
   })
 })
 

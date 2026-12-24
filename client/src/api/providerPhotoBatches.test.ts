@@ -1,4 +1,7 @@
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+import { delay, http, HttpResponse } from 'msw'
+import { server } from '../../tests/helpers/msw/server'
+import { journeyApi } from './client'
 import { PROVIDER_PHOTO_BATCH, ProviderPhotoBatchError, postProviderPhotosInBatches } from './providerPhotoBatches'
 
 describe('postProviderPhotosInBatches (#1587)', () => {
@@ -85,5 +88,66 @@ describe('postProviderPhotosInBatches (#1587)', () => {
     expect(result.added).toBe(1200)
     const largest = JSON.stringify({ provider: 'immich', asset_ids: post.mock.calls[0][0], media_types: post.mock.calls[0][1] })
     expect(largest.length).toBeLessThan(100 * 1024)
+  })
+})
+
+describe('provider-photo batches and the request timeout (#3470)', () => {
+  afterEach(() => {
+    vi.useRealTimers()
+  })
+
+  it('FE-PPBATCH-009: a first batch the server needs longer than 8 s for still lets every later batch through', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const stored: string[] = []
+    const received: number[] = []
+    server.use(
+      http.post('/api/journeys/:id/gallery/provider-photos', async ({ request }) => {
+        const body = (await request.json()) as { asset_ids: string[] }
+        received.push(body.asset_ids.length)
+        if (received.length === 1) await delay(9000)
+        stored.push(...body.asset_ids)
+        return HttpResponse.json({ photos: [], added: body.asset_ids.length })
+      }),
+    )
+    const ids = Array.from({ length: 1200 }, (_, i) => `a${i}`)
+
+    const add = journeyApi.addProviderPhotosToGallery(2, 'immich', ids)
+    const settled = add.then(
+      r => ({ ok: true, added: r.added }),
+      () => ({ ok: false, added: 0 }),
+    )
+    await vi.waitFor(() => expect(received).toHaveLength(1))
+    await vi.advanceTimersByTimeAsync(10000)
+    const result = await settled
+
+    expect(received).toEqual([500, 500, 200])
+    expect(result).toEqual({ ok: true, added: 1200 })
+    expect(stored).toHaveLength(1200)
+  })
+
+  it('FE-PPBATCH-010: the entry add sends its batches without the 8 s deadline as well', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    const received: number[] = []
+    server.use(
+      http.post('/api/journeys/entries/:id/provider-photos', async ({ request }) => {
+        const body = (await request.json()) as { asset_ids: string[] }
+        received.push(body.asset_ids.length)
+        if (received.length === 1) await delay(9000)
+        return HttpResponse.json({ photos: [], added: body.asset_ids.length })
+      }),
+    )
+    const ids = Array.from({ length: 700 }, (_, i) => `e${i}`)
+
+    const settled = journeyApi.addProviderPhotos(9, 'immich', ids).then(
+      r => ({ ok: true, added: r.added }),
+      () => ({ ok: false, added: 0 }),
+    )
+    await vi.waitFor(() => expect(received).toHaveLength(1))
+    await vi.advanceTimersByTimeAsync(10000)
+
+    const result = await settled
+
+    expect(received).toEqual([500, 200])
+    expect(result).toEqual({ ok: true, added: 700 })
   })
 })

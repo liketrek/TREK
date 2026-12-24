@@ -93,6 +93,9 @@ const tours: TranslationStrings = {
   'tours.detail.minAltitude': 'Niedrigster Punkt',
   'tours.detail.maxAltitude': 'Höchster Punkt',
   'tours.detail.ascent': 'Aufstieg',
+  'tours.shape.outAndBack': 'Hin und zurück',
+  'tours.shape.loop': 'Rundtour',
+  'tours.shape.turn': 'Wendepunkt',
   'tours.detail.descent': 'Abstieg',
   'tours.detail.navigationHint': 'Die Navigation führt zum Startpunkt, nicht entlang der Tour.',
   'tours.detail.openRoute': 'Route in einer Karten-App öffnen',
@@ -584,6 +587,12 @@ const tours: TranslationStrings = {
   'tours.bike.ways.way.path': 'Pfad',
   'tours.bike.ways.way.ferry': 'Fähre',
   'tours.bike.ways.way.other': 'Sonstige',
+  'tours.bike.ways.network': 'Ausgeschilderte Radrouten',
+  'tours.bike.ways.network.signed': 'Auf einer ausgeschilderten Route',
+  'tours.bike.ways.network.none': 'Auf keiner ausgeschilderten Route',
+  'tours.bike.ways.network.unknown': 'Nicht in den Daten',
+  'tours.bike.ways.network.infoLabel': 'Was als ausgeschilderte Radroute zählt',
+  'tours.bike.ways.network.info': 'Radrouten, wie Mapper sie in OpenStreetMap eingetragen haben.',
   'tours.bike.ways.loading': 'Wege entlang der Route werden gelesen…',
   'tours.bike.ways.offline': 'Belag und Trail-Schwierigkeit brauchen eine Verbindung.',
   'tours.bike.ways.failed':
@@ -694,7 +703,6 @@ const tours: TranslationStrings = {
   'tours.gpxExport.noRoute': 'Diese Tour hat keine gespeicherte Route zum Exportieren.',
   'tours.gpxExport.failed': 'Die GPX-Datei konnte nicht erstellt werden.',
   'tours.gpxExport.share': 'GPX teilen',
-  'tours.gpxExport.shareShort': 'Teilen',
   'tours.gpxExport.shareSaveFirst': 'Erst speichern, dann als GPX teilen',
   'tours.gpxExport.shareReady':
     'Die GPX-Datei ist bereit. Tippe noch einmal auf Teilen, um den Teilen-Dialog zu öffnen.',
@@ -1551,6 +1559,49 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'Die Liste zeigt den Kartenausschnitt, den du durchsucht hast. Suche für diesen erneut.',
   'tours.horse.dialog.adoptGapHint':
     'Schließe die Lücke zuerst mit einem manuellen Abschnitt oder wähle einen Abschnitt, der dort beginnt, wo dein Ritt endet.',
+  'tours.conversion.mergeTitle': 'Mit anderen Strecken zusammen planen',
+  'tours.conversion.mergeHint':
+    'Füge weitere importierte Strecken dieses Trips hinzu. Sie werden als eine Tour geplant, und der Router schließt die Lücken dazwischen.',
+  'tours.conversion.mergeAddTrack': '{name} hinzufügen',
+  'tours.conversion.mergeUp': 'Strecke nach oben',
+  'tours.conversion.mergeDown': 'Strecke nach unten',
+  'tours.conversion.mergeRemove': 'Strecke entfernen',
+  'tours.conversion.mergePieces': 'Strecken',
+  'tours.conversion.mergeGaps': 'Geschlossene Lücken',
+  'tours.conversion.adoptHintMerged': 'Plant eine neue Tour durch alle Strecken; die Importe bleiben, wie sie sind.',
+  'tours.conversion.mergeGap': '{distance} Lücke vor dieser Strecke',
+  'tours.conversion.mergeGapLarge':
+    'Lange Lücke von {distance} zwischen {from} und {to}. Der Router füllt sie über die Wege, die er findet, und das kann ein langer Umweg sein. Prüfe diesen Abschnitt auf der Karte, bevor du die Tour übernimmst.',
+  'tours.conversion.mergeFull':
+    'Mehr Strecken passen nicht: Durch mehr Kontrollpunkte lässt sich eine Tour nicht planen.',
+  'tours.stages.suggest.title': 'Etappen vorschlagen',
+  'tours.stages.suggest.by': 'Aufteilen nach',
+  'tours.stages.suggest.byDistance': 'Distanz',
+  'tours.stages.suggest.byGain': 'Anstieg',
+  'tours.stages.suggest.perStage': 'Pro Etappe höchstens',
+  'tours.stages.suggest.action': 'Vorschlagen',
+  'tours.stages.suggest.hint': 'Teilt die Route gleichmäßig auf. Du bekommst zuerst eine Vorschau.',
+  'tours.stages.suggest.noRoute': 'Etappen lassen sich vorschlagen, sobald die Route geplant ist.',
+  'tours.stages.suggest.tooShort': 'Die ganze Tour passt in eine Etappe.',
+  'tours.stages.suggest.noPlace':
+    'Auf dieser Route kann keine Etappe enden, weil ihre Abschnitte fest oder von Hand gezeichnet sind. Füge einen Stopp hinzu, wo eine Etappe enden kann.',
+  'tours.stages.suggest.over':
+    'Einige Etappen werden länger als das. Auf einem festen oder von Hand gezeichneten Abschnitt kann keine Etappe enden, und eine Tour hat höchstens {max} Etappen.',
+  'tours.stages.suggest.preview': 'Vorgeschlagene Etappen',
+  'tours.stages.suggest.newStop': 'Neuer Stopp',
+  'tours.stages.suggest.newStopsNote':
+    'Wo kein Stopp nahe am Ende einer Etappe liegt, kommt dort ein neuer Stopp hin. Dann wird die Route durch die neuen Stopps neu geplant und kann sich etwas ändern.',
+  'tours.stages.suggest.atStops':
+    'Jede Etappe endet an einem Stopp, den die Tour schon hat. Die Route bleibt, wie sie ist.',
+  'tours.stages.suggest.apply': 'Übernehmen',
+  'tours.stages.suggest.outcome.measuring':
+    'Die Etappen sind gesetzt. Die Route wird durch die neuen Stopps neu geplant.',
+  'tours.stages.suggest.outcome.set': 'Die Etappen sind gesetzt.',
+  'tours.stages.suggest.outcome.measured': 'Die Etappen sind gesetzt. Die neuen Stopps ändern die Route um:',
+  'tours.stages.suggest.outcome.unchanged':
+    'Die Etappen sind gesetzt. Die neuen Stopps lassen die Route fast unverändert.',
+  'tours.stages.suggest.outcome.unmeasured':
+    'Die Etappen sind gesetzt. Wie stark die neuen Stopps die Route ändern, ließ sich nicht berechnen.',
 };
 
 export default tours;

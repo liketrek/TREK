@@ -72,7 +72,14 @@ function writesThatLand() {
     );
   });
   writes.assignPlaceToDay.mockImplementation(
-    async (_trip: number, dayId: number, placeId: number, position: number | null, key?: string) => {
+    async (
+      _trip: number,
+      dayId: number,
+      placeId: number,
+      position: number | null,
+      options?: { tourStageKey?: string }
+    ) => {
+      const key = options?.tourStageKey;
       const rows = dayOf(dayId)
         .slice()
         .sort((a, b) => a.order_index - b.order_index);
@@ -153,9 +160,9 @@ describe('useTourDayChoice', () => {
 
     expect(writes.removeAssignment).toHaveBeenCalledWith(42, 2, 22);
     expect(writes.assignPlaceToDay.mock.calls).toEqual([
-      [42, 1, 9, null, 'stop-a'],
-      [42, 2, 9, null, 'stop-b'],
-      [42, 3, 9, null, 'stop-c'],
+      [42, 1, 9, null, { tourStageKey: 'stop-a' }],
+      [42, 2, 9, null, { tourStageKey: 'stop-b' }],
+      [42, 3, 9, null, { tourStageKey: 'stop-c' }],
     ]);
     expect(options.assignWhole).not.toHaveBeenCalled();
     expect(options.onToursChanged).toHaveBeenCalled();
@@ -184,7 +191,7 @@ describe('useTourDayChoice', () => {
       [42, 2, 902],
       [42, 1, 901],
     ]);
-    expect(writes.assignPlaceToDay).toHaveBeenCalledWith(42, 2, 9, 0, undefined);
+    expect(writes.assignPlaceToDay).toHaveBeenCalledWith(42, 2, 9, 0, { tourStageKey: undefined, onRoute: true });
   });
 
   it('FE-TOUR-STAGE-SPREAD-014: fewer days left than stages: the rest stay on no day, and the toast says so', async () => {
@@ -193,8 +200,8 @@ describe('useTourDayChoice', () => {
       expect(await result.current.handleAssignToDay(9, 2, undefined, 'stages')).toBe(true);
     });
     expect(writes.assignPlaceToDay.mock.calls).toEqual([
-      [42, 2, 9, null, 'stop-a'],
-      [42, 3, 9, null, 'stop-b'],
+      [42, 2, 9, null, { tourStageKey: 'stop-a' }],
+      [42, 3, 9, null, { tourStageKey: 'stop-b' }],
     ]);
     expect(options.toast.warning).toHaveBeenCalledWith(
       'tours.stages.placed {"from":2} tours.stages.placeStagesShort {"last":2}'
@@ -210,7 +217,10 @@ describe('useTourDayChoice', () => {
       await result.current.handleAssignToDay(9, 1, undefined, 'stages');
     });
     expect(writes.moveAssignment).toHaveBeenCalledWith(42, 31, 3, 1);
-    expect(writes.assignPlaceToDay.mock.calls.map((call) => call[4])).toEqual(['stop-b', 'stop-c']);
+    expect(writes.assignPlaceToDay.mock.calls.map((call) => call[4])).toEqual([
+      { tourStageKey: 'stop-b' },
+      { tourStageKey: 'stop-c' },
+    ]);
     writes.moveAssignment.mockClear();
     await act(async () => {
       await lastUndo()();
@@ -260,7 +270,7 @@ describe('useTourDayChoice', () => {
     });
     // Stage 2 comes off the end of day 2 with no via behind it, then the whole tour goes back
     // second, and the via is counted from where the spread left it, not where it started.
-    expect(writes.assignPlaceToDay).toHaveBeenLastCalledWith(42, 2, 9, 1, undefined);
+    expect(writes.assignPlaceToDay).toHaveBeenLastCalledWith(42, 2, 9, 1, { tourStageKey: undefined, onRoute: true });
     expect(options.roadtripVias.reanchor).toHaveBeenCalledTimes(1);
     expect(options.roadtripVias.reanchor).toHaveBeenCalledWith(2, {
       vias: [{ id: 700, after_order_index: 2 }],

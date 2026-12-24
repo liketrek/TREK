@@ -86,6 +86,8 @@ const budget: TranslationStrings = {
   'costs.emptyText': 'Aún no hay gastos. Añade el primero.',
   'costs.spent': '{amount} gastados',
   'costs.noDate': 'Sin fecha',
+  'costs.stillToPay': 'Por pagar',
+  'costs.stillToPaySub': 'Gastos aún sin pagar',
   'costs.noOnePaid': 'Nadie ha pagado aún',
   'costs.youLent': 'prestaste {amount}',
   'costs.youBorrowed': 'tomaste prestado {amount}',

@@ -267,6 +267,9 @@ export function belonging<T extends TrekPlace & { categoryPath?: string | null }
   });
 }
 
+// Keyed by whatever lang a request names, so it is held to a fixed size: when
+// full it starts over. Real use names a handful of languages and never gets there.
+const REGION_NAMES_MAX = 64;
 const regionNamesByLang = new Map<string, Intl.DisplayNames | null>();
 
 /**
@@ -285,6 +288,7 @@ function countryName(code: string | null | undefined, lang: string | undefined):
     } catch {
       // Not a locale tag, or a Node built without full ICU.
     }
+    if (regionNamesByLang.size >= REGION_NAMES_MAX) regionNamesByLang.clear();
     regionNamesByLang.set(locale, names);
   }
   try {

@@ -20,6 +20,7 @@ vi.mock('../../api/websocket', () => ({
 }))
 
 import CollabPanel from './CollabPanel'
+import { backgroundOf } from '../../../tests/helpers/css'
 
 let originalInnerWidth: number
 
@@ -108,7 +109,7 @@ describe('CollabPanel', () => {
     const chatButton = screen.getByRole('button', { name: /chat/i })
     expect(chatButton.style.background).toBe('var(--accent)')
     const notesButton = screen.getByRole('button', { name: /notes/i })
-    expect(notesButton.style.background).toBe('transparent')
+    expect(backgroundOf(notesButton)).toBe('transparent')
   })
 
   // FE-COMP-COLLABPANEL-007

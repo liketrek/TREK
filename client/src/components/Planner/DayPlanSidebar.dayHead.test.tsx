@@ -2,7 +2,7 @@
 // are the ones DayPlanSidebar.test.tsx renders the sidebar with.
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
-import { buildDay, buildTrip, buildUser } from '../../../tests/helpers/factories';
+import { buildAssignment, buildDay, buildPlace, buildTrip, buildUser } from '../../../tests/helpers/factories';
 import { server } from '../../../tests/helpers/msw/server';
 import { render, screen } from '../../../tests/helpers/render';
 import { resetAllStores, seedStore } from '../../../tests/helpers/store';
@@ -12,6 +12,7 @@ import { useSettingsStore } from '../../store/settingsStore';
 import { useTripStore } from '../../store/tripStore';
 import type { Accommodation } from '../../types';
 import DayPlanSidebar from './DayPlanSidebar';
+import { stopNumbersOfDay } from './stopNumbers';
 
 // ── Hoisted mock state (accessible in vi.mock factories) ────────────────────
 const mockDayNotesState = vi.hoisted(() => ({
@@ -232,5 +233,25 @@ describe('DayPlanSidebar day header', () => {
     // The head is a grid now, so the pills can sit on a row of their own under the name.
     expect(dayHeader('Day 2').style.display).toBe('grid');
     expect(dayHeader('Day 2').style.alignItems).toBe('start');
+  });
+});
+
+describe('DayPlanSidebar stop rows', () => {
+  it('FE-PLANNER-DAYPLAN-002c: each stop wears the number of its pin, a service stop none', () => {
+    const day = buildDay({ id: 10, date: '2025-06-01', title: 'Day One' });
+    const places = [
+      buildPlace({ id: 601, name: 'Pier' }),
+      buildPlace({ id: 602, name: 'Fuel', stop_type: 'fuel' }),
+      buildPlace({ id: 603, name: 'Cape' }),
+    ];
+    const assignments = {
+      '10': places.map((place, i) => buildAssignment({ id: 401 + i, day_id: 10, order_index: i, place })),
+    };
+    render(<DayPlanSidebar {...makeDefaultProps({ days: [day], places, selectedDayId: 10, assignments })} />);
+    const numbers = stopNumbersOfDay(assignments['10']);
+    expect(screen.getAllByTestId('day-plan-stop-number').map((el) => el.textContent)).toEqual(
+      [...numbers.values()].map(String)
+    );
+    expect(numbers.has(402)).toBe(false);
   });
 });

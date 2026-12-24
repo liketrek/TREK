@@ -2,9 +2,11 @@ import { act } from '@testing-library/react';
 import * as maplibregl from 'maplibre-gl';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { buildPlace } from '../../../tests/helpers/factories';
 import { render } from '../../../tests/helpers/render';
 import { resetAllStores } from '../../../tests/helpers/store';
 import type { GeoPosition, TrackingMode } from '../../hooks/useGeolocation';
+import { useRouteLegFocusStore } from '../../store/routeLegFocusStore';
 import { useSettingsStore } from '../../store/settingsStore';
 
 // The planner-waypoint, location-search and antimeridian camera cases of MapViewGL, and
@@ -231,8 +233,9 @@ vi.mock('../../services/photoService', () => ({
 import mapboxgl from 'mapbox-gl';
 import * as photoService from '../../services/photoService';
 import { groupFerratas } from '../Ferratas/ferrataGroups';
-import { MapViewGL as MapViewGLWithEngine } from './MapViewGL';
+import { LEG_HIT_LAYER_ID } from './dayLineLayers';
 import * as mapboxSetup from './mapboxSetup';
+import { MapViewGL as MapViewGLWithEngine } from './MapViewGL';
 
 // The engine is a prop, not a module import (see MapViewGL.test.tsx). This shim makes
 // the same choice glLazy.tsx makes in production.
@@ -306,6 +309,37 @@ describe('MapViewGL', () => {
       return glMap;
     });
   }
+
+  it('keeps the leg under a place pin dark on MapLibre, whose pins are placed by hand', async () => {
+    loadOnAttach();
+    const coords: [number, number][] = [
+      [3, 2],
+      [4, 3],
+    ];
+    const leg = { key: 'a', walks: false, sections: [{ coords, lane: 0 }], ends: null, detail: '5 min' };
+    render(
+      <MapViewGL places={[buildPlace({ id: 1, lat: 3, lng: 2 })]} dayLegs={[leg]} fitKey={1} glProvider="maplibre-gl" />
+    );
+    await act(async () => {});
+    const move = glMap.on.mock.calls.find(([type, layer]) => type === 'mousemove' && layer === LEG_HIT_LAYER_ID)?.[2];
+    const pin = [...glCanvasContainer.querySelectorAll<HTMLElement>('div')].find((el) =>
+      el.style.transform.endsWith('translate(20px, 30px)')
+    );
+    const over = (target: Element | undefined) => ({
+      features: [{ properties: { leg: 'a' } }],
+      lngLat: { lng: 2, lat: 3 },
+      originalEvent: { target },
+    });
+    act(() => {
+      move(over(pin?.firstElementChild ?? undefined));
+    });
+    expect(pin).toBeDefined();
+    expect(useRouteLegFocusStore.getState().hovered).toBeNull();
+    act(() => {
+      move(over(glCanvasContainer));
+    });
+    expect(useRouteLegFocusStore.getState().hovered).toBe('a');
+  });
 
   it('honors a location-search camera intent and preserves it through later route updates', async () => {
     loadOnAttach();

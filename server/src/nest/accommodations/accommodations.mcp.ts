@@ -106,7 +106,7 @@ export class AccommodationsMcp {
   @Tool({
     name: 'create_place_accommodation',
     description:
-      'Create a new place, set it as an accommodation for a date range and put it on its check-in day, in one atomic operation. Use place details from search_place results. Only use when the place does not yet exist — if it already exists, use create_accommodation directly. Set price + currency to record the accommodation cost so it shows on the item.',
+      'Create a new place, set it as an accommodation for a date range and put it on its check-in day, in one atomic operation. Use place details from search_place results. Only use when the place does not yet exist; if it already exists, use create_accommodation directly. Set price + currency to record the accommodation cost so it shows on the item. Needs place editing and day editing permission on the trip.',
     inputSchema: {
       tripId: idSchema,
       name: z.string().min(1).max(200),
@@ -192,6 +192,8 @@ export class AccommodationsMcp {
   ) {
     if (!(await this.accommodations.verifyTripAccess(tripId, ctx.userId))) return noAccess();
     if (!(await this.guards.hasTripPermission('day_edit', tripId, ctx.userId))) return permissionDenied();
+    // It also adds a new place to the trip, which REST's place route and create_place ask 'place_edit' for.
+    if (!(await this.guards.hasTripPermission('place_edit', tripId, ctx.userId))) return permissionDenied();
     const dayErrors = await this.accommodations.validateAccommodationRefs(tripId, undefined, start_day_id, end_day_id);
     if (dayErrors.length > 0)
       return { content: [{ type: 'text' as const, text: dayErrors.map((e) => e.message).join(', ') }], isError: true };

@@ -28,6 +28,7 @@ import { weekFromPeriods } from '../../../../components/Planner/placeHours'
 import type { PlaceOpeningHours } from '@trek/shared'
 import PlTimeFields from './PlTimeFields'
 import PlFileAttach from './PlFileAttach'
+import { useAttachedPlaceFiles } from '../../../../components/Planner/usePlaceFileRemoval'
 import MLinkedCosts from './MLinkedCosts'
 import PlaceDetailsColumn from '../../../../components/Planner/PlaceDetailsColumn'
 import { PlaceImageSection } from '../../../../components/Planner/PlaceFormMedia'
@@ -106,6 +107,7 @@ export default function MPlaceEditSheet({ planner, onOpenExpense }: MPlaceEditSh
   // the edit chrome doesn't flip to "add" while fading out.
   const [sheetPlace, setSheetPlace] = useState<Place | null>(null)
   const [sheetAssignmentId, setSheetAssignmentId] = useState<number | null>(null)
+  const placeFiles = useAttachedPlaceFiles(sheetPlace?.id, sheetAssignmentId)
   const [sheetDayId, setSheetDayId] = useState<number | null>(null)
   const [selectedTripPlaceId, setSelectedTripPlaceId] = useState<number | null>(null)
   const tagField = usePlaceTags({ tripId: planner.tripId, place: sheetPlace, tags: form.tags, setForm, t, toast })
@@ -354,12 +356,10 @@ export default function MPlaceEditSheet({ planner, onOpenExpense }: MPlaceEditSh
             />
           )}
 
-          {canUploadFiles && (
+          {(canUploadFiles || placeFiles.attached.length > 0) && (
             <PlFileAttach
-              planner={planner}
-              files={pendingFiles}
-              onAdd={addFiles}
-              onRemove={removeFile}
+              planner={planner} canAttach={!!canUploadFiles} {...placeFiles}
+              files={pendingFiles} onAdd={addFiles} onRemove={removeFile}
             />
           )}
         </FormSheetSection>

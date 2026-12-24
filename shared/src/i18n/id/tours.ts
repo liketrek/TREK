@@ -88,6 +88,9 @@ const tours: TranslationStrings = {
   'tours.detail.minAltitude': 'Ketinggian minimum',
   'tours.detail.maxAltitude': 'Ketinggian maksimum',
   'tours.detail.ascent': 'Total kenaikan elevasi',
+  'tours.shape.outAndBack': 'Pergi pulang',
+  'tours.shape.loop': 'Melingkar',
+  'tours.shape.turn': 'Titik balik',
   'tours.detail.descent': 'Total penurunan elevasi',
   'tours.detail.navigationHint': 'Navigasi membuka titik awal jalur, bukan memberikan panduan sepanjang rute.',
   'tours.detail.openRoute': 'Buka rute di aplikasi peta',
@@ -578,6 +581,12 @@ const tours: TranslationStrings = {
   'tours.bike.ways.way.path': 'Jalan setapak',
   'tours.bike.ways.way.ferry': 'Feri',
   'tours.bike.ways.way.other': 'Lainnya',
+  'tours.bike.ways.network': 'Rute sepeda bertanda',
+  'tours.bike.ways.network.signed': 'Di rute bertanda',
+  'tours.bike.ways.network.none': 'Tidak di rute bertanda',
+  'tours.bike.ways.network.unknown': 'Tidak ada di data',
+  'tours.bike.ways.network.infoLabel': 'Apa yang dihitung sebagai rute sepeda bertanda',
+  'tours.bike.ways.network.info': 'Rute sepeda seperti yang dicatat para pemeta di OpenStreetMap.',
   'tours.bike.ways.loading': 'Membaca jalan di sepanjang rute…',
   'tours.bike.ways.offline': 'Permukaan dan tingkat jalur memerlukan koneksi.',
   'tours.bike.ways.failed': 'Jalan di sepanjang rute tidak dapat dibaca. Rutenya sendiri tidak berubah.',
@@ -686,7 +695,6 @@ const tours: TranslationStrings = {
   'tours.gpxExport.noRoute': 'Tur ini tidak punya rute tersimpan untuk diekspor.',
   'tours.gpxExport.failed': 'File GPX tidak dapat dibuat.',
   'tours.gpxExport.share': 'Bagikan GPX',
-  'tours.gpxExport.shareShort': 'Bagikan',
   'tours.gpxExport.shareSaveFirst': 'Simpan tur dulu untuk membagikannya sebagai GPX',
   'tours.gpxExport.shareReady': 'File GPX sudah siap. Ketuk Bagikan sekali lagi untuk membuka lembar berbagi.',
   'tours.gpxExport.shareFailed': 'Berbagi tidak berhasil. File GPX masih bisa diunduh.',
@@ -1507,5 +1515,47 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'Daftar menampilkan tampilan yang Anda cari. Cari lagi untuk tampilan ini.',
   'tours.horse.dialog.adoptGapHint':
     'Sambungkan celah dengan bagian manual terlebih dahulu, atau pilih bagian yang dimulai di tempat perjalanan Anda berakhir.',
+  'tours.conversion.mergeTitle': 'Rencanakan bersama jejak lain',
+  'tours.conversion.mergeHint':
+    'Tambahkan jejak impor lain dari perjalanan ini. Semuanya direncanakan sebagai satu tur, dan router menutup celah di antaranya.',
+  'tours.conversion.mergeAddTrack': 'Tambahkan {name}',
+  'tours.conversion.mergeUp': 'Pindahkan jejak ke atas',
+  'tours.conversion.mergeDown': 'Pindahkan jejak ke bawah',
+  'tours.conversion.mergeRemove': 'Hapus jejak',
+  'tours.conversion.mergePieces': 'Jejak',
+  'tours.conversion.mergeGaps': 'Celah yang ditutup',
+  'tours.conversion.adoptHintMerged': 'Merencanakan tur baru melalui semua jejak; impor tetap seperti semula.',
+  'tours.conversion.mergeGap': 'Celah {distance} sebelum jejak ini',
+  'tours.conversion.mergeGapLarge':
+    'Celah panjang {distance} antara {from} dan {to}. Router mengisinya lewat jalan apa pun yang ditemukannya, yang bisa berupa jalan memutar yang jauh. Periksa bagian itu di peta sebelum Anda mengambil tur ini.',
+  'tours.conversion.mergeFull':
+    'Tidak ada jejak lagi yang muat: satu tur tidak dapat direncanakan melalui lebih banyak titik kontrol.',
+  'tours.stages.suggest.title': 'Sarankan etape',
+  'tours.stages.suggest.by': 'Bagi menurut',
+  'tours.stages.suggest.byDistance': 'Jarak',
+  'tours.stages.suggest.byGain': 'Tanjakan',
+  'tours.stages.suggest.perStage': 'Paling banyak per etape',
+  'tours.stages.suggest.action': 'Sarankan',
+  'tours.stages.suggest.hint': 'Membagi rute secara merata. Anda melihat pratinjau terlebih dahulu.',
+  'tours.stages.suggest.noRoute': 'Etape dapat disarankan setelah rute direncanakan.',
+  'tours.stages.suggest.tooShort': 'Seluruh tur muat dalam satu etape.',
+  'tours.stages.suggest.noPlace':
+    'Tidak ada etape yang bisa berakhir di rute ini karena ruasnya tetap atau digambar tangan. Tambahkan perhentian di tempat etape bisa berakhir.',
+  'tours.stages.suggest.over':
+    'Beberapa etape menjadi lebih panjang dari itu. Etape tidak bisa berakhir di ruas tetap atau yang digambar tangan, dan satu tur paling banyak punya {max} etape.',
+  'tours.stages.suggest.preview': 'Etape yang disarankan',
+  'tours.stages.suggest.newStop': 'Perhentian baru',
+  'tours.stages.suggest.newStopsNote':
+    'Jika tidak ada perhentian di dekat akhir sebuah etape, perhentian baru dipasang di sana. Lalu rute direncanakan ulang melalui perhentian baru dan bisa sedikit berubah.',
+  'tours.stages.suggest.atStops':
+    'Setiap etape berakhir di perhentian yang sudah ada di tur. Rute tetap seperti semula.',
+  'tours.stages.suggest.apply': 'Terapkan',
+  'tours.stages.suggest.outcome.measuring':
+    'Etape sudah diatur. Rute sedang direncanakan ulang melalui perhentian baru.',
+  'tours.stages.suggest.outcome.set': 'Etape sudah diatur.',
+  'tours.stages.suggest.outcome.measured': 'Etape sudah diatur. Perhentian baru mengubah rute sebesar:',
+  'tours.stages.suggest.outcome.unchanged': 'Etape sudah diatur. Perhentian baru membuat rute hampir tidak berubah.',
+  'tours.stages.suggest.outcome.unmeasured':
+    'Etape sudah diatur. Seberapa besar perhentian baru mengubah rute tidak dapat dihitung.',
 };
 export default tours;

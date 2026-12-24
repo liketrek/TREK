@@ -60,6 +60,15 @@ describe('buildMailPrompt', () => {
     expect(MAIL_READ_USER_TEXT).not.toContain('emit_bookings');
   });
 
+  it('reads a seat receipt as its legs once each, a change to review and no fare (#3446)', () => {
+    const prompt = buildMailPrompt(TRIPS, '2026-11-13');
+    expect(prompt).toContain(
+      'A separate receipt for extras bought for a booking made before (seats, bags, an upgrade) is a change',
+    );
+    expect(prompt).toContain('never write a reservation per passenger');
+    expect(prompt).toContain('The fee of an extra is not the fare: leave "price" out.');
+  });
+
   it('asks for a trip reference next to every booking', () => {
     expect(MAIL_READ_JSON_SCHEMA.properties.bookings.items.required).toEqual(['kind', 'reservations', 'trip_ref']);
   });

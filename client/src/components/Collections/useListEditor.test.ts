@@ -1,4 +1,4 @@
-// FE-COMP-LISTEDITORHOOK-001 to FE-COMP-LISTEDITORHOOK-012: the list create / edit logic
+// FE-COMP-LISTEDITORHOOK-001 to FE-COMP-LISTEDITORHOOK-013: the list create / edit logic
 // behind both the desktop dialog and the phone sheet.
 import { act, renderHook } from '@testing-library/react';
 import type { Collection } from '@trek/shared';
@@ -251,5 +251,36 @@ describe('useListEditor', () => {
       await result.current.save();
     });
     expect(actions.updateCollection).toHaveBeenCalledWith(4, expect.objectContaining({ icon: 'Heart' }));
+  });
+
+  it('FE-COMP-LISTEDITORHOOK-013: a cover search without an Unsplash key, or with no hits, says why (#3457)', async () => {
+    const { result } = setup();
+    act(() => result.current.setCoverQuery('alps'));
+    searchCovers.mockRejectedValueOnce({
+      response: { status: 502, data: { error: 'Unsplash refused', code: 'unsplash_key_needed' } },
+    });
+    await act(async () => {
+      await result.current.searchCover();
+    });
+    expect(result.current.coverResults).toEqual([]);
+    expect(result.current.coverSearchError).toBe('dashboard.unsplashKeyNeeded');
+
+    searchCovers.mockRejectedValueOnce({ response: { status: 500, data: {} } });
+    await act(async () => {
+      await result.current.searchCover();
+    });
+    expect(result.current.coverSearchError).toBe('dashboard.coverSearchError');
+
+    searchCovers.mockResolvedValueOnce({ photos: [] });
+    await act(async () => {
+      await result.current.searchCover();
+    });
+    expect(result.current.coverSearchError).toBe('dashboard.unsplashNoResults');
+
+    await act(async () => {
+      await result.current.searchCover();
+    });
+    expect(result.current.coverResults).toHaveLength(1);
+    expect(result.current.coverSearchError).toBe('');
   });
 });

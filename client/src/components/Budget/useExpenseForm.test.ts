@@ -21,7 +21,7 @@ vi.mock('./receiptUploads', () => ({
   ),
 }));
 
-// FE-BUDGET-EXPFORM-001 to FE-BUDGET-EXPFORM-028
+// FE-BUDGET-EXPFORM-001 to FE-BUDGET-EXPFORM-032
 
 const PEOPLE: TripMember[] = [
   { id: 1, username: 'alice', avatar_url: null },
@@ -34,6 +34,7 @@ let updateBudgetItem: ReturnType<typeof vi.fn>;
 let addToast: ReturnType<typeof vi.fn>;
 
 interface Options {
+  people?: typeof PEOPLE;
   editing?: BudgetItem | null;
   prefill?: ExpensePrefill;
   oneSaveAtATime?: boolean;
@@ -46,7 +47,7 @@ function setup(options: Options = {}) {
     useExpenseForm({
       tripId: 7,
       base: 'EUR',
-      people: PEOPLE,
+      people: options.people ?? PEOPLE,
       me: 1,
       editing: options.editing ?? null,
       prefill: options.prefill,
@@ -181,6 +182,11 @@ describe('useExpenseForm: where it starts', () => {
       members: [{ user_id: 1, paid: 0, username: 'alice', amount: 15 }],
     } as Partial<BudgetItem>);
     expect(solo(custom).showSplit).toBe(true);
+    // Paid or not is asked exactly where the payer is not (#3474).
+    expect(solo(null)).toMatchObject({ showPaid: true, paid: true });
+    expect(solo(buildBudgetItem({ payers: [], members: [] }))).toMatchObject({ showPaid: true, paid: false });
+    expect(solo(custom).showPaid).toBe(false);
+    expect(setup().result.current.showPaid).toBe(false);
   });
 
   it('FE-BUDGET-EXPFORM-003: an edited expense reopens with its payer, its custom split, its note and receipts', () => {
@@ -711,5 +717,105 @@ describe('useExpenseForm: offline', () => {
     await save(plain.result);
     expect(addBudgetItem).toHaveBeenCalledWith(7, expect.objectContaining({ name: 'Lunch', total_price: 12 }));
     expect(plain.onSaved).toHaveBeenCalled();
+  });
+});
+
+describe('useExpenseForm: someone who left the trip', () => {
+  const share = (user_id: number, username: string, amount: number | null = null) => ({
+    user_id,
+    username,
+    amount,
+    paid: 0,
+  });
+  const dinner = (over: Partial<BudgetItem> = {}) =>
+    buildBudgetItem({
+      id: 40,
+      name: 'Dinner',
+      total_price: 90,
+      currency: 'EUR',
+      payers: [{ user_id: 1, amount: 90 }],
+      members: [share(1, 'alice'), share(2, 'bob'), share(3, 'carol')],
+      ...over,
+    });
+  const lines = (...parts: number[][]) =>
+    JSON.stringify({ items: parts.map((ids, i) => ({ name: `Line ${i}`, price: '30', parts: ids })) });
+  const listed = (result: ReturnType<typeof setup>['result']) => result.current.formPeople.map((p) => p.username);
+
+  it('FE-BUDGET-EXPFORM-033: on a trip of one a table row without a total yet starts as paid, one with a total does not', () => {
+    const people = PEOPLE.slice(0, 1);
+    const row = dinner({ total_price: 0, payers: [], members: [], ticket_json: null });
+    expect(setup({ people, editing: row }).result.current.payerId).toBe(1);
+    expect(setup({ people, editing: { ...row, total_price: 9 } }).result.current.payerId).toBe(0);
+    expect(setup({ editing: row }).result.current.payerId).toBe(0);
+  });
+
+  it('FE-BUDGET-EXPFORM-029: is listed after the members only on an expense that names them', () => {
+    expect(listed(setup({ editing: dinner() }).result)).toEqual(['alice', 'bob', 'carol']);
+    const paid = dinner({
+      payers: [{ user_id: 4, amount: 90, username: 'dave' }],
+      members: [share(1, 'alice'), share(2, 'bob')],
+    });
+    expect(listed(setup({ editing: paid }).result)).toEqual(['alice', 'bob', 'dave']);
+    const without = dinner({ members: [share(1, 'alice'), share(2, 'bob')] });
+    expect(listed(setup({ editing: without }).result)).toEqual(['alice', 'bob']);
+    expect(listed(setup().result)).toEqual(['alice', 'bob']);
+  });
+
+  it('FE-BUDGET-EXPFORM-030: unticked, they leave the split and the rest share the whole', async () => {
+    const { result } = setup({ editing: dinner() });
+    act(() => result.current.toggleParticipant(3));
+    // Still listed, so a slip can be ticked again before saving.
+    expect(listed(result)).toEqual(['alice', 'bob', 'carol']);
+    expect(result.current.equalShares).toEqual({ 1: 45, 2: 45 });
+    await save(result);
+    expect(updateBudgetItem.mock.calls[0][2]).toMatchObject({
+      total_price: 90,
+      member_ids: [1, 2],
+      members: [
+        { user_id: 1, amount: null },
+        { user_id: 2, amount: null },
+      ],
+    });
+  });
+
+  it('FE-BUDGET-EXPFORM-031: taken off every receipt line, they leave the expense too', async () => {
+    const editing = dinner({
+      total_price: 60,
+      payers: [{ user_id: 1, amount: 60 }],
+      members: [share(1, 'alice', 25), share(2, 'bob', 10), share(3, 'carol', 25)],
+      ticket_json: lines([1, 3], [1, 2, 3]),
+    });
+    const { result } = setup({ editing });
+    act(() => {
+      for (const item of result.current.ticketItems) result.current.handleToggleItemParticipant(item.id, 3);
+    });
+    await save(result);
+    const sent = updateBudgetItem.mock.calls[0][2];
+    expect(sent.member_ids).toEqual([1, 2]);
+    expect(sent.members).toEqual([
+      { user_id: 1, amount: 45 },
+      { user_id: 2, amount: 15 },
+    ]);
+    expect(sent.ticket_json).toBe(lines([1], [1, 2]));
+  });
+
+  it('FE-BUDGET-EXPFORM-032: an expense saved untouched keeps them, on a receipt line or not', async () => {
+    const plain = setup({ editing: dinner() });
+    await save(plain.result);
+    expect(updateBudgetItem.mock.calls[0][2].member_ids).toEqual([1, 2, 3]);
+
+    const receipt = dinner({
+      total_price: 30,
+      payers: [{ user_id: 1, amount: 30 }],
+      members: [share(1, 'alice', 15), share(2, 'bob', 15), share(3, 'carol', 0)],
+      ticket_json: lines([1, 2]),
+    });
+    const ticket = setup({ editing: receipt });
+    await save(ticket.result);
+    expect(updateBudgetItem.mock.calls[1][2].members).toEqual([
+      { user_id: 1, amount: 15 },
+      { user_id: 2, amount: 15 },
+      { user_id: 3, amount: 0 },
+    ]);
   });
 });

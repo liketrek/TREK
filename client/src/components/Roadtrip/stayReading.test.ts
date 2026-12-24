@@ -1,8 +1,9 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { RoadtripDay, RoadtripStop } from '@trek/shared/roadtrip'
-import { inspectorStay, locateStop, missedLeaveOf, readStay, shownStay, stayDraftOf } from './stayReading'
+import type { Assignment } from '../../types'
+import { inspectorStay, locateStop, missedLeaveOf, plannedStayOf, readStay, shownStay, stayDraftOf } from './stayReading'
 
-// FE-ROADTRIP-STAY-001..014: what a stay badge reads for a stop, and where the dialog
+// FE-ROADTRIP-STAY-001..015: what a stay badge reads for a stop, and where the dialog
 // finds the visit it opens on.
 
 const stop = (over: Partial<RoadtripStop> = {}): RoadtripStop => ({
@@ -140,5 +141,19 @@ describe('the dialog draft', () => {
     expect(onEdit).toHaveBeenCalledWith({ placeId: 70, name: 'Lueneburg', minutes: 45, arrival: null })
     expect(inspectorStay([], stop({ dwellMinutes: 20 }), { id: 70, name: 'Lueneburg' }).onEdit).toBeUndefined()
     expect(inspectorStay([], stop({ dwellMinutes: 20 }), { id: 70, name: 'Lueneburg' }).minutes).toBe(20)
+  })
+})
+
+describe('plannedStayOf', () => {
+  const visit = (over: Partial<Assignment>, place: Partial<Assignment['place']> = {}) =>
+    ({ stay_minutes: null, ...over, place: { id: 70, name: 'Lueneburg', duration_minutes: 60, ...place } }) as Assignment
+
+  it('FE-ROADTRIP-STAY-015: a visit with an end is planned for its window, any other one for its stay', () => {
+    expect(plannedStayOf(visit({ stay_minutes: 170 }))).toBe(170)
+    expect(plannedStayOf(visit({ stay_minutes: 0 }))).toBe(0)
+    expect(plannedStayOf(visit({}))).toBe(60)
+    expect(plannedStayOf(visit({ stay_minutes: 170 }, { place_time: '10:00', end_time: '12:30' }))).toBe(150)
+    expect(plannedStayOf(visit({ assignment_time: '22:30', assignment_end_time: '01:00' }, { place_time: '08:00', end_time: '09:00' }))).toBe(150)
+    expect(plannedStayOf(visit({ stay_minutes: 170 }, { end_time: '12:30' }))).toBeNull()
   })
 })

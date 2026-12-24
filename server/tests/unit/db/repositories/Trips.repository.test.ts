@@ -618,6 +618,7 @@ describe('TripsRepository.insertTrip / updateTripRow / setCoverImage / deleteByI
       cover_image: 'c.png',
       reminder_days: 7,
       costs_mode: 'totals',
+      route_excluded_by_default: 1,
     });
     const row = await tripRow(trip.id);
     expect(row).toMatchObject({
@@ -630,6 +631,7 @@ describe('TripsRepository.insertTrip / updateTripRow / setCoverImage / deleteByI
       cover_image: 'c.png',
       reminder_days: 7,
       costs_mode: 'totals',
+      route_excluded_by_default: 1,
     });
     // CURRENT_TIMESTAMP has one-second resolution — a same-second before/after
     // comparison is flaky, not a real assertion; the column being non-null and
@@ -657,7 +659,7 @@ describe('TripsRepository.insertTrip / updateTripRow / setCoverImage / deleteByI
 // ── Plan 3c Task 8 (`TripsService.copy`, TP37) — additive ───────────────────
 
 describe('TripsRepository.insertTripCopy (TP37)', () => {
-  it('TRIPREPO-039: writes the 9-column copy set, is_archived hard-coded to 0 regardless of the caller', async () => {
+  it('TRIPREPO-039: writes the copy set, is_archived hard-coded to 0 regardless of the caller', async () => {
     const { user: owner } = createUser(testDb);
     const { user: newOwner } = createUser(testDb);
     const newId = await trips.insertTripCopy({
@@ -670,6 +672,7 @@ describe('TripsRepository.insertTripCopy (TP37)', () => {
       cover_image: 'c.png',
       reminder_days: 7,
       costs_mode: 'totals',
+      route_excluded_by_default: 1,
     });
     const {
       user_id,
@@ -725,6 +728,7 @@ describe('TripsRepository.insertTripCopy (TP37)', () => {
       cover_image: null,
       reminder_days: 3,
       costs_mode: 'split',
+      route_excluded_by_default: 0,
     });
     expect((await tripRow(newId)).is_archived).toBe(0);
   });

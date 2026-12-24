@@ -59,7 +59,8 @@ interface Toaster {
  *
  * `splitting` says whether the ledger splits anything at all: not on a trip
  * that keeps totals only (#1714) or on a trip of one (#2689). Without it the
- * owner filter and the recorded payments are left out too.
+ * owner filter and the recorded payments are left out too. `tracksPaid` is what
+ * a trip of one keeps of it: whether each expense is paid or still to pay (#3474).
  *
  * Where the two differ today, the surface says which way: the desktop also
  * reads the settlement when the trip changes (`settlementOnTripChange`), leaves
@@ -230,6 +231,7 @@ export function useCostsLedger({
     () => showsSplitting(trip?.costs_mode, memberCount, budgetItems, settlement, me),
     [trip?.costs_mode, memberCount, budgetItems, settlement, me]
   );
+  const tracksPaid = !splitting && trip?.costs_mode !== 'totals';
   // The owner filter is hidden while nothing is split, so it cannot hold the list back.
   const activeSegment = splitting ? segment : 'all';
   // Names for people the expenses still name after they left the trip (#2604).
@@ -378,6 +380,7 @@ export function useCostsLedger({
     settledUp,
     canSettle,
     splitting,
+    tracksPaid,
     knownNames,
     search,
     setSearch,

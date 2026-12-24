@@ -67,7 +67,6 @@ public class TrekShellPlugin extends Plugin {
         "widgetTrips",
         "liveActivity",
         "shareSheet",
-        "playBilling",
         "googleWallet",
         "keyCommands",
         "windowLayout",
@@ -111,11 +110,6 @@ public class TrekShellPlugin extends Plugin {
         // A reloaded page starts without a stream; whatever the old one ran is stopped.
         if (location != null) location.stop();
         locationActive = false;
-        // A pending purchase that cleared while the shell runs: redeemed like a restore.
-        com.liketrek.trek.billing.TrekBilling.INSTANCE.setOnTransaction(receipt -> {
-            notifyListeners("storeTransaction", receipt);
-            return kotlin.Unit.INSTANCE;
-        });
         com.liketrek.trek.screen.TrekKeyCommands.INSTANCE.setOnPress(id -> {
             JSObject pressed = new JSObject();
             pressed.put("id", id);
@@ -338,9 +332,6 @@ public class TrekShellPlugin extends Plugin {
                 labels.getString("errorPageHint")
             );
         }
-        // A TREK Cloud purchase: the code that signs the buyer in, opened once after the first page.
-        String welcome = call.getString("welcome");
-        TrekServerStore.setWelcome(getContext(), welcome != null && welcome.matches("[A-Za-z0-9_-]{43}") ? welcome : null);
         call.resolve();
         restart();
     }
@@ -493,6 +484,12 @@ public class TrekShellPlugin extends Plugin {
             .putString("url", data.toString())
             .putLong("at", System.currentTimeMillis())
             .commit();
+    }
+
+    /** Whether a kept return (keepOrphanAuthReturn) still waits for the sign-in page. Leaves it in place. */
+    static boolean authReturnPending(Context context) {
+        android.content.SharedPreferences prefs = context.getSharedPreferences(AUTH_PREFS, Context.MODE_PRIVATE);
+        return prefs.getString("url", null) != null && System.currentTimeMillis() - prefs.getLong("at", 0) <= ORPHAN_AUTH_TTL_MS;
     }
 
     /** The kept return of a sign-in (keepOrphanAuthReturn), once and while fresh; null otherwise. */
@@ -798,40 +795,6 @@ public class TrekShellPlugin extends Plugin {
             com.liketrek.trek.tiles.TrekTileStore.INSTANCE.clear();
             call.resolve();
         }).start();
-    }
-
-    // ---- Google Play Billing (the StoreKit methods' Android side) ----
-
-    @PluginMethod
-    public void storeProducts(PluginCall call) {
-        com.liketrek.trek.billing.TrekBilling.INSTANCE.products(getContext(), call);
-    }
-
-    @PluginMethod
-    public void storePurchase(PluginCall call) {
-        com.liketrek.trek.billing.TrekBilling.INSTANCE.purchase(getActivity(), call);
-    }
-
-    @PluginMethod
-    public void storeFinish(PluginCall call) {
-        com.liketrek.trek.billing.TrekBilling.INSTANCE.finish(getContext(), call);
-    }
-
-    @PluginMethod
-    public void storeRestore(PluginCall call) {
-        com.liketrek.trek.billing.TrekBilling.INSTANCE.restore(getContext(), call);
-    }
-
-    /** Whether this Google account already holds a delivered cloud subscription. */
-    @PluginMethod
-    public void storeHeld(PluginCall call) {
-        com.liketrek.trek.billing.TrekBilling.INSTANCE.held(getContext(), call);
-    }
-
-    /** A paid subscription never delivered (it cleared while the app was closed), for the shell to redeem. */
-    @PluginMethod
-    public void storeUnfinished(PluginCall call) {
-        com.liketrek.trek.billing.TrekBilling.INSTANCE.unfinished(getContext(), call);
     }
 
     // ---- Google Wallet ----

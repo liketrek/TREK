@@ -21,6 +21,8 @@ The screen has four parts around the globe:
 - **The hub rail** on the right opens the hub with its tabs: **Stats**, **Badges**, **Bucket List**, **Dawarich** with the [Dawarich](Dawarich) addon, **Tours** with the Tours addon, and **Travellers** while the ranking is on.
 - **The numbers bar** at the bottom shows countries, continents, regions, trips (or flight kilometres once you have flights), badges, open wishes and the years you have been travelling. Each number opens the matching tab; flight kilometres switch the flight lines, and the years open the time slider.
 
+The globe opens on the country you are in if your browser already allows this site to use your location; TREK does not ask for it when you open Atlas. The position goes to your own TREK server only, which looks up the country, and it is not stored. Without that permission, and in the mobile apps, the globe opens in its default view.
+
 On a phone the same parts sit in a full-screen globe, with the hub as a sheet and Layers next to the search.
 
 ## Visited and planned countries

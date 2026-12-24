@@ -35,6 +35,30 @@ export function isNoticeVersionActive(n: SystemNotice, currentAppVersion: string
   return true;
 }
 
+/** A version as semver reads it, the prerelease part kept; anything unreadable is 0.0.0. */
+function fullVersion(v: string | null | undefined): string {
+  return semver.valid(v ?? '') ?? semver.coerce(v ?? '')?.version ?? '0.0.0';
+}
+
+/**
+ * Whether a dismissal recorded at `dismissedVersion` still hides the notice on
+ * `appVersion`. A one-time notice stays dismissed for good. A per-version notice comes
+ * back once the app moves past the version it was closed on, and a per-minor notice
+ * only once the app reaches a newer minor or major line. The prerelease part counts in
+ * both: whoever closed it on 5.4.0-pre.2 still gets it on 5.4.0, but not again on 5.4.0-pre.2.
+ */
+export function isDismissalCurrent(
+  recurring: SystemNotice['recurring'],
+  dismissedVersion: string | null | undefined,
+  appVersion: string,
+): boolean {
+  if (!recurring) return true;
+  const app = fullVersion(appVersion);
+  const lineStart = `${semver.major(app)}.${semver.minor(app)}.0`;
+  const covers = recurring === 'per-minor' && semver.gte(app, lineStart) ? lineStart : app;
+  return semver.gte(fullVersion(dismissedVersion), covers);
+}
+
 /**
  * Sort weight: critical > warn > info. Pure, no DB — kept here per Plan 3f
  * Task 0's R1 wiring plan ("isNoticeVersionActive, getCurrentAppVersion,

@@ -2,6 +2,7 @@ import type { FileLinks } from '../entities/FileLinks.entity';
 import type { DB } from '../kysely/db';
 import { type AssertRowKeys } from './_shared/rows';
 import { TrekRepository } from './_shared/trek-repository';
+import type { FileLinkTarget } from '@trek/shared';
 
 /** A bare `file_links` row — every scalar column of the entity, incl. its five `persist(false)` relation mirrors. */
 export interface FileLinkRow {
@@ -29,6 +30,8 @@ export interface FileLinkTargetRow {
   place_id: number | null;
   budget_item_id: number | null;
 }
+
+const LINK_TARGETS: readonly FileLinkTarget[] = ['reservation_id', 'assignment_id', 'place_id', 'budget_item_id'];
 
 type FileLinksKyselyDB = Pick<DB, 'file_links' | 'reservations'>;
 
@@ -98,13 +101,26 @@ export class FileLinksRepository extends TrekRepository<FileLinks> {
       .execute();
   }
 
-  /** FL14 (`FilesService.updateFile`'s conditional clear) — `DELETE FROM file_links WHERE file_id = ? AND budget_item_id IS NOT NULL`. */
-  async clearBudgetLink(file_id: number): Promise<void> {
-    await this.kysely<FileLinksKyselyDB>()
+  /** Deletes the file's link rows, or the one named by `id`, that point at `target` and at nothing else. */
+  async deleteLinksOnlyTo(target: FileLinkTarget, file_id: number, id?: number): Promise<void> {
+    let query = this.kysely<FileLinksKyselyDB>()
       .deleteFrom('file_links')
       .where('file_id', '=', file_id)
-      .where('budget_item_id', 'is not', null)
-      .execute();
+      .where(target, 'is not', null);
+    for (const other of LINK_TARGETS) if (other !== target) query = query.where(other, 'is', null);
+    if (id !== undefined) query = query.where('id', '=', id);
+    await query.execute();
+  }
+
+  /** Empties the `target` column on the file's link rows, or on the one named by `id`. */
+  async clearTarget(target: FileLinkTarget, file_id: number, id?: number): Promise<void> {
+    let query = this.kysely<FileLinksKyselyDB>()
+      .updateTable('file_links')
+      .set(target, null)
+      .where('file_id', '=', file_id)
+      .where(target, 'is not', null);
+    if (id !== undefined) query = query.where('id', '=', id);
+    await query.execute();
   }
 
   /** FL26 (`FilesService.deleteFileLink`) — `DELETE FROM file_links WHERE id = ? AND file_id = ?`. */

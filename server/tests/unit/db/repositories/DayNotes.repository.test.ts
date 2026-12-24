@@ -325,6 +325,17 @@ describe('DayNotesRepository.updateNote (Plan 4 Task 1, day-notes.service.ts::up
     }).toEqual({ text: 'Dinner', time: '19:00', icon: '🍣', sort_order: 3, color: '#2563eb' });
   });
 
+  it('NOTEREPO-015b: leaves every column out of the write that is not named', async () => {
+    const { user } = createUser(testDb);
+    const trip = createTrip(testDb, user.id);
+    const day = createDay(testDb, trip.id);
+    const note = createDayNote(testDb, day.id, trip.id, { text: 'Lunch', time: '12:00', icon: '🍜', sort_order: 2 });
+
+    expect(await notes.updateNote(note.id, { sort_order: 5 })).toEqual({ ...note, sort_order: 5 });
+    expect(await notes.updateNote(note.id, { time: null })).toEqual({ ...note, sort_order: 5, time: null });
+    expect(await notes.updateNote(note.id, {})).toEqual({ ...note, sort_order: 5, time: null });
+  });
+
   it('NOTEREPO-016: undefined for an id that does not exist', async () => {
     expect(
       await notes.updateNote(999999, { text: 'x', time: null, icon: null, sort_order: null, color: null }),

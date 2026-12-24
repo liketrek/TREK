@@ -608,7 +608,6 @@ export class ReservationsMcp {
     const { reservation } = await this.writes.updateBooking(String(reservationId), String(tripId), {
       place_id,
       type: current.type,
-      status: current.status as string,
       create_accommodation: { place_id, start_day_id, end_day_id, check_in: check_in || undefined, check_out: check_out || undefined },
     }, current, undefined, await this.guards.tripWriter(tripId, ctx.userId));
     return ok({ reservation, accommodation_id: reservation?.accommodation_id ?? null });

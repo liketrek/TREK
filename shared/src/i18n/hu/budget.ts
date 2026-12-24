@@ -88,6 +88,8 @@ const budget: TranslationStrings = {
   'costs.emptyText': 'Még nincs költség. Add hozzá az elsőt.',
   'costs.spent': '{amount} elköltve',
   'costs.noDate': 'Nincs dátum',
+  'costs.stillToPay': 'Még fizetendő',
+  'costs.stillToPaySub': 'Még ki nem fizetett kiadások',
   'costs.noOnePaid': 'Még senki sem fizetett',
   'costs.youLent': '{amount} kölcsönadtál',
   'costs.youBorrowed': '{amount} kölcsönkértél',

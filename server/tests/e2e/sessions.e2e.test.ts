@@ -17,6 +17,7 @@ import { Users } from '../../src/db/entities/Users.entity';
 import { AuthModule } from '../../src/nest/auth/auth.module';
 import { AuthService } from '../../src/nest/auth/auth.service';
 import { SessionRenewalInterceptor } from '../../src/nest/auth/session-renewal.interceptor';
+import { authenticator } from '../../src/nest/auth/totp';
 import { encryptMfaSecret } from '../../src/nest/common/crypto/mfaCrypto';
 import { TrekExceptionFilter } from '../../src/nest/common/trek-exception.filter';
 import { ZodValidationPipe } from '../../src/nest/common/zod-validation.pipe';
@@ -39,7 +40,6 @@ import { Test } from '@nestjs/testing';
 import cookieParser from 'cookie-parser';
 import type { Server } from 'http';
 import jwt from 'jsonwebtoken';
-import { authenticator } from 'otplib';
 import request from 'supertest';
 import { describe, it, expect, beforeAll, beforeEach, afterAll, vi } from 'vitest';
 

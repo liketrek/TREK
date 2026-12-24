@@ -28,9 +28,7 @@ export class JourneyThumbsJob implements OnApplicationBootstrap {
     // AddonsService.isAddonEnabled, which is repository-backed, and this call
     // has no HTTP request (or registered-tick wrapper) behind it.
     void this.registrar.runOnBoot('journey-thumbs-boot', () => this.sweep());
-    this.registrar.register('journey-thumbs', '0 4 * * *', () => {
-      void this.sweep();
-    });
+    this.registrar.register('journey-thumbs', '0 4 * * *', () => this.sweep());
   }
 
   async sweep(): Promise<void> {

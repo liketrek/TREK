@@ -262,7 +262,7 @@ const SCRIPTS: Record<string, GuideScript> = {
     },
     steps: [
       {
-        // The visible label is Copy; the button is named by what it does.
+        // An icon button, named by what it does.
         target: (p) => footer(p).getByRole('button', { name: 'Save as new tour' }),
         act: async (p) => {
           await footer(p).getByRole('button', { name: 'Save as new tour' }).click();

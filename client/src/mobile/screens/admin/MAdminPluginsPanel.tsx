@@ -624,7 +624,7 @@ function InstalledRow({ p, t, busy, hasUpdate, latestVer, newerIncompatible, blo
   onToggle: () => void; onUpdate: () => void; onResume: () => void; onReviewBlock: () => void
   onEgress: () => void; onMenu: () => void
 }) {
-  const caps = deriveCaps(parseJson<string[]>(p.permissions, []), parseJson<{ widget?: { slot?: string } }>(p.capabilities, {}), t)
+  const caps = deriveCaps(parseJson<string[]>(p.permissions, []), parseJson<{ widget?: { slot?: string } }>(p.capabilities, {}), t, p.type)
   const deps = deriveDeps(p, t)
 
   return (
@@ -959,7 +959,7 @@ function PluginDetailSheet({ item, installed, busy, onInstall, onClose, t, local
   const { detail, failed } = usePluginDetail<MRegistryDetail>(item.id)
 
   const manifest = detail?.manifest ?? null
-  const caps = manifest ? deriveCaps(manifest.permissions, manifest.capabilities ?? {}, t) : []
+  const caps = manifest ? deriveCaps(manifest.permissions, manifest.capabilities ?? {}, t, item.type) : []
   const repoUrl = `https://github.com/${item.repo}`
   const homepage = item.homepage && /^https?:\/\//i.test(item.homepage) && item.homepage !== repoUrl ? item.homepage : null
   const sizeKb = detail?.size ? Math.max(1, Math.round(detail.size / 1024)) : null

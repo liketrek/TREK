@@ -185,6 +185,18 @@ describe('TripFormModal', () => {
     expect(onSave).not.toHaveBeenCalled();
   });
 
+  it('FE-COMP-TRIPFORM-090: Leave places out of route by default shows what the trip has and saves the change', async () => {
+    const user = userEvent.setup();
+    const onSave = vi.fn().mockResolvedValue(undefined);
+    const trip = buildTrip({ id: 1, title: 'Alps', route_excluded_by_default: 1 });
+    render(<TripFormModal {...defaultProps} trip={trip} onSave={onSave} />);
+    const toggle = screen.getByRole('button', { name: 'Leave places out of route by default' });
+    expect(toggle).toHaveAttribute('aria-pressed', 'true');
+    await user.click(toggle);
+    await user.click(screen.getByRole('button', { name: /Update/i }));
+    await waitFor(() => expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ route_excluded_by_default: false })));
+  });
+
   it('FE-COMP-TRIPFORM-017: day count field visible when no dates set', () => {
     render(<TripFormModal {...defaultProps} trip={null} />);
     expect(screen.getByText('Number of Days')).toBeInTheDocument();

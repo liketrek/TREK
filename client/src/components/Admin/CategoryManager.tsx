@@ -80,7 +80,7 @@ export default function CategoryManager() {
       </DialogSection>
 
       <DialogSection icon={Palette} label={t('categories.color')}>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="relative flex flex-wrap items-center gap-2">
           {PRESET_COLORS.map(color => (
             <button key={color} type="button" onClick={() => setForm(prev => ({ ...prev, color }))}
               aria-label={color}

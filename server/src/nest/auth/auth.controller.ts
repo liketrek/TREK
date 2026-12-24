@@ -154,7 +154,13 @@ export class AuthController {
   @Delete('me')
   async deleteAccount(@CurrentUser() user: User, @Req() req: Request) {
     await this.auth.deleteAccount(user.id, user.email, user.role);
-    await this.audit.writeAudit({ userId: user.id, action: 'user.account_delete', ip: getClientIp(req) });
+    // The row cannot point at the deleted account, so the email says whose it was.
+    await this.audit.writeAudit({
+      userId: user.id,
+      action: 'user.account_delete',
+      ip: getClientIp(req),
+      details: { email: user.email },
+    });
     return { success: true };
   }
 

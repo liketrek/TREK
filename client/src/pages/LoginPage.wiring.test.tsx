@@ -12,6 +12,7 @@ import { useSettingsStore } from '../store/settingsStore';
 import { SUPPORTED_LANGUAGES } from '../i18n';
 import LoginPage from './LoginPage';
 import { useLogin } from './login/useLogin';
+import { cssNorm } from '../../tests/helpers/css';
 
 vi.mock('./login/useLogin', () => ({ useLogin: vi.fn() }));
 vi.mock('./login/LoginWorld', () => ({
@@ -510,7 +511,7 @@ describe('LoginPage — alternative sign-in buttons', () => {
     const { before, hovered, after } = hoverRoundTrip(button, 'transform');
     expect(hovered).toBe('translateY(-1px)');
     expect(before).toBe('');
-    expect(after).toBe('translateY(0)');
+    expect(cssNorm(after)).toBe(cssNorm('translateY(0)'));
 
     fireEvent.click(button);
     expect(fixture.handleDemoLogin).toHaveBeenCalled();

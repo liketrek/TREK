@@ -41,3 +41,19 @@ export function mapFocusKeyOf(
   if (wandererBrowser.open && wandererBrowser.selected) return `wanderer:${wandererBrowser.selected.id}`;
   return frame?.key ?? plannerKey;
 }
+
+/**
+ * The planner's own focus. Imports planned together are framed as a whole
+ * under a key of their own, so a place searched for afterwards still moves the
+ * map; a wanderer trail being browsed comes first.
+ */
+export function plannerFocusOf(
+  plannerKey: number,
+  focusPoints: [number, number][],
+  merge: Workspace['tourConversion']['merge']['frame'],
+  browsing: boolean
+) {
+  return merge && !browsing
+    ? { key: `${plannerKey}:${merge.key}`, points: merge.points }
+    : { key: plannerKey, points: focusPoints };
+}

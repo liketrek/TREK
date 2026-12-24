@@ -1,6 +1,6 @@
 /**
  * The lucide drawings the Studio offers, F to P: part of BOOK_ICON_NAMES
- * (book-icons.ts). Generated from lucide-react 1.87.0 by
+ * (book-icons.ts). Generated from lucide-react 1.94.0 by
  * scripts/gen-book-icon-names.mjs, never edited by hand; the client's
  * iconLibrary.test.ts fails when the list and the library it ships drift apart.
  */
@@ -140,6 +140,7 @@ export const BOOK_ICON_NAMES_F_P: readonly string[] = [
   'Folder',
   'FolderArchive',
   'FolderBookmark',
+  'FolderBox',
   'FolderCheck',
   'FolderClock',
   'FolderClosed',
@@ -286,6 +287,7 @@ export const BOOK_ICON_NAMES_F_P: readonly string[] = [
   'Ham',
   'Hamburger',
   'Hammer',
+  'HammerBallPeen',
   'Hand',
   'HandCoins',
   'HandFist',
@@ -348,6 +350,7 @@ export const BOOK_ICON_NAMES_F_P: readonly string[] = [
   'HouseArrowLeft',
   'HouseArrowRight',
   'HouseCog',
+  'HouseCrackGround',
   'HouseHeart',
   'HousePlug',
   'HousePlus',
@@ -364,6 +367,7 @@ export const BOOK_ICON_NAMES_F_P: readonly string[] = [
   'IdCardLanyard',
   'Image',
   'ImageDown',
+  'ImageExclamationPoint',
   'ImageMinus',
   'ImageOff',
   'ImagePlay',
@@ -442,6 +446,7 @@ export const BOOK_ICON_NAMES_F_P: readonly string[] = [
   'LayoutTemplate',
   'Leaf',
   'LeafyGreen',
+  'Leather',
   'Lectern',
   'Lens',
   'LensConcave',

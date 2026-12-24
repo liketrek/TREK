@@ -13,6 +13,8 @@ import { BudgetSettlements } from '../../../src/db/entities/BudgetSettlements.en
 import { Users } from '../../../src/db/entities/Users.entity';
 import { UserCleanupService } from '../../../src/nest/auth/user-cleanup.service';
 import { BudgetService } from '../../../src/nest/budget/budget.service';
+import type { TripWriter } from '../../../src/nest/common/trip-writer';
+import { TripMemberWritesService } from '../../../src/nest/trip-members/trip-member-writes.service';
 import { TripMembersModule } from '../../../src/nest/trip-members/trip-members.module';
 import { TripMembersService } from '../../../src/nest/trip-members/trip-members.service';
 import { createSnapshotTestDb } from '../../helpers/db-mock';
@@ -22,7 +24,7 @@ import { makeUser } from '../../helpers/factories/users';
 import { createTestModule, type TestModule } from '../../helpers/test-module';
 import { MikroORM } from '@mikro-orm/core';
 
-import { afterAll, beforeAll, describe, expect, it } from 'vitest';
+import { afterAll, beforeAll, describe, expect, it, vi } from 'vitest';
 
 const db = createSnapshotTestDb();
 let t: TestModule;
@@ -273,5 +275,82 @@ describe('a deleted account hands its share on the same way', () => {
 
     expect(await amountsOf(item.id)).toEqual({ [owner.id]: 100 });
     expect(await balanceCents(trip.id)).toBe(0);
+  });
+});
+
+describe('taking a guest off the trip deletes them (#3401)', () => {
+  /** The trip owner as the one writing, the room events only recorded. */
+  function ownerWriter(userId: number): TripWriter {
+    return { userId, role: 'user', surface: 'rest', events: { emit: vi.fn(), emitAll: vi.fn() } };
+  }
+
+  it('GUEST-DEP-012: removing a guest as a member re-splits an equal expense among the rest', async () => {
+    const { owner, other, trip, guest } = await tripWithGuest();
+    const item = await budget.createBudgetItem(trip.id, {
+      name: 'Dinner',
+      payers: [{ user_id: owner.id, amount: 90 }],
+      member_ids: [owner.id, other.id, guest.id],
+    });
+
+    await t.get(TripMemberWritesService).removeMember(trip.id, guest.id, ownerWriter(owner.id));
+
+    expect(await amountsOf(item.id)).toEqual({ [owner.id]: null, [other.id]: null });
+    expect((await itemRow(item.id)).persons).toBe(2);
+    expect(await countRows(orm(), Users, { id: guest.id })).toBe(0);
+    const { balances } = await budget.calculateSettlement(trip.id);
+    expect(balances.map((b) => b.user_id)).not.toContain(guest.id);
+  });
+
+  it('GUEST-DEP-013: refuses to take off a guest who paid, like deleting them', async () => {
+    const { owner, trip, guest } = await tripWithGuest();
+    await budget.createBudgetItem(trip.id, {
+      name: 'Taxi',
+      payers: [{ user_id: guest.id, amount: 40 }],
+      member_ids: [owner.id, guest.id],
+    });
+
+    await expect(
+      t.get(TripMemberWritesService).removeMember(trip.id, guest.id, ownerWriter(owner.id)),
+    ).rejects.toMatchObject({ status: 409 });
+    expect(await countRows(orm(), Users, { id: guest.id })).toBe(1);
+  });
+
+  it('GUEST-DEP-014: removing an account member keeps their account and their share', async () => {
+    const { owner, other, trip } = await tripWithGuest();
+    const item = await budget.createBudgetItem(trip.id, {
+      name: 'Hotel',
+      payers: [{ user_id: owner.id, amount: 100 }],
+      member_ids: [owner.id, other.id],
+    });
+
+    await t.get(TripMemberWritesService).removeMember(trip.id, other.id, ownerWriter(owner.id));
+
+    expect(await countRows(orm(), Users, { id: other.id })).toBe(1);
+    expect(Object.keys(await amountsOf(item.id)).map(Number)).toEqual(expect.arrayContaining([owner.id, other.id]));
+  });
+});
+
+describe('only the owner takes a guest off the trip (#3401)', () => {
+  it('GUEST-DEP-015: a member who may manage members cannot delete a guest by removing them', async () => {
+    const { owner, other, trip, guest } = await tripWithGuest();
+    const item = await budget.createBudgetItem(trip.id, {
+      name: 'Lunch',
+      payers: [{ user_id: owner.id, amount: 60 }],
+      member_ids: [owner.id, other.id, guest.id],
+    });
+    const writer: TripWriter = {
+      userId: other.id,
+      role: 'user',
+      surface: 'rest',
+      events: { emit: vi.fn(), emitAll: vi.fn() },
+    };
+
+    // Deleting a guest is the owner's call on every other path, member_manage or not.
+    await expect(t.get(TripMemberWritesService).removeMember(trip.id, guest.id, writer)).rejects.toMatchObject({
+      status: 403,
+    });
+    expect(await countRows(orm(), Users, { id: guest.id })).toBe(1);
+    expect(Object.keys(await amountsOf(item.id)).map(Number)).toContain(guest.id);
+    expect(writer.events.emit).not.toHaveBeenCalled();
   });
 });

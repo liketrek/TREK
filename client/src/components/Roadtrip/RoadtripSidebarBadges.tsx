@@ -68,12 +68,17 @@ export function FillBadge({ percent, own, onEdit }: {
  * The check-in of the night a stay's own stop begins, on the day it does: the hour the
  * room is ready, which is also what holds the arrival clock beside it when the drive gets
  * there first.
+ *
+ * A booking saved with its dates and no hour is a night all the same, so the badge then
+ * says Check-in alone, the way the stay row at a day's edge does (#3406). Hidden without
+ * an hour, the hotel read as any other stop with its stay beside it.
  */
 export function NightCheckIn({ stop }: { stop: RoadtripStop }): React.ReactElement | null {
   const { t } = useTranslation()
   const is12h = useSettingsStore(s => s.settings.time_format) === '12h'
-  if (!stop.night || !stop.checkInTime) return null
-  return <FigureBadge caption lead={t('roadtrip.bookend.checkIn')} value={formatClockTime(stop.checkInTime, is12h)} />
+  if (!stop.night) return null
+  const value = stop.checkInTime ? formatClockTime(stop.checkInTime, is12h) : undefined
+  return <FigureBadge caption lead={t('roadtrip.bookend.checkIn')} value={value} />
 }
 
 /**

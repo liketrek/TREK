@@ -17,6 +17,7 @@
  */
 import { computeBbox, tileRange, type TileBbox } from './tilePrefetcher'
 import type { Place } from '../types'
+import { isEffectivelyOffline } from './networkMode'
 import { openCacheStorage } from './openCacheStorage'
 import { isNativeIos } from '../native/platform'
 
@@ -109,6 +110,12 @@ interface TileSource {
   vector: boolean
 }
 
+/** A style's tiled sources, and whether everything it names was read and stored. */
+interface StyleSources {
+  sources: TileSource[]
+  complete: boolean
+}
+
 interface StyleDoc {
   sprite?: string
   glyphs?: string
@@ -144,17 +151,25 @@ function fontStacks(style: StyleDoc): string[] {
  * Checking Cache Storage directly is much cheaper than letting the request reach
  * the Service Worker's handler, so a repeated or resumed run over a warm cache
  * costs almost nothing. Same reasoning as the raster side.
+ *
+ * Returns the bytes it fetched, 0 when there was nothing to fetch, and null when
+ * the URL is still missing and a later run should ask again.
  */
-async function warm(cache: Cache | null, url: string): Promise<number> {
+async function warm(cache: Cache | null, url: string): Promise<number | null> {
   try {
     if (cache && (await cache.match(url))) return 0
     const res = await fetch(url, { mode: 'cors' })
-    if (!res.ok) return 0
+    if (!res.ok) return isGone(res.status) ? 0 : null
     await cache?.put(url, res.clone())
     return await sizeOf(res)
   } catch {
-    return 0
+    return null
   }
+}
+
+/** The server has no such file, so asking again brings nothing. */
+export function isGone(status: number): boolean {
+  return status === 404 || status === 410
 }
 
 async function openVectorCache(): Promise<Cache | null> {
@@ -197,13 +212,15 @@ function pushZoomTiles(out: string[], template: string, bbox: TileBbox, z: numbe
  * planet version, and asking without that segment answers 200 with an empty
  * body, so it cannot be guessed. A source without tiles (GeoJSON) is skipped.
  */
-async function readTileSources(style: StyleDoc, cache: Cache | null): Promise<TileSource[]> {
+async function readTileSources(style: StyleDoc, keep: (url: string) => Promise<void>): Promise<StyleSources> {
   const out: TileSource[] = []
+  let complete = true
   for (const source of Object.values(style.sources ?? {})) {
     let { tiles, minzoom, maxzoom } = source
     if (!tiles?.[0] && source.url) {
-      await warm(cache, source.url)
+      await keep(source.url)
       const tileJson = await fetchJson<{ tiles?: string[]; minzoom?: number; maxzoom?: number }>(source.url)
+      if (!tileJson) complete = false
       tiles = tileJson?.tiles
       minzoom ??= tileJson?.minzoom
       maxzoom ??= tileJson?.maxzoom
@@ -216,30 +233,36 @@ async function readTileSources(style: StyleDoc, cache: Cache | null): Promise<Ti
       vector: source.type !== 'raster' && source.type !== 'raster-dem',
     })
   }
-  return out.sort((a, b) => Number(b.vector) - Number(a.vector))
+  return { sources: out.sort((a, b) => Number(b.vector) - Number(a.vector)), complete }
 }
 
 /**
  * The device-wide half: the style, its TileJSON, the sprite and the glyphs.
- * Returns the vector tile URL template, or null when the style could not be read.
+ * Returns the vector tile URL template, or null when the style could not be read
+ * or part of it could not be stored.
  */
 export async function prefetchStyleAssets(styleUrl: string, bbox: TileBbox | null = null): Promise<string | null> {
-  return (await prefetchStyle(styleUrl, bbox))?.[0]?.template ?? null
+  const style = await prefetchStyle(styleUrl, bbox)
+  return style?.complete ? (style.sources[0]?.template ?? null) : null
 }
 
-async function prefetchStyle(styleUrl: string, bbox: TileBbox | null = null): Promise<TileSource[] | null> {
+async function prefetchStyle(styleUrl: string, bbox: TileBbox | null = null): Promise<StyleSources | null> {
   const cache = await openVectorCache()
   const style = await fetchJson<StyleDoc>(styleUrl)
   if (!style) return null
-  await warm(cache, styleUrl)
+  let missed = 0
+  const keep = async (url: string): Promise<void> => {
+    if ((await warm(cache, url)) === null) missed++
+  }
+  await keep(styleUrl)
 
   if (style.sprite) {
     // Both densities, both parts: a style asks for whichever matches the screen.
     await Promise.all([
-      warm(cache, `${style.sprite}.json`),
-      warm(cache, `${style.sprite}.png`),
-      warm(cache, `${style.sprite}@2x.json`),
-      warm(cache, `${style.sprite}@2x.png`),
+      keep(`${style.sprite}.json`),
+      keep(`${style.sprite}.png`),
+      keep(`${style.sprite}@2x.json`),
+      keep(`${style.sprite}@2x.png`),
     ])
   }
 
@@ -252,15 +275,18 @@ async function prefetchStyle(styleUrl: string, bbox: TileBbox | null = null): Pr
         glyphs.replace('{fontstack}', encodeURIComponent(stack)).replace('{range}', range),
       ),
     )
-    await inPool(urls, url => warm(cache, url))
+    await inPool(urls, keep)
   }
 
-  return readTileSources(style, cache)
+  const read = await readTileSources(style, keep)
+  return { sources: read.sources, complete: read.complete && missed === 0 }
 }
 
 export interface VectorPrefetchResult {
   tiles: number
   template: string | null
+  /** Everything the trip needs of this style is stored; a run cut short or with failed requests is not. */
+  complete: boolean
 }
 
 /**
@@ -274,32 +300,36 @@ export async function prefetchVectorForPlaces(
   styleUrl: string,
   isCancelled: () => boolean = () => false,
 ): Promise<VectorPrefetchResult> {
-  if (!navigator.onLine) return { tiles: 0, template: null }
+  const nothing: VectorPrefetchResult = { tiles: 0, template: null, complete: false }
+  if (isEffectivelyOffline()) return nothing
   // The iOS app has no service worker: with Cache Storage given up on, nothing
   // would keep what is downloaded, so nothing is downloaded.
-  if (isNativeIos() && !(await openVectorCache())) return { tiles: 0, template: null }
+  if (isNativeIos() && !(await openVectorCache())) return nothing
 
   const bbox = computeBbox(places)
-  if (!bbox) return { tiles: 0, template: null }
+  if (!bbox) return nothing
 
-  const sources = await prefetchStyle(styleUrl, bbox)
-  const template = sources?.[0]?.template ?? null
-  if (!sources?.length || isCancelled()) return { tiles: 0, template }
+  const style = await prefetchStyle(styleUrl, bbox)
+  const template = style?.sources[0]?.template ?? null
+  if (!style?.sources.length || isCancelled()) return { ...nothing, template }
 
   const cache = await openVectorCache()
-  const urls = enumerateTileUrls(bbox, sources)
+  const urls = enumerateTileUrls(bbox, style.sources)
 
   let cursor = 0
   let fetched = 0
+  let missed = 0
   let bytes = 0
 
   async function worker(): Promise<void> {
     while (cursor < urls.length) {
-      if (isCancelled() || !navigator.onLine || bytes >= MAX_RUN_BYTES) return
+      if (isCancelled() || isEffectivelyOffline() || bytes >= MAX_RUN_BYTES) return
       const url = urls[cursor++]
       if (!url) return
       const size = await warm(cache, url)
-      if (size > 0) {
+      if (size === null) {
+        missed++
+      } else if (size > 0) {
         fetched++
         bytes += size
       }
@@ -307,7 +337,7 @@ export async function prefetchVectorForPlaces(
   }
 
   await Promise.all(Array.from({ length: CONCURRENCY }, () => worker()))
-  return { tiles: fetched, template }
+  return { tiles: fetched, template, complete: style.complete && missed === 0 && cursor >= urls.length }
 }
 
 /**

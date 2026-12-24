@@ -25,6 +25,9 @@ import { applyGl3d, glMapOptions } from './glMapOptions'
 import { attachLocationMarker, type LocationMarkerHandle } from './locationMarkerMapbox'
 import { ReservationMapboxOverlay } from './reservationsMapbox'
 import { useFlightAircraftGL } from './useFlightAircraftGL'
+import { useDayLinesGL } from './useDayLinesGL'
+import { setTripRoute } from './tripRouteSource'
+import { isDayLegHit } from './dayLineLayers'
 import { useTransportRoutes } from '../../hooks/useTransportRoutes'
 import { visibleRouteReservations } from '../../utils/reservationRoutes'
 import { safeHexColor } from '../../utils/safeColor'
@@ -240,7 +243,7 @@ function libraryPin(marker: any): PlacePin {
   }
 }
 
-/** A pin we place ourselves, in the map's render cadence. */
+/** A pin we place ourselves, in the map's render cadence; the map's handlers know it by the library's class. */
 // eslint-disable-next-line @typescript-eslint/no-explicit-any
 function makePlacePin(map: any, layer: HTMLElement, el: HTMLElement, lng: number, lat: number): PlacePin {
   let position = { lng, lat }
@@ -248,7 +251,7 @@ function makePlacePin(map: any, layer: HTMLElement, el: HTMLElement, lng: number
   el.style.top = '0'
   el.style.left = '0'
   el.style.pointerEvents = 'auto'
-  el.style.willChange = 'transform'
+  el.classList.add('maplibregl-marker')
   layer.appendChild(el)
   const reposition = (): void => {
     // The map is gone the moment the style rebuilds or the component unmounts, and a
@@ -366,6 +369,8 @@ export function MapViewGL({
   route = null,
   routeColors = null,
   routeWalking = null,
+  dayLegs,
+  dayTours,
   followSelection = true,
   onToggleFollow,
   routeSegments = NO_ROUTE_SEGMENTS,
@@ -1236,6 +1241,7 @@ export function MapViewGL({
         && typeof map.queryRenderedFeatures === 'function'
         && map.queryRenderedFeatures(e.point, { layers: ['trip-route-hit'] }).length > 0
       ) return
+      if (isDayLegHit(map, e.point)) return // a leg of the day stays lit instead
       if (isTourLayerHit(map, e.point)) return // a picked via ferrata or paddle obstacle opens its card instead
       onClickRefs.current.map?.({ latlng: onRealWorld({ lat: e.lngLat.lat, lng: e.lngLat.lng }) })
     })
@@ -1738,22 +1744,8 @@ export function MapViewGL({
 
   // Update route geojson
   useEffect(() => {
-    const map = mapRef.current
-    if (!map) return
-    const src = map.getSource('trip-route') as mapboxgl.GeoJSONSource | undefined
-    if (!src) return
-    const features = (route || [])
-      .map((seg, i) => ({ seg, colors: routeColors?.[i], walks: !!routeWalking?.[i] }))
-      .filter(({ seg }) => seg && seg.length > 1)
-      .map(({ seg, colors, walks }) => ({
-        type: 'Feature' as const,
-        // Null rather than absent: `coalesce` in the paint expression falls through on
-        // null, and an absent property would make every line the default colour.
-        properties: { color: colors?.line ?? null, casing: colors?.casing ?? null, walks },
-        geometry: { type: 'LineString' as const, coordinates: seg.map(([lat, lng]) => [lng, lat]) },
-      }))
-    src.setData({ type: 'FeatureCollection', features })
-  }, [route, routeColors, routeWalking, mapReady])
+    if (mapRef.current) setTripRoute(mapRef.current, { route, routeColors, routeWalking, dayLegs })
+  }, [route, routeColors, routeWalking, dayLegs, mapReady])
 
   // Update access-spur geojson
   useEffect(() => {
@@ -1785,6 +1777,8 @@ export function MapViewGL({
     const map = mapRef.current
     if (map && mapReady) selectGpxTrack(map, selectedPlaceId)
   }, [selectedPlaceId, mapReady])
+
+  useDayLinesGL(mapRef, mapReady, gl, { legs: dayLegs, tours: dayTours, selectedPlaceId })
 
   // Reservation overlay — mirrors the Leaflet ReservationOverlay: great-
   // circle arcs for flights/cruises, straight lines for trains/cars,

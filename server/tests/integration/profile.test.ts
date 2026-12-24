@@ -281,6 +281,19 @@ describe('Account deletion', () => {
     expect(login.status).toBe(401);
   });
 
+  it('PROFILE-017: a deleted account leaves its row in the audit log (#3496)', async () => {
+    const { user } = await makeUser(orm);
+    const { user: admin } = await makeAdmin(orm);
+    const del = await request(app).delete('/api/auth/me').set('Cookie', authCookie(user.id));
+    expect(del.status).toBe(200);
+
+    const log = await request(app).get('/api/admin/audit-log').set('Cookie', authCookie(admin.id));
+    expect(log.status).toBe(200);
+    expect(log.body.entries.filter((e: { action: string }) => e.action === 'user.account_delete')).toEqual([
+      expect.objectContaining({ user_id: null, details: { email: user.email } }),
+    ]);
+  });
+
   it('PROFILE-013 — admin cannot delete their own account', async () => {
     const { user: admin } = await makeAdmin(orm);
     // Admins are protected from self-deletion

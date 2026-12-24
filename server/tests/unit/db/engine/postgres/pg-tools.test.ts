@@ -8,10 +8,11 @@
  * exercised by the Postgres lane.
  */
 import { pgConnectionEnv, PgToolMissingError, resolvePgTool } from '../../../../../src/db/engine/postgres/pg-process';
-import { pgDump, pgDumpMigrations, pgRestore } from '../../../../../src/db/engine/postgres/pg-tools';
+import { pgDump, pgDumpMigrations, pgRestore, pgRestoreMark } from '../../../../../src/db/engine/postgres/pg-tools';
 import { hasRestrictFix } from '../../../../../src/db/engine/postgres/restore-safety';
 import {
   answersSchema,
+  answersRestoreMark,
   appendsOutputOf,
   copiesFileEndingWith,
   failsWith,
@@ -184,6 +185,21 @@ describe('pg-tools', () => {
     expect(psql.env.PGOPTIONS).toBe(RESTORE_OPTIONS);
     expect(readFileSync(clearCopy, 'utf8')).toMatch(/DROP %s IF EXISTS %s CASCADE/);
     expect(readdirSync(out)).toEqual([]);
+  });
+
+  it('PGTOOLS-005c: a marked restore writes its number as a comment in the same script, and it is read back', async () => {
+    const scriptCopy = path.join(bin, 'script.sql');
+    installFakeTool(bin, 'pg_restore', { snippets: [writesRestrictedScript()] });
+    installFakeTool(bin, 'psql', { snippets: [answersSchema(), copiesFileEndingWith('restore.sql', scriptCopy)] });
+    await pgRestore(URL_WITH_SECRET, path.join(out, 'in.pgdump'), bin, LIMIT, 4711);
+    expect(readFileSync(scriptCopy, 'utf8').trimEnd()).toMatch(
+      /;\n+COMMENT ON TABLE public\.mikro_orm_migrations IS 'trek-restore:4711';$/,
+    );
+
+    installFakeTool(bin, 'psql', { snippets: [answersRestoreMark('trek-restore:4711')] });
+    expect(await pgRestoreMark(URL_WITH_SECRET, bin)).toBe(4711);
+    installFakeTool(bin, 'psql', { snippets: [answersRestoreMark('')] });
+    expect(await pgRestoreMark(URL_WITH_SECRET, bin)).toBeNull();
   });
 
   it('PGTOOLS-005b: the restore script is checked line by line, so its COPY data is never read whole', async () => {

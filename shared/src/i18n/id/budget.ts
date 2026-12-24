@@ -83,6 +83,8 @@ const budget: TranslationStrings = {
   'costs.emptyText': 'Belum ada pengeluaran. Tambahkan yang pertama.',
   'costs.spent': '{amount} dibelanjakan',
   'costs.noDate': 'Tanpa tanggal',
+  'costs.stillToPay': 'Belum dibayar',
+  'costs.stillToPaySub': 'Pengeluaran yang belum dibayar',
   'costs.noOnePaid': 'Belum ada yang membayar',
   'costs.youLent': 'kamu meminjamkan {amount}',
   'costs.youBorrowed': 'kamu meminjam {amount}',

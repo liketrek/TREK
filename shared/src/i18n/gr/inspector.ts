@@ -19,6 +19,7 @@ const inspector: TranslationStrings = {
   'inspector.openWith': 'Άνοιγμα με',
   'inspector.openStreetMap': 'OpenStreetMap',
   'inspector.saveToCollection': 'Αποθήκευση στη Συλλογή',
+  'inspector.saveToCollectionShort': 'Συλλογή',
   'inspector.savedToCollection': 'Αποθηκεύτηκε',
   'inspector.website': 'Άνοιγμα Ιστοσελίδας',
   'inspector.addRes': 'Κράτηση',

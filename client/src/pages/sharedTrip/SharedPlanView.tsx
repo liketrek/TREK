@@ -3,7 +3,7 @@ import { isDayInAccommodationRange } from '../../utils/dayOrder'
 import { SharedDayCard } from './SharedDayCard'
 import { SharedMap, type MapPlace } from './SharedMap'
 import { SharedUnplannedCard } from './SharedUnplannedCard'
-import { dayHasEntries, stopNumbers, unplannedPlaces } from './sharedTripModel'
+import { activeRentalsFirst, dayHasEntries, stopNumbers, unplannedPlaces } from './sharedTripModel'
 
 interface Assignment {
   id: number
@@ -94,13 +94,16 @@ export function SharedPlanView({ data, selectedDay, onSelectDay, onPickDayOnMap,
             days,
           })
           // The shared link has to say what the app says: a multi-day parking only
-          // shows up on its drop-off and pickup day (#1937).
-          const items = getMergedItems({
+          // shows up on its drop-off and pickup day (#1937), and a rental car on a day
+          // between its pickup and its return heads the day, where the planner shows it
+          // in the day head. Left in the list it has no time of its own, so it landed
+          // wherever its one stored slot fell on each day (#3441).
+          const items = activeRentalsFirst(getMergedItems({
             dayAssignments: stops,
             dayNotes: data.dayNotes?.[String(day.id)] || [],
             dayTransports: transports,
             dayId: day.id,
-          }).filter(item => !(item.type === 'transport' && hidesOnMiddleDay(item.data, day.id)))
+          }).filter(item => !(item.type === 'transport' && hidesOnMiddleDay(item.data, day.id))), day.id)
           const stays = (data.accommodations || []).filter(a => isDayInAccommodationRange(day, a.start_day_id, a.end_day_id, days))
           if (travelOnly && !dayHasEntries(items.length, stays.length)) return null
           return (

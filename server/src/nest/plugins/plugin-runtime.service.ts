@@ -423,12 +423,10 @@ export class PluginRuntimeService implements OnApplicationBootstrap, OnModuleDes
     // top of this landed registration) and their calling shape below is byte-for-byte
     // what the old setInterval callback ran.
     this.registrar?.register(PLUGIN_SCHEDULER_SWEEP_NAME, PLUGIN_SCHEDULER_SWEEP_CRON, () => {
-      // R1.5: a timer callback cannot await. Both helpers already swallow their own
-      // errors (each body is wrapped in try/catch); the .catch below is defense-in-
-      // depth against a future regression, same shape as the pruneErrorLog call in
-      // the onLog hook above.
-      void this.fireDueScheduled().catch(() => { /* a backstop: fireDueScheduled handles its own errors */ });
+      // Not awaited: a drain waits for each plugin's answer, and one that hangs must not
+      // hold up every other plugin's scheduled tasks. It never overlaps itself (drainInFlight).
       void this.drainUserErasures();
+      return this.fireDueScheduled();
     });
   }
 

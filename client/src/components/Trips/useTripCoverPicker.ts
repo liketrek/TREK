@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react';
 import { tripsApi } from '../../api/client';
 import { useTranslation } from '../../i18n';
 import { isEffectivelyOffline } from '../../sync/networkMode';
-import { getApiErrorMessage } from '../../types';
+import { getApiErrorMessage, type TranslationFn } from '../../types';
 import { getApiErrorCode } from '../../utils/apiError';
 import { normalizeImageFile } from '../../utils/convertHeic';
 import { refusedOffline } from '../../utils/needsConnection';
@@ -16,6 +16,16 @@ interface CoverSearchPhoto {
   description?: string | null;
   photographer?: string | null;
   link?: string | null;
+}
+
+/**
+ * The line a failed cover search shows. #1449: Unsplash turns a datacenter address
+ * away until an admin enters the free key, so that refusal says so instead of a bare error.
+ */
+export function coverSearchErrorText(err: unknown, t: TranslationFn): string {
+  return getApiErrorCode(err) === 'unsplash_key_needed'
+    ? t('dashboard.unsplashKeyNeeded')
+    : getApiErrorMessage(err, t('dashboard.coverSearchError'));
 }
 
 interface TripCoverPickerOptions {
@@ -150,12 +160,7 @@ export function useTripCoverPicker({ trip, title, onCoverUpdate, releasePreviewO
       if (photos.length === 0) setSearchError(t('dashboard.unsplashNoResults'));
     } catch (err: unknown) {
       if (seq !== coverSearchSeq.current) return;
-      // #1449: Unsplash turns a datacenter address away until an admin enters the free key.
-      setSearchError(
-        getApiErrorCode(err) === 'unsplash_key_needed'
-          ? t('dashboard.unsplashKeyNeeded')
-          : getApiErrorMessage(err, t('dashboard.coverSearchError'))
-      );
+      setSearchError(coverSearchErrorText(err, t));
     } finally {
       if (seq === coverSearchSeq.current) setSearching(false);
     }

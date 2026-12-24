@@ -47,21 +47,21 @@ describe('MapsController (parity with the legacy /api/maps route)', () => {
   describe('POST /search', () => {
     it('returns the service result', async () => {
       const search = vi.fn().mockResolvedValue({ places: [], source: 'osm' });
-      const res = await makeController({ search }).search(user, { query: 'berlin' }, 'de');
+      const res = await makeController({ search }).search(user, { query: 'berlin' }, { lang: 'de' });
       expect(res).toEqual({ places: [], source: 'osm' });
       expect(search).toHaveBeenCalledWith(3, 'berlin', 'de', undefined, undefined);
     });
 
     it('forwards the provider a search is sent to alone', async () => {
       const search = vi.fn().mockResolvedValue({ places: [], source: 'google' });
-      await makeController({ search }).search(user, { query: 'x', provider: 'google' }, 'de');
+      await makeController({ search }).search(user, { query: 'x', provider: 'google' }, { lang: 'de' });
       expect(search).toHaveBeenCalledWith(3, 'x', 'de', undefined, 'google');
     });
 
     it('forwards a valid locationBias to the service', async () => {
       const search = vi.fn().mockResolvedValue({ places: [], source: 'osm' });
       const bias = { lat: 1, lng: 2, radius: 5000 };
-      await makeController({ search }).search(user, { query: 'x', locationBias: bias }, 'de');
+      await makeController({ search }).search(user, { query: 'x', locationBias: bias }, { lang: 'de' });
       expect(search).toHaveBeenCalledWith(3, 'x', 'de', bias, undefined);
     });
 
@@ -88,7 +88,7 @@ describe('MapsController (parity with the legacy /api/maps route)', () => {
       const res = await makeController({ nearbyPlaces }).nearby(
         user,
         { lat: 52.5, lng: 13.4, radius: 300, limit: 5 },
-        'de',
+        { lang: 'de' },
       );
       expect(res).toEqual({ places: [], source: 'trek-places' });
       expect(nearbyPlaces).toHaveBeenCalledWith(3, 52.5, 13.4, { radius: 300, limit: 5, lang: 'de' });
@@ -163,7 +163,7 @@ describe('MapsController (parity with the legacy /api/maps route)', () => {
 
     it('delegates a valid request with a parsed numeric bbox and forwards lang', async () => {
       const pois = vi.fn().mockResolvedValue({ places: [] });
-      const res = await makeController({ pois }).pois('cafe', '1', '2', '3', '4', 'fr');
+      const res = await makeController({ pois }).pois('cafe', '1', '2', '3', '4', { lang: 'fr' });
       expect(res).toEqual({ places: [] });
       expect(pois).toHaveBeenCalledWith('cafe', { south: 1, west: 2, north: 3, east: 4 }, 'fr');
     });
@@ -232,7 +232,7 @@ describe('MapsController (parity with the legacy /api/maps route)', () => {
         user,
         'p1',
         'full',
-        'de',
+        { lang: 'de' },
         '1',
       );
       expect(detailsExpanded).toHaveBeenCalledWith(3, 'p1', 'de', true);
@@ -241,7 +241,9 @@ describe('MapsController (parity with the legacy /api/maps route)', () => {
 
     it('uses the plain lookup without expand', async () => {
       const details = vi.fn().mockResolvedValue({ place: { id: 'p1' } });
-      await makeController({ detailsDisabled: async () => false, details }).details(user, 'p1', undefined, 'de');
+      await makeController({ detailsDisabled: async () => false, details }).details(user, 'p1', undefined, {
+        lang: 'de',
+      });
       expect(details).toHaveBeenCalledWith(3, 'p1', 'de', undefined);
     });
 
@@ -251,13 +253,13 @@ describe('MapsController (parity with the legacy /api/maps route)', () => {
       const details = vi.fn().mockResolvedValue({ place: { id: 'p1' } });
       const c = makeController({ detailsDisabled: async () => false, details });
 
-      await c.details(user, 'p1', undefined, 'de', undefined, 'a-b_C9');
+      await c.details(user, 'p1', undefined, { lang: 'de' }, undefined, 'a-b_C9');
       expect(details).toHaveBeenLastCalledWith(3, 'p1', 'de', 'a-b_C9');
 
-      await c.details(user, 'p1', undefined, 'de', undefined, 'has spaces & symbols!');
+      await c.details(user, 'p1', undefined, { lang: 'de' }, undefined, 'has spaces & symbols!');
       expect(details).toHaveBeenLastCalledWith(3, 'p1', 'de', undefined);
 
-      await c.details(user, 'p1', undefined, 'de', undefined, 'x'.repeat(37));
+      await c.details(user, 'p1', undefined, { lang: 'de' }, undefined, 'x'.repeat(37));
       expect(details).toHaveBeenLastCalledWith(3, 'p1', 'de', undefined);
     });
 
@@ -476,7 +478,10 @@ describe('MapsController (parity with the legacy /api/maps route)', () => {
 
     it('returns the reverse result', async () => {
       const reverse = vi.fn().mockResolvedValue({ name: 'Spot', address: 'Street 1' });
-      expect(await makeController({ reverse }).reverse('1', '2', 'de')).toEqual({ name: 'Spot', address: 'Street 1' });
+      expect(await makeController({ reverse }).reverse('1', '2', { lang: 'de' })).toEqual({
+        name: 'Spot',
+        address: 'Street 1',
+      });
     });
 
     it('swallows a failure into an empty result (no error)', async () => {
@@ -524,7 +529,7 @@ describe('MapsController (parity with the legacy /api/maps route)', () => {
   describe('GET /reverse', () => {
     it('forwards lang through to the service', async () => {
       const reverse = vi.fn().mockResolvedValue({ name: null, address: null });
-      await makeController({ reverse }).reverse('1', '2', 'fr');
+      await makeController({ reverse }).reverse('1', '2', { lang: 'fr' });
       expect(reverse).toHaveBeenCalledWith('1', '2', 'fr');
     });
   });

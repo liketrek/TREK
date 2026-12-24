@@ -392,6 +392,21 @@ function isHashedAsset(filePath: string): boolean {
   return hasHashedStem(name) || (name.endsWith('.br') && hasHashedStem(name.slice(0, -3)));
 }
 
+const NO_STORE = 'no-cache, no-store, must-revalidate';
+// The pre-paint scripts and the asset list are warmed into WebKit's HTTP cache by
+// the native offline shell, so they must stay storable. They only need to be
+// revalidated, which is what keeps a shared cache from serving an old build.
+const REVALIDATE = 'no-cache, must-revalidate';
+
+/** Cache-Control for an unhashed file of the PWA shell, or undefined for any other file. */
+function unhashedShellCacheControl(filePath: string): string | undefined {
+  const name = filePath.slice(Math.max(filePath.lastIndexOf('/'), filePath.lastIndexOf('\\')) + 1);
+  if (/\.(?:html|webmanifest)$/i.test(name)) return NO_STORE;
+  if (/^(?:sw|sw-push|registerSW)\.m?js$|^workbox-[\w-]+\.m?js$/i.test(name)) return NO_STORE;
+  if (/\.m?js$|^asset-manifest\.json$/i.test(name)) return REVALIDATE;
+  return undefined;
+}
+
 /**
  * Production static serving of the built client (JS/CSS/assets). Split out from
  * applyPlatformSpa because the NestJS bootstrap needs the static files served
@@ -406,13 +421,18 @@ export function applyPlatformStatic(app: express.Application): void {
   app.use(
     express.static(PUBLIC_DIR, {
       setHeaders: (res, filePath) => {
-        if (filePath.endsWith('index.html')) {
-          res.setHeader('Cache-Control', 'no-cache, no-store, must-revalidate');
-        } else if (isHashedAsset(filePath)) {
+        if (isHashedAsset(filePath)) {
           // Vite puts a content hash in every name under assets/, so a file there
           // never changes. Without this the iOS app, which has no service worker,
           // cannot start offline: WebKit would revalidate each script and fail.
           res.setHeader('Cache-Control', 'public, max-age=31536000, immutable');
+        } else {
+          const shellCacheControl = unhashedShellCacheControl(filePath);
+          if (!shellCacheControl) return;
+          // index.html, sw.js, registerSW.js and the manifest keep a fixed name, so
+          // a shared cache (Cloudflare turns a plain max-age=0 into hours) would pin
+          // returning PWA users to an old build. Force revalidation on every request.
+          res.setHeader('Cache-Control', shellCacheControl);
         }
       },
     }),

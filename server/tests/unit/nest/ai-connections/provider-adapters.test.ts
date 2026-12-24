@@ -1170,6 +1170,33 @@ describe('OpenAiResponsesClient', () => {
     ]);
   });
 
+  it('OARS-007: the inline references of a web search answer stay out of the text, a split one too (#3442)', async () => {
+    const message = { type: 'message', role: 'assistant', content: [{ type: 'output_text', text: 'raw' }] };
+    const events = await run(
+      new OpenAiResponsesClient(
+        'm',
+        tokens('at'),
+        fetchAnswering(
+          streamResponse([
+            { type: 'response.output_text.delta', delta: 'Try the tram. citeturn661260search5 Then ' },
+            { type: 'response.output_text.delta', delta: 'eat at entity["restaurant","Time Out' },
+            { type: 'response.output_text.delta', delta: ' Market","food hall"].citeturn661260search0' },
+            { type: 'response.output_text.delta', delta: 'turn661260search7' },
+            { type: 'response.output_item.done', item: message },
+            { type: 'response.completed', response: {} },
+          ]),
+        ).fetcher,
+      ).stream(REQUEST, signal()),
+    );
+    const text = events.flatMap((event) => (event.type === 'text-delta' ? [event.delta] : [])).join('');
+    expect(text).toBe('Try the tram.  Then eat at Time Out Market.');
+    expect(text).not.toMatch(/[-]|cite|turn\d/);
+    expect(events.find((event) => event.type === 'provider-state')).toEqual({
+      type: 'provider-state',
+      state: { adapter: 'openai-responses', items: [message] },
+    });
+  });
+
   it('OARS-003b: leaves its own web search calls out of a replay, which the provider cannot resolve without storage', () => {
     const search = {
       type: 'web_search_call',

@@ -178,12 +178,14 @@ ${singleRule(input)}
 
   const overlay = document.createElement('div')
   overlay.id = 'bx-overlay'
+  // A phone's vh ignores the address bar, so the card is held to the visible
+  // overlay and centred safely: an overflow never hides the header (#3452).
   overlay.style.cssText =
-    'position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:9999;display:flex;align-items:center;justify-content:center;padding:8px;'
+    'position:fixed;inset:0;background:rgba(0,0,0,0.75);z-index:9999;display:flex;align-items:center;align-items:safe center;justify-content:center;padding:8px;'
 
   const style = document.createElement('style')
   style.textContent = `
-    #bx-overlay .bx-card { width:100%;max-width:1100px;height:95vh;background:${PAPER};border-radius:12px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,0.35); }
+    #bx-overlay .bx-card { width:100%;max-width:1100px;height:95vh;height:95dvh;max-height:100%;background:${PAPER};border-radius:12px;overflow:hidden;display:flex;flex-direction:column;box-shadow:0 20px 60px rgba(0,0,0,0.35); }
     #bx-overlay .bx-head { display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 16px;border-bottom:1px solid ${BAR_LINE};flex-shrink:0;background:${BAR}; }
     #bx-overlay .bx-name { min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:12px;color:rgba(255,255,255,0.45);font-weight:500;letter-spacing:0.03em; }
     #bx-overlay .bx-actions { display:flex;align-items:center;gap:8px;flex:none; }

@@ -10,7 +10,7 @@ import { localToday } from '../../../../src/components/Planner/today'
 import { resetAllStores } from '../../../helpers/store'
 import { act, fireEvent, render, screen, waitFor } from '../../../helpers/render'
 
-// FE-MOB-COSTSH-001 to FE-MOB-COSTSH-042
+// FE-MOB-COSTSH-001 to FE-MOB-COSTSH-044
 // The sheet reads its copy from useTranslation(), so assertions are English.
 // EUR formats de-DE style: displayed amounts and inputs use a comma.
 
@@ -791,6 +791,21 @@ describe('MCostSheet', () => {
     expect(addBudgetItem.mock.calls[0][1]).toMatchObject({ receipt_file_ids: [51] })
   })
 
+  it('FE-MOB-COSTSH-043: long file names wrap, and the scrolling link list keeps each row at its full height', () => {
+    const linked = `hotel-${'a'.repeat(64)}.pdf`
+    const candidate = `flight-${'a'.repeat(64)}.pdf`
+    useTripStore.setState({ files: [buildTripFile({ id: 51, original_name: linked }), buildTripFile({ id: 52, original_name: candidate })] } as unknown as Partial<TripStoreState>)
+    renderSheet({ prefill: { receiptFiles: [new File(['x'], 'bill.jpg', { type: 'image/jpeg' })] } })
+    fireEvent.click(screen.getByRole('button', { name: 'Link' }))
+    fireEvent.click(screen.getByRole('button', { name: linked }))
+    fireEvent.click(screen.getByRole('button', { name: 'Link' }))
+    expect(screen.getByRole('button', { name: candidate })).toHaveClass('shrink-0')
+    for (const name of [candidate, linked, 'bill.jpg']) {
+      expect(screen.getByText(name)).toHaveClass('min-w-0', '[overflow-wrap:anywhere]')
+      expect(screen.getByText(name)).not.toHaveClass('truncate')
+    }
+  })
+
   it('FE-MOB-COSTSH-042: on a trip of one the sheet asks for no payer or split, and saves the expense as mine (#2689)', async () => {
     renderSheet({ people: [PEOPLE[0]] })
     expect(screen.queryByText(/Who paid/i)).not.toBeInTheDocument()
@@ -802,5 +817,32 @@ describe('MCostSheet', () => {
       payers: [{ user_id: 1, amount: 12 }],
       members: [{ user_id: 1, amount: null }],
     })
+  })
+
+  it('FE-MOB-COSTSH-043: on a trip of one an expense can be saved as still to pay (#3474)', async () => {
+    renderSheet({ people: [PEOPLE[0]] })
+    expect(screen.getByRole('tab', { name: 'Paid' })).toHaveAttribute('aria-selected', 'true')
+    fireEvent.click(screen.getByRole('tab', { name: 'Still to pay' }))
+    fillBasics('Hotel', '80')
+    fireEvent.click(submit())
+    await waitFor(() => expect(addBudgetItem).toHaveBeenCalledTimes(1))
+    expect(addBudgetItem.mock.calls[0][1]).toMatchObject({ payers: [], total_price: 80 })
+  })
+
+  it('FE-MOB-COSTSH-044: someone who left the trip is listed on the expense they share and can be taken off it', async () => {
+    const shared = buildBudgetItem({
+      id: 9, name: 'Boat', total_price: 90, currency: 'EUR',
+      payers: [{ user_id: 1, amount: 90 }],
+      members: [member(1, null), member(2, null), { ...member(3, null), username: 'carol' }],
+    })
+    const { unmount } = renderSheet({ editing: { ...shared, members: [member(1, null), member(2, null)] } })
+    expect(screen.queryByRole('button', { name: /carol/ })).not.toBeInTheDocument()
+    unmount()
+
+    renderSheet({ editing: shared })
+    fireEvent.click(screen.getByRole('button', { name: /carol/ }))
+    fireEvent.click(saveBtn())
+    await waitFor(() => expect(updateBudgetItem).toHaveBeenCalledTimes(1))
+    expect(updateBudgetItem.mock.calls[0][2]).toMatchObject({ member_ids: [1, 2], total_price: 90 })
   })
 })

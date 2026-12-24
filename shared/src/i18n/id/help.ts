@@ -5549,6 +5549,8 @@ const help: TranslationStrings = {
     'Di bawah “Hari”, klik “Beberapa hari”. Sebuah keterangan menunjukkan di mana akhir etape pertama ditempatkan.',
   'help.guide.tour-multi-day.tip.4':
     'Etape tersimpan saat kamu klik “Simpan”. Jika suatu perubahan menghapus etape yang sudah dijadwalkan di salah satu hari perjalanan, muncul pemberitahuan bahwa menyimpan akan mengeluarkan etape itu dari hari tersebut.',
+  'help.guide.tour-multi-day.tip.5':
+    'Untuk rute panjang, “Sarankan etape” di bawah “Beberapa hari” mengatur semua akhir etape sekaligus: ketik batas terbanyak untuk satu hari, klik “Sarankan”, periksa etapenya, lalu klik “Terapkan”. Setelah itu Anda masih bisa memindahkan setiap akhir etape secara manual.',
   'help.guide.tour-stages-on-days.step.5':
     'Setiap etape menampilkan harinya. Klik harinya untuk memindahkan etape ke hari lain, atau pilih “Tanpa hari” untuk mengeluarkannya.',
   'help.ctx.trip-tour-hike.summary':
@@ -7079,6 +7081,8 @@ const help: TranslationStrings = {
     'Sakelar lintasan ski juga ada saat tidak ada tur yang terbuka, jadi kamu bisa melihat area ski sebelum merencanakan apa pun. Pada pendakian, pil itu menawarkan “Jalur via ferrata” sebagai gantinya, dengan jumlah rute yang terlihat.',
   'help.ctx.trip-tour-stages.bullet.5':
     'Tanda plus di baris tur, “Tambah ke hari ini”, menaruh etape-etapenya satu per hari mulai dari hari yang kamu pilih, atau seluruh tur di satu hari itu.',
+  'help.ctx.trip-tour-stages.bullet.6':
+    '“Sarankan etape”, di bawah “Beberapa hari”, membagi rute menurut jarak atau tanjakan, setiap etape paling banyak sebesar nilai yang Anda ketik. “Sarankan” menampilkan etape lebih dulu tanpa mengubah apa pun; “Terapkan” mengaturnya. Sebuah etape berakhir di perhentian yang sudah ada jika ada yang dekat, jika tidak di perhentian baru. Perhentian baru membuat rute direncanakan ulang, lalu sebuah pemberitahuan menyebut seberapa besar perubahannya. Tanjakan hanya ditawarkan jika rute punya data ketinggian. “Batalkan” membatalkan seluruh saran dalam satu langkah.',
   'help.guide.tour-multi-day.step.6':
     'Untuk menjadikannya tur satu hari lagi, klik “Satu hari” dan konfirmasi “Jadikan tur sehari?” dengan “Hapus semua akhir etape”. Rutenya tetap seperti semula.',
   'help.guide.tour-stages-on-days.step.1':
@@ -7500,7 +7504,7 @@ const help: TranslationStrings = {
   'help.guide.tour-walk-check-off.tip.1':
     'Tanda disimpan per hari: buka jalan-jalan dari harinya di rencana, bukan dari daftar tur.',
   'help.ctx.trip-tour-bike.bullet.3':
-    'Kartu “Permukaan dan jalan” di bawah “Titik jalan” menunjukkan permukaan rute: jenis permukaan, jenis jalan, dan porsi yang diketahui tidak beraspal. Klik baris untuk menyorot bagian-bagiannya di peta.',
+    'Kartu “Permukaan dan jalan” di bawah “Titik jalan” menunjukkan permukaan rute: jenis permukaan, jenis jalan, dan porsi yang diketahui tidak beraspal. Klik baris untuk menyorot bagian-bagiannya di peta. Di bagian Rute sepeda bertanda terlihat berapa banyak rute yang mengikuti rute seperti itu.',
   'help.guide.tour-bike-profile.step.5':
     'Lihat “Waktu bersepeda” di “Ringkasan tur” di sebelah kanan. Arahkan kursor ke titik infonya untuk melihat cara menghitungnya.',
   'help.guide.tour-bike-surfaces.title': 'Melihat permukaan rute tur sepeda',

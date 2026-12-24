@@ -112,14 +112,13 @@ export class DaysController {
     @Body() body: DayUpdateDto,
     @Headers('x-socket-id') socketId?: string,
   ) {
-    const current = await this.days.getDay(id, tripId);
-    if (!current) {
+    if (!(await this.days.getDay(id, tripId))) {
       throw new HttpException({ error: 'Day not found' }, 404);
     }
     // The zod-parsed body carries only the keys the client actually sent, so
     // the service's presence sentinels preserve the omitted column (the client
     // updates notes and title in separate requests).
-    const day = await this.days.update(id, current as never, body);
+    const day = await this.days.update(id, body);
     this.days.broadcast(tripId, 'day:updated', { day }, socketId);
     return { day };
   }

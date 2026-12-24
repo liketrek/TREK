@@ -1,4 +1,9 @@
-import { fileUploadRequestSchema, fileUpdateRequestSchema, fileLinkRequestSchema } from '@trek/shared';
+import {
+  fileUploadRequestSchema,
+  fileUpdateRequestSchema,
+  fileLinkRequestSchema,
+  fileUnlinkQuerySchema,
+} from '@trek/shared';
 
 import { createZodDto } from 'nestjs-zod';
 
@@ -13,3 +18,4 @@ import { createZodDto } from 'nestjs-zod';
 export class FileUploadDto extends createZodDto(fileUploadRequestSchema) {}
 export class FileUpdateDto extends createZodDto(fileUpdateRequestSchema) {}
 export class FileLinkDto extends createZodDto(fileLinkRequestSchema) {}
+export class FileUnlinkQueryDto extends createZodDto(fileUnlinkQuerySchema) {}

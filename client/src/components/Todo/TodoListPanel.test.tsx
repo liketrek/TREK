@@ -9,6 +9,7 @@ import { usePermissionsStore } from '../../store/permissionsStore';
 import { resetAllStores, seedStore } from '../../../tests/helpers/store';
 import { buildUser, buildTrip, buildTodoItem } from '../../../tests/helpers/factories';
 import TodoListPanel from './TodoListPanel';
+import { backgroundOf } from '../../../tests/helpers/css';
 
 beforeEach(() => {
   resetAllStores();
@@ -504,7 +505,7 @@ describe('TodoListPanel — sidebar', () => {
     fireEvent.mouseEnter(done);
     expect(done.style.background).toBe('var(--bg-secondary)');
     fireEvent.mouseLeave(done);
-    expect(done.style.background).toBe('transparent');
+    expect(backgroundOf(done)).toBe('transparent');
   });
 
   it('FE-COMP-TODO-031: the active filter keeps its highlight on mouse-out', () => {
@@ -533,7 +534,7 @@ describe('TodoListPanel — sidebar', () => {
     // A second click on the active one goes back to the manual order.
     await user.click(due);
     expect(due).toHaveAttribute('aria-pressed', 'false');
-    expect(due.style.background).toBe('transparent');
+    expect(backgroundOf(due)).toBe('transparent');
   });
 
   it('FE-COMP-TODO-033: Escape abandons the new-list input', async () => {

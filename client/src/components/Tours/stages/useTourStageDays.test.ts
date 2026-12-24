@@ -54,7 +54,7 @@ describe('stage days', () => {
     await act(async () => {
       expect(await result.current.setDay('stop-hut', 5)).toBe(true);
     });
-    expect(assignPlaceToDay).toHaveBeenCalledWith(9, 5, 42, null, 'stop-hut');
+    expect(assignPlaceToDay).toHaveBeenCalledWith(9, 5, 42, null, { tourStageKey: 'stop-hut' });
   });
 
   it('FE-TOUR-STAGE-DAYS-004: moves a stage to another day and takes it off with no day', async () => {

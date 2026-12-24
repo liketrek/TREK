@@ -134,6 +134,26 @@ export function routingCspOrigins(baseUrls: (string | null | undefined)[]): stri
   return [...origins];
 }
 
+/**
+ * The OAuth and MCP endpoints a third-party client calls from its own origin. Each
+ * one takes what it needs from the request (a bearer token, a code with its PKCE
+ * verifier, client credentials) and none reads the session cookie, so any origin may
+ * call them. The consent routes under /api/oauth do read it and stay off this list.
+ */
+const EXTERNAL_CLIENT_PATHS = new Set([
+  '/oauth/register',
+  '/oauth/authorize',
+  '/oauth/token',
+  '/oauth/revoke',
+  '/oauth/userinfo',
+  '/mcp',
+  '/mcp/', // the same endpoint, see isMcp in bootstrap.ts
+]);
+
+function isExternalClientPath(path: string): boolean {
+  return path.startsWith('/.well-known/') || path.startsWith('/mcp/.well-known/') || EXTERNAL_CLIENT_PATHS.has(path);
+}
+
 export function applyGlobalMiddleware(
   app: express.Application,
   opts: {
@@ -238,8 +258,12 @@ export function applyGlobalMiddleware(
   // with Bearer tokens from any origin. /oauth/register and /oauth/authorize need it for
   // browser-based DCR/authorization preflights — the global cors({ origin: false }) would
   // answer OPTIONS without Access-Control-Allow-Origin before the SDK's own cors() runs.
+  // /oauth/token and /oauth/revoke are TREK's own handlers in place of the SDK's, which open
+  // both to any origin: without it a browser client registers but never gets its token.
   // All /.well-known/* paths get open CORS so clients probing openid-configuration or the
   // RFC 8414 path-suffixed AS metadata form don't get CORS-blocked (they get 404 JSON instead).
+  // These paths get this policy alone: the credentialed one below would refuse the request
+  // itself with a 403 once ALLOWED_ORIGINS is set, after its preflight had passed (#3497).
   //
   // `exposedHeaders` is load-bearing, not cosmetic. Without Access-Control-Expose-Headers the
   // Fetch spec forbids a browser-context client (Claude Desktop connectors, Claude.ai, MCP
@@ -248,22 +272,10 @@ export function applyGlobalMiddleware(
   // session per tool call until the per-user cap wedges the connection. Same reasoning for
   // WWW-Authenticate, which carries the RFC 9728 resource-metadata challenge that drives
   // OAuth discovery.
-  app.use((req: Request, _res: Response, next: NextFunction) => {
-    if (
-      req.path.startsWith('/.well-known/') ||
-      req.path === '/oauth/register' ||
-      req.path === '/oauth/authorize' ||
-      req.path === '/oauth/userinfo' ||
-      req.path === '/mcp'
-    ) {
-      cors({
-        origin: '*',
-        credentials: false,
-        exposedHeaders: ['Mcp-Session-Id', 'MCP-Protocol-Version', 'WWW-Authenticate'],
-      })(req, _res, next);
-    } else {
-      next();
-    }
+  const externalClientCors = cors({
+    origin: '*',
+    credentials: false,
+    exposedHeaders: ['Mcp-Session-Id', 'MCP-Protocol-Version', 'WWW-Authenticate'],
   });
   // A plugin frame is sandboxed without allow-same-origin, so the <link> and
   // <script> loads of its own files (./style.css, ./app.js) arrive with
@@ -276,7 +288,8 @@ export function applyGlobalMiddleware(
   const credentialedCors = cors(corsOptions);
   app.use((req: Request, res: Response, next: NextFunction) => {
     const frameAssetRead = (req.method === 'GET' || req.method === 'HEAD') && req.path.startsWith('/plugin-frame/');
-    (frameAssetRead ? frameAssetCors : credentialedCors)(req, res, next);
+    if (isExternalClientPath(req.path)) externalClientCors(req, res, next);
+    else (frameAssetRead ? frameAssetCors : credentialedCors)(req, res, next);
   });
   app.use(
     helmet({
@@ -432,9 +445,12 @@ export function applyGlobalMiddleware(
         } else if (res.statusCode >= 400) {
           logWarn(`${req.method} ${req.path} ${res.statusCode} ${ms}ms ip=${req.ip}`);
         }
-        const q = Object.keys(req.query).length ? ` query=${JSON.stringify(redact(req.query))}` : '';
-        const b = req.body && Object.keys(req.body).length ? ` body=${JSON.stringify(redact(req.body))}` : '';
-        logDebug(`${req.method} ${req.path} ${res.statusCode} ${ms}ms ip=${req.ip}${q}${b}`);
+        // redact() copies the whole body: built only when the debug line is written.
+        logDebug(() => {
+          const q = Object.keys(req.query).length ? ` query=${JSON.stringify(redact(req.query))}` : '';
+          const b = req.body && Object.keys(req.body).length ? ` body=${JSON.stringify(redact(req.body))}` : '';
+          return `${req.method} ${req.path} ${res.statusCode} ${ms}ms ip=${req.ip}${q}${b}`;
+        });
       }),
     );
     next();

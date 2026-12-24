@@ -157,30 +157,22 @@ export class DayNotesRepository extends TrekRepository<DayNotes> {
    * `day-notes.service.ts::update` — `UPDATE day_notes SET text = ?, time =
    * ?, icon = ?, sort_order = ?, color = ? WHERE id = ?` then the same
    * `SELECT * FROM day_notes WHERE id = ?` re-select {@link createNote} uses.
-   * Every field is required (the caller — `DayNotesService.update` —
-   * already resolves each one's `fields.x !== undefined ? fields.x :
-   * current.x` fallback, same shape as `createNote`'s docstring).
+   * Only the columns `changes` names are written, verbatim; the rest keep
+   * what another member may be saving right now (#3504).
    */
   async updateNote(
     id: number | string,
-    fields: {
-      text: string;
-      time: string | null;
-      icon: string | null;
-      sort_order: number | null;
-      color: string | null;
+    changes: {
+      text?: string;
+      time?: string | null;
+      icon?: string | null;
+      sort_order?: number | null;
+      color?: string | null;
     },
   ): Promise<DayNoteRow | undefined> {
-    await this.qb('n')
-      .update({
-        text: fields.text,
-        time: fields.time,
-        icon: fields.icon,
-        sort_order: fields.sort_order,
-        color: fields.color,
-      })
-      .where('n.id = ?', [id])
-      .execute('run');
+    if (Object.keys(changes).length > 0) {
+      await this.qb('n').update(changes).where('n.id = ?', [id]).execute('run');
+    }
     return await this.qb('n').select(['n.*']).where('n.id = ?', [id]).execute<DayNoteRow | undefined>('get', false);
   }
 

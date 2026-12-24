@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { ArrowRight, Check, ChevronDown, FileText, Link2, Plus, Trash2, Wallet, Receipt, Paperclip } from 'lucide-react'
 import MSheet from '../../../components/MSheet'
 import MIconBtn from '../../../components/MIconBtn'
+import MSegmented from '../../../components/MSegmented'
 import CustomSelect from '../../../../components/shared/CustomSelect'
 import { NumericInput } from '../../../../components/shared/NumericInput'
 import { AMOUNT_FIELD_CLS, Eyebrow, FIELD_AREA_CLS, FIELD_CLS, FormSheetBody, FormSheetFooter, FormSheetHeader, FormSheetSection, SELECT_FIELD_CLS, SheetDateField } from './PlSheetChrome'
@@ -61,9 +62,9 @@ export default function MCostSheet({ tripId, base, people, me, editing, prefill,
   // The same editor as the desktop modal, a saved expense without a currency
   // opening in the trip's own (#2525).
   const {
-    sym, nameOf, tripCur, name, setName, cat, setCat, currency, setCurrency, currencyChoices, day, setDay, note, setNote, total, onTotalChange,
+    sym, nameOf, formPeople, tripCur, name, setName, cat, setCat, currency, setCurrency, currencyChoices, day, setDay, note, setNote, total, onTotalChange,
     totalNum, fx, participants, toggleParticipant, payerId, setPayerId, multiPayer, enableMultiPayer, disableMultiPayer,
-    payerIds, payerAmounts, togglePayer, onPayerAmountChange, payersOk, showSplit, splitMode, setSplitMode, isTicketMode, ticketItems,
+    payerIds, payerAmounts, togglePayer, onPayerAmountChange, payersOk, showSplit, showPaid, paid, setPaid, splitMode, setSplitMode, isTicketMode, ticketItems,
     ticketInfo, handleAddEmptyItem, handleUpdateItemName, handleUpdateItemPrice, handleRemoveItem, handleToggleItemParticipant,
     customAmounts, handleCustomAmountChange, splitUnits, splitSum, customBalanced, each, equalShares, placeholderShares,
     receipts, pendingReceiptFiles, uploadingReceipt, handleReceiptFileSelect, handleRemoveReceipt, handleRemovePendingReceipt,
@@ -251,6 +252,21 @@ export default function MCostSheet({ tripId, base, people, me, editing, prefill,
 
         </FormSheetSection>
 
+        {/* A trip of one has nobody to pick, only whether it is paid (#3474). */}
+        {showPaid && (
+          <FormSheetSection className="mt-4">
+            <Eyebrow className="mb-1.5 uppercase">{t('costs.table.byStatus')}</Eyebrow>
+            <MSegmented<'paid' | 'open'>
+              value={paid ? 'paid' : 'open'}
+              onChange={status => setPaid(status === 'paid')}
+              options={[
+                { value: 'paid', label: t('costs.table.paid') },
+                { value: 'open', label: t('costs.stillToPay') },
+              ]}
+            />
+          </FormSheetSection>
+        )}
+
         {/* WHO PAID and SPLIT: nothing to split on a trip of one (#2689). */}
         {showSplit && (
           <FormSheetSection className="mt-4">
@@ -271,14 +287,14 @@ export default function MCostSheet({ tripId, base, people, me, editing, prefill,
                 size="sm"
                 options={[
                   { value: '0', label: t('costs.noOnePaid') },
-                  ...people.map(p => ({ value: String(p.id), label: nameOf(p) })),
+                  ...formPeople.map(p => ({ value: String(p.id), label: nameOf(p) })),
                 ]}
                 style={{ width: '100%' }}
               />
             ) : (
               <>
                 <div className="flex flex-col gap-[6px]">
-                  {people.map((p, idx) => {
+                  {formPeople.map((p, idx) => {
                     const on = payerIds.has(p.id)
                     return (
                       <div key={p.id} className={`${ROW_CLS} ${on ? '' : 'opacity-60'}`}>
@@ -384,7 +400,7 @@ export default function MCostSheet({ tripId, base, people, me, editing, prefill,
                       </button>
                     </div>
                     <div className="flex flex-wrap gap-[5px]">
-                      {people.map((p, idx) => (
+                      {formPeople.map((p, idx) => (
                         <button
                           key={p.id}
                           type="button"
@@ -411,7 +427,7 @@ export default function MCostSheet({ tripId, base, people, me, editing, prefill,
                   <div className="rounded-[12px] border border-[color:var(--m-rowbr)] bg-[color:var(--m-ic)] p-3">
                     <Eyebrow className="mb-[8px] uppercase">{t('costs.split')}</Eyebrow>
                     <div className="flex flex-col gap-1">
-                      {people.map(p => (
+                      {formPeople.map(p => (
                         <div key={p.id} className="flex justify-between text-[0.8125rem]">
                           <span className="text-m-muted">{nameOf(p)}</span>
                           <span className="font-semibold text-m-ink [font-variant-numeric:tabular-nums]">{formatMoney(ticketInfo.shares[p.id] || 0, currency, locale)}</span>
@@ -424,7 +440,7 @@ export default function MCostSheet({ tripId, base, people, me, editing, prefill,
             ) : (
               <>
                 <div className="mt-2 flex flex-col gap-[6px]">
-                  {people.map((p, idx) => {
+                  {formPeople.map((p, idx) => {
                     const on = participants.has(p.id)
                     return (
                       <div key={p.id} className={`${ROW_CLS} ${on ? '' : 'opacity-60'}`}>
@@ -567,10 +583,10 @@ export default function MCostSheet({ tripId, base, people, me, editing, prefill,
                 key={file.id}
                 type="button"
                 onClick={() => { handleLinkReceipt(file); setLinkingReceipt(false) }}
-                className={`${ROW_CLS} text-start`}
+                className={`${ROW_CLS} shrink-0 text-start`}
               >
                 <FileText size={14} className="flex-none text-m-faint" />
-                <span dir="auto" className="min-w-0 flex-1 truncate text-body font-medium text-m-ink">{file.original_name}</span>
+                <span dir="auto" className="min-w-0 flex-1 text-body font-medium text-m-ink [overflow-wrap:anywhere]">{file.original_name}</span>
                 <Link2 size={13} strokeWidth={2.2} className="flex-none text-m-faint" />
               </button>
             ))}
@@ -587,7 +603,7 @@ export default function MCostSheet({ tripId, base, people, me, editing, prefill,
                   className="flex min-w-0 flex-1 items-center gap-2 text-start"
                 >
                   <Receipt size={14} className="flex-none text-m-faint" />
-                  <span dir="auto" className="truncate text-[0.8125rem] font-medium text-m-ink">{r.original_name}</span>
+                  <span dir="auto" className="min-w-0 text-[0.8125rem] font-medium text-m-ink [overflow-wrap:anywhere]">{r.original_name}</span>
                 </button>
                 <button
                   type="button"
@@ -603,7 +619,7 @@ export default function MCostSheet({ tripId, base, people, me, editing, prefill,
               <div key={idx} className={ROW_CLS}>
                 <div className="flex min-w-0 flex-1 items-center gap-2">
                   <Paperclip size={14} className="flex-none text-m-faint" />
-                  <span dir="auto" className="truncate text-[0.8125rem] font-medium text-m-ink">{file.name}</span>
+                  <span dir="auto" className="min-w-0 text-[0.8125rem] font-medium text-m-ink [overflow-wrap:anywhere]">{file.name}</span>
                 </div>
                 <button
                   type="button"

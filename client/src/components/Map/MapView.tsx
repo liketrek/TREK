@@ -11,7 +11,8 @@ import { useLeafletClusterSelection } from './useLeafletClusterSelection'
 import RoadtripViaMarkers from './RoadtripViaMarkers'
 import PlannerWaypointMarker from './PlannerWaypointMarker'
 import HazardLayers from './HazardLayers'
-import { RouteHitBand } from './RouteHitBand'
+import { DayLegLines, DayTourLines } from './DayLinesLeaflet'
+import { RouteLines } from './RouteLines'
 import { rasterUpdatesWhenIdle } from './leafletRasterTuning'
 import { formatViaDwell } from './routeViaDwell'
 import { ALT_CASING, ALT_LABEL_TEXT } from '../Roadtrip/alternativeColors'
@@ -577,6 +578,8 @@ export const MapView = memo(function MapView({
   routeColors = null,
   // One flag per entry of `route`: a walked stretch is drawn dashed (#2532).
   routeWalking = null,
+  dayLegs,
+  dayTours,
   // False while the map is locked (#2010): picking a place leaves the view alone.
   followSelection = true,
   // Given, the lock that sets followSelection sits above the layer switcher (#2010).
@@ -924,31 +927,9 @@ export const MapView = memo(function MapView({
       </MarkerClusterGroup>
       {markers[standaloneIndex]}
 
-      {/* Apple-Maps style: darker-blue casing under a bright-blue core, rounded.
-          When the route can be reshaped an invisible band wider than both takes the click. */}
-      {framedRoute && framedRoute.length > 0 && framedRoute.flatMap((seg, i) => seg.length < 2 ? [] : routeWalking?.[i] ? [
-        // Walked, so dashed and without the casing: the drive is the solid line (#2532).
-        <Polyline
-          key={`${i}-walk`}
-          positions={seg}
-          pathOptions={{ color: routeColors?.[i]?.line ?? '#0a84ff', weight: 4, opacity: 1, dashArray: '1 9', lineCap: 'round', lineJoin: 'round' }}
-          interactive={false}
-        />,
-      ] : [
-        <Polyline
-          key={`${i}-casing`}
-          positions={seg}
-          pathOptions={{ color: routeColors?.[i]?.casing ?? '#0a5cc2', weight: 8, opacity: 1, lineCap: 'round', lineJoin: 'round' }}
-          interactive={false}
-        />,
-        <Polyline
-          key={`${i}-core`}
-          positions={seg}
-          pathOptions={{ color: routeColors?.[i]?.line ?? '#0a84ff', weight: 5, opacity: 1, lineCap: 'round', lineJoin: 'round' }}
-          interactive={false}
-        />,
-        ...(onRouteClick ? [<RouteHitBand key={`${i}-hit`} positions={seg} onRouteClick={onRouteClick} />] : []),
-      ])}
+      {dayLegs?.length
+        ? <DayLegLines legs={dayLegs} />
+        : framedRoute && <RouteLines route={framedRoute} colors={routeColors} walking={routeWalking} onRouteClick={onRouteClick} />}
 
       {/* The last bit to a place the road does not reach.
           Dashed and thin, over the route rather than under it, because it is the one
@@ -1030,6 +1011,7 @@ export const MapView = memo(function MapView({
       <TrackCasingPane onReady={setHasCasingPane} />
       <TrackLines tracks={gpxTracks} casingPane={hasCasingPane ? TRACK_CASING_PANE : undefined} selectRef={markerClickRef} />
       <SelectedTrackLine tracks={gpxTracks} selectedPlaceId={selectedPlaceId} />
+      {dayTours?.length ? <DayTourLines tours={dayTours} selectedPlaceId={selectedPlaceId} /> : null}
 
       {routeProfileFocus && (
         <CircleMarker

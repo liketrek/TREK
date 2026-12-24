@@ -1,6 +1,7 @@
-// FE-PLANNER-PLFORMMEDIA-001 to FE-PLANNER-PLFORMMEDIA-003: the files waiting for a new
+// FE-PLANNER-PLFORMMEDIA-001 to FE-PLANNER-PLFORMMEDIA-004: the files waiting for a new
 // place, and the place's picture in the form where no details column stands beside it.
 import { fireEvent, render, screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { createRef } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 
@@ -40,6 +41,22 @@ describe('PendingFiles', () => {
     expect(screen.getByText('map.png')).toBeInTheDocument();
     fireEvent.click(screen.getAllByRole('button', { name: 'common.delete' })[1]);
     expect(onRemove).toHaveBeenCalledWith(1);
+  });
+
+  it('FE-PLANNER-PLFORMMEDIA-004: a long waiting file name cut to one line shows in full in a tooltip on hover', async () => {
+    const user = userEvent.setup();
+    const name = `ticket-${'a'.repeat(64)}.pdf`;
+    render(
+      <PendingFiles
+        files={[new File(['x'], name)]}
+        fileRef={createRef<HTMLInputElement>()}
+        onAdd={vi.fn()}
+        onRemove={vi.fn()}
+        t={t}
+      />
+    );
+    await user.hover(screen.getByText(name));
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(name);
   });
 });
 

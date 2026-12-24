@@ -385,6 +385,7 @@ describe('TourGpxExportButton (PR1-06A)', () => {
     const { unmount } = render(<TourGpxExportButton target={target} />);
     const textShare = screen.getByTestId('tour-gpx-share');
     expect(textShare).toHaveAccessibleName('tours.gpxExport.shareTour');
+    expect(textShare).toHaveTextContent(/^$/);
     await act(async () => fireEvent.click(textShare));
     expect(clipboard.copyText).toHaveBeenCalledTimes(1);
     expect(repo.exportGpx).not.toHaveBeenCalled();

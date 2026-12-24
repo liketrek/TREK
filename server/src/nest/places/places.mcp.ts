@@ -8,13 +8,14 @@ import {
 import { McpToolGuardsService } from '../mcp-shared/mcp-tool-guards.service';
 import {
   assignmentCreateScheduleSchema,
+  mapsLangSchema,
   mapsSearchRequestSchema,
   placeImageUrlSchema,
   placeImportListRequestSchema,
   placeEmailField,
   placeOpeningHoursSchema,
   placeTagIdsSchema,
-  placeWebsiteSchema,
+  placeWebsiteFieldSchema,
   roadtripStopTypeSchema,
   type PlaceOpeningHours,
   type AssignmentCreateSchedule,
@@ -92,7 +93,7 @@ export class PlacesMcp {
       osm_id: z.string().optional().describe('OpenStreetMap ID from search_place (e.g. "way:12345") — enables opening hours if no Google ID'),
       amap_poi_id: z.string().optional().describe('Amap (高德地图) POI ID from search_place, amap:-prefixed, enables opening hours on an install using Amap'),
       notes: z.string().max(2000).optional(),
-      website: placeWebsiteSchema.optional(),
+      website: placeWebsiteFieldSchema.optional(),
       phone: z.string().max(50).optional(),
       email: placeEmailField.describe('E-mail address of the place, or an empty string to clear it'),
       opening_hours: placeOpeningHoursSchema.nullable().optional().describe('Opening hours of the place, seven days Monday first: { closed, open?: "HH:MM", close?: "HH:MM" } each. Shown instead of looked-up hours. null clears them'),
@@ -128,7 +129,7 @@ export class PlacesMcp {
   @Tool({
     name: 'create_and_assign_place',
     description:
-      'Create a new place and assign it to a day in one operation. Use the details from search_place and choose from the existing trip categories. For an existing place use assign_place_to_day. Put the visit schedule in place_time and end_time and keep assignment_notes for advice about that visit.',
+      'Create a new place and assign it to a day in one operation. Use the details from search_place and choose from the existing trip categories. For an existing place use assign_place_to_day. Put the visit schedule in place_time and end_time and keep assignment_notes for advice about that visit. On a trip with route_excluded_by_default on, the visit starts out of the day route unless stop_type is set; set_assignment_route_excluded changes it. Needs place editing and day editing permission on the trip.',
     inputSchema: {
       tripId: idSchema,
       dayId: idSchema.describe('Day to assign the place to'),
@@ -144,7 +145,7 @@ export class PlacesMcp {
       osm_id: z.string().optional().describe('OpenStreetMap ID from search_place (e.g. "way:12345")'),
       amap_poi_id: z.string().optional().describe('Amap (高德地图) POI ID from search_place, amap:-prefixed'),
       place_notes: z.string().max(2000).optional().describe('Notes for the place'),
-      website: placeWebsiteSchema.optional(),
+      website: placeWebsiteFieldSchema.optional(),
       phone: z.string().max(50).optional(),
       email: placeEmailField.describe('E-mail address of the place, or an empty string to clear it'),
       opening_hours: placeOpeningHoursSchema.nullable().optional().describe('Opening hours of the place, seven days Monday first: { closed, open?: "HH:MM", close?: "HH:MM" } each. Shown instead of looked-up hours. null clears them'),
@@ -173,14 +174,16 @@ export class PlacesMcp {
   ) {
     if (!(await this.tripsRepo.findAccessible(tripId, ctx.userId))) return noAccess();
     if (!(await this.guards.hasTripPermission('place_edit', tripId, ctx.userId))) return permissionDenied();
+    // Putting the new place on the day is what REST's assignment route and assign_place_to_day ask 'day_edit' for.
+    if (!(await this.guards.hasTripPermission('day_edit', tripId, ctx.userId))) return permissionDenied();
     if (!(await this.assignments.dayExists(dayId, tripId))) return { content: [{ type: 'text' as const, text: 'Day not found.' }], isError: true };
     try {
       const result = await this.uow.transactional(async () => {
         const place = await this.places.create(String(tripId), { name, description, lat, lng, address, category_id, google_place_id, google_ftid, osm_id, amap_poi_id, notes: place_notes, website, phone, email, opening_hours: hoursText(opening_hours), image_url, price, currency, stop_type, tags });
-        const times =
-          place_time !== undefined || end_time !== undefined ? { startTime: place_time, endTime: end_time } : undefined;
+        // A stop of the drive is on the route whatever the trip's default for new places.
+        const visit = { startTime: place_time, endTime: end_time, onRoute: stop_type !== undefined };
         const note = assignment_notes ?? null;
-        const { assignment, reordered, vias } = await this.assignments.createTimedAssignment(dayId, place.id, note, times);
+        const { assignment, reordered, vias } = await this.assignments.createTimedAssignment(dayId, place.id, note, visit);
         return { place, assignment, reordered, vias };
       });
       this.guards.safeBroadcast(tripId, 'place:created', { place: result.place });
@@ -213,7 +216,7 @@ export class PlacesMcp {
       end_time: z.string().max(50).nullable().optional().describe('End time (e.g. "11:00"); null clears it'),
       duration_minutes: z.number().int().nonnegative().nullable().optional().describe('Stay duration in minutes; null clears it'),
       notes: z.string().max(2000).optional(),
-      website: placeWebsiteSchema.optional(),
+      website: placeWebsiteFieldSchema.optional(),
       phone: z.string().max(50).optional(),
       email: placeEmailField.describe('E-mail address of the place, or an empty string to clear it'),
       opening_hours: placeOpeningHoursSchema.nullable().optional().describe('Opening hours of the place, seven days Monday first: { closed, open?: "HH:MM", close?: "HH:MM" } each. Shown instead of looked-up hours. null clears them'),
@@ -354,7 +357,7 @@ export class PlacesMcp {
     inputSchema: {
       query: z.string().min(1).max(500).describe('One place name or address. Several places in one query match none of them well; search each on its own, the calls can run side by side'),
       locationBias: mapsSearchRequestSchema.shape.locationBias.describe('Centre the search on a coordinate: { lat, lng, radius? } with radius in metres (default 50000). Use where the place should be, such as a stop already planned in that neighbourhood, not the middle of the city: the TREK index ranks by distance from it, OpenStreetMap orders its results by it and Google searches a circle around it'),
-      lang: z.string().max(35).optional().describe('BCP 47 language for the result names, e.g. "de" or "ja". Defaults to English'),
+      lang: mapsLangSchema.optional().describe('BCP 47 language for the result names, e.g. "de" or "ja". Defaults to English'),
       provider: mapsSearchRequestSchema.shape.provider.describe('"google" sends this one search to Google Places alone instead of the TREK index and OpenStreetMap, the same as the "search Google instead" link under the results in the app. Ignored unless Google holds the keyed slot: an instance without a Google key, or one whose admin picked Amap or OpenStreetMap as the places provider, answers from the TREK index and OpenStreetMap as usual'),
     },
     annotations: TOOL_ANNOTATIONS_READONLY,
@@ -520,7 +523,7 @@ export class PlacesMcp {
       end_time: z.string().max(50).optional().describe('End time (e.g. "11:00")'),
       duration_minutes: idSchema.optional(),
       notes: z.string().max(2000).optional(),
-      website: placeWebsiteSchema.optional(),
+      website: placeWebsiteFieldSchema.optional(),
       phone: z.string().max(50).optional(),
       image_url: placeImageUrlSchema.nullable().optional().describe('Thumbnail for every listed place: an /uploads/ path, an /api/maps/place-photo/ path, an inline data: image, or an https URL. Pass null to strip the pictures off a batch at once'),
       description: z.string().max(2000).optional(),

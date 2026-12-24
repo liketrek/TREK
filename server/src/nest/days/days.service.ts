@@ -52,6 +52,18 @@ function withDatePart(timestamp: string, date: string): string {
   return date + (timestamp.length > 10 ? timestamp.slice(10) : '');
 }
 
+/**
+ * Move a booking time along with its day: shift its own date by the days the day
+ * moved, so a time dated off the day (a landing after the trip's last day, a
+ * takeoff before its first, both parked on the nearest day) keeps its distance
+ * (#3445). A time without a readable date takes the day's new date.
+ */
+function shiftDatePart(timestamp: string, oldDate: string, newDate: string): string {
+  const own = timestamp.slice(0, 10);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(own)) return withDatePart(timestamp, newDate);
+  return withDatePart(timestamp, addDays(own, dayDelta(oldDate, newDate)));
+}
+
 /** Thrown for invalid reorder/insert requests; mapped to HTTP 400 by the controller. */
 export class DayReorderError extends Error {}
 
@@ -341,21 +353,17 @@ export class DaysService {
     return await this.daysRepo.findInTrip(dayId, tid);
   }
 
-  async update(
-    id: string | number,
-    current: { notes?: string | null; title?: string | null },
-    fields: { notes?: string; title?: string | null },
-  ) {
+  async update(id: string | number, fields: { notes?: string; title?: string | null }) {
     const dayId = toRowId(id)!;
-    // Both columns use the presence sentinel: an absent key preserves the
-    // current value (the legacy version always wrote notes, so setting a title
-    // silently wiped the day's notes — the client sends the two fields in
-    // separate requests). Note the asymmetry: `notes` falls back through `||`
-    // (an empty string clears too), `title` through `??` (only null/undefined
-    // clear) — both byte-identical to the legacy statement's own coercions.
-    const notes = 'notes' in fields ? fields.notes || null : (current.notes ?? null);
-    const title = 'title' in fields ? (fields.title ?? null) : (current.title ?? null);
-    await this.daysRepo.updateNotesAndTitle(dayId, notes, title);
+    // Both columns use the presence sentinel: an absent key leaves its column
+    // out of the write, so it keeps what another member may be saving right now
+    // (the client sends the two fields in separate requests, #3504). Note the
+    // asymmetry: `notes` falls back through `||` (an empty string clears too),
+    // `title` through `??` (only null/undefined clear).
+    await this.daysRepo.updateNotesAndTitle(dayId, {
+      ...('notes' in fields ? { notes: fields.notes || null } : {}),
+      ...('title' in fields ? { title: fields.title ?? null } : {}),
+    });
     const updatedDay = (await this.daysRepo.findById(dayId))!;
     return { ...updatedDay, assignments: await this.getAssignmentsForDay(dayId) };
   }
@@ -398,8 +406,10 @@ export class DaysService {
   /**
    * After day dates have been re-pinned, re-stamp the date of every booking on a
    * moved day so reservation_time/reservation_end_time follow their day's new
-   * date (time-of-day preserved). Transport endpoints (flight legs) shift by the
-   * same per-booking day delta so multi-leg timing stays internally consistent.
+   * date (time-of-day preserved). Each time shifts by the days its day moved, so
+   * one dated off its day (a landing after the trip's last day, #3445) keeps its
+   * distance. Transport endpoints (flight legs) shift by the same per-booking day
+   * delta so multi-leg timing stays internally consistent.
    *
    * DY14–DY18 — Plan 3d Task 2: converted onto `ReservationsRepository
    * .listForRestamp`/`setReservationTime`/`setReservationEndTime` and
@@ -428,7 +438,7 @@ export class DaysService {
         const newDate = newDateById.get(r.day_id);
         if (oldDate && newDate && oldDate !== newDate) {
           // DY15 — Plan 3d
-          await this.reservationsRepo.setReservationTime(r.id, withDatePart(r.reservation_time, newDate));
+          await this.reservationsRepo.setReservationTime(r.id, shiftDatePart(r.reservation_time, oldDate, newDate));
           // Shift each transport leg's local_date by the same number of days.
           const delta = dayDelta(oldDate, newDate);
           if (delta !== 0) {
@@ -445,7 +455,10 @@ export class DaysService {
         const newDate = newDateById.get(r.end_day_id);
         if (oldDate && newDate && oldDate !== newDate) {
           // DY16 — Plan 3d
-          await this.reservationsRepo.setReservationEndTime(r.id, withDatePart(r.reservation_end_time, newDate));
+          await this.reservationsRepo.setReservationEndTime(
+            r.id,
+            shiftDatePart(r.reservation_end_time, oldDate, newDate),
+          );
         }
       }
     }

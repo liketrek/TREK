@@ -377,13 +377,15 @@ const ICON_BUTTON = 'grid h-9 w-9 flex-none place-items-center rounded-[10px] bg
  * A square footer button with an icon only, named by its tooltip: what a footer
  * offers besides its one or two worded actions, so the row never wraps.
  */
-export function DialogIconButton({ label, icon, danger = false, ...rest }: Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | 'style' | 'children'> & {
+export function DialogIconButton({ label, tooltip = label, icon, danger = false, ...rest }: Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'className' | 'style' | 'children'> & {
   label: string
+  /** What the tooltip says when it explains more than the name. */
+  tooltip?: string
   icon: ReactNode
   danger?: boolean
 }) {
   return (
-    <Tooltip label={label} placement="top">
+    <Tooltip label={tooltip} placement="top">
       <button type="button" {...rest} aria-label={label} data-dialog-icon-action=""
         className={`${ICON_BUTTON} ${danger ? 'text-danger hover:bg-danger-soft' : 'text-content hover:bg-surface-secondary'}`}>
         {icon}

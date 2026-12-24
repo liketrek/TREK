@@ -90,7 +90,7 @@ describe('CronRegistrarService', () => {
   it('CRONREG-001 — refuses to schedule under the test gate (register returns false, nothing created)', () => {
     const { registrar, registry } = makeRegistrar(true);
     expect(registrar.isEnabled()).toBe(false);
-    expect(registrar.register('job', '0 * * * *', () => {})).toBe(false);
+    expect(registrar.register('job', '0 * * * *', async () => {})).toBe(false);
     expect(h.jobs).toHaveLength(0);
     expect(registry.getCronJobs().size).toBe(0);
     expect(registrar.jobCount).toBe(0);
@@ -98,7 +98,7 @@ describe('CronRegistrarService', () => {
 
   it('CRONREG-014: a tick still running is not started again, and a failed tick reaches the app log', () => {
     const { registrar } = makeRegistrar(false);
-    registrar.register('slow-job', '0 * * * *', () => {});
+    registrar.register('slow-job', '0 * * * *', async () => {});
     const job = h.jobs[0]!;
     expect(job.waitForCompletion).toBe(true);
     job.errorHandler!(new Error('disk full'));
@@ -107,7 +107,7 @@ describe('CronRegistrarService', () => {
 
   it('CRONREG-002 — schedules a started job with tz UTC when TZ is unset', () => {
     const { registrar, registry } = makeRegistrar(false);
-    expect(registrar.register('job', '0 3 * * *', () => {})).toBe(true);
+    expect(registrar.register('job', '0 3 * * *', async () => {})).toBe(true);
     expect(h.jobs).toHaveLength(1);
     expect(h.jobs[0].cronTime).toBe('0 3 * * *');
     expect(h.jobs[0].start).toBe(true);
@@ -119,26 +119,26 @@ describe('CronRegistrarService', () => {
   it('CRONREG-003 — resolves the app timezone from the env at register() time', () => {
     const { registrar } = makeRegistrar(false);
     process.env.TZ = 'Europe/Zurich';
-    registrar.register('job', '0 9 * * *', () => {});
+    registrar.register('job', '0 9 * * *', async () => {});
     expect(h.jobs[0].timeZone).toBe('Europe/Zurich');
 
     // A re-register picks up a changed TZ — the read is per call, never cached.
     process.env.TZ = 'America/New_York';
-    registrar.register('job', '0 9 * * *', () => {});
+    registrar.register('job', '0 9 * * *', async () => {});
     expect(h.jobs[1].timeZone).toBe('America/New_York');
   });
 
   it("CRONREG-004 — timezone: 'none' schedules in the server-local zone even when TZ is set", () => {
     const { registrar } = makeRegistrar(false);
     process.env.TZ = 'Europe/Zurich';
-    registrar.register('job', '0 * * * *', () => {}, { timezone: 'none' });
+    registrar.register('job', '0 * * * *', async () => {}, { timezone: 'none' });
     expect(h.jobs[0].timeZone).toBeUndefined();
   });
 
   it('CRONREG-005 — re-registering a name stops the old job and replaces it', () => {
     const { registrar, registry } = makeRegistrar(false);
-    registrar.register('job', '0 2 * * *', () => {});
-    registrar.register('job', '0 4 * * *', () => {});
+    registrar.register('job', '0 2 * * *', async () => {});
+    registrar.register('job', '0 4 * * *', async () => {});
     expect(h.jobs[0].stopped).toBe(true);
     expect(h.jobs[1].stopped).toBe(false);
     expect(registry.getCronJobs().size).toBe(1);
@@ -148,7 +148,7 @@ describe('CronRegistrarService', () => {
 
   it('CRONREG-006 — unregister stops and drops the job, and is a no-op for unknown names', () => {
     const { registrar, registry } = makeRegistrar(false);
-    registrar.register('job', '0 2 * * *', () => {});
+    registrar.register('job', '0 2 * * *', async () => {});
     registrar.unregister('job');
     expect(h.jobs[0].stopped).toBe(true);
     expect(registry.getCronJobs().size).toBe(0);
@@ -159,8 +159,8 @@ describe('CronRegistrarService', () => {
 
   it('CRONREG-007 — onApplicationShutdown stops every job the registrar owns', () => {
     const { registrar, registry } = makeRegistrar(false);
-    registrar.register('a', '0 2 * * *', () => {});
-    registrar.register('b', '0 4 * * *', () => {});
+    registrar.register('a', '0 2 * * *', async () => {});
+    registrar.register('b', '0 4 * * *', async () => {});
     registrar.onApplicationShutdown();
     expect(h.jobs.every((j) => j.stopped)).toBe(true);
     expect(registry.getCronJobs().size).toBe(0);
@@ -171,7 +171,7 @@ describe('CronRegistrarService', () => {
     // @nestjs/schedule v6 deletes every registry cron job in its own
     // beforeApplicationShutdown, which runs before our onApplicationShutdown.
     const { registrar, registry } = makeRegistrar(false);
-    registrar.register('job', '0 2 * * *', () => {});
+    registrar.register('job', '0 2 * * *', async () => {});
     registry.deleteCronJob('job'); // the orchestrator's pass
     expect(() => registrar.onApplicationShutdown()).not.toThrow();
     expect(registrar.jobCount).toBe(0);
@@ -183,9 +183,9 @@ describe('CronRegistrarService', () => {
     const registry = new SchedulerRegistry();
     let testMode = false;
     const registrar = new CronRegistrarService(registry, { isTest: () => testMode } as RuntimeEnvService);
-    registrar.register('job', '0 2 * * *', () => {});
+    registrar.register('job', '0 2 * * *', async () => {});
     testMode = true;
-    expect(registrar.register('job', '0 4 * * *', () => {})).toBe(false);
+    expect(registrar.register('job', '0 4 * * *', async () => {})).toBe(false);
     expect(h.jobs[0].stopped).toBe(true);
     expect(registry.getCronJobs().size).toBe(0);
     expect(registrar.jobCount).toBe(0);
@@ -211,7 +211,7 @@ describe('CronRegistrarService', () => {
       const registry = new SchedulerRegistry();
       const registrar = new CronRegistrarService(registry, { isTest: () => false } as RuntimeEnvService); // no orm arg
       let bodyRan = false;
-      registrar.register('job', '0 2 * * *', () => {
+      registrar.register('job', '0 2 * * *', async () => {
         bodyRan = true;
       });
       await expect(h.jobs[0].onTick()).rejects.toThrow(/no MikroORM available/i);
@@ -269,7 +269,7 @@ describe('CronRegistrarService', () => {
         t.orm,
       );
       const seen: Array<Correlation | undefined> = [];
-      registrar.register('job', '0 2 * * *', () => {
+      registrar.register('job', '0 2 * * *', async () => {
         seen.push(currentCorrelation());
       });
       await h.jobs[0].onTick();
@@ -286,7 +286,7 @@ describe('CronRegistrarService', () => {
         t.orm,
       );
       const boom = new Error('kaput');
-      registrar.register('job', '0 2 * * *', () => {
+      registrar.register('job', '0 2 * * *', async () => {
         throw boom;
       });
       await expect(h.jobs[0].onTick()).rejects.toBe(boom);
@@ -320,7 +320,7 @@ describe('CronRegistrarService', () => {
         t.orm,
       );
       let ran = false;
-      registrar.register(name, '* * * * *', () => {
+      registrar.register(name, '* * * * *', async () => {
         ran = true;
       });
       await h.jobs[0].onTick();
@@ -336,7 +336,7 @@ describe('CronRegistrarService', () => {
         { isTest: () => false } as RuntimeEnvService,
         t.orm,
       );
-      registrar.register(name, '* * * * *', () => undefined);
+      registrar.register(name, '* * * * *', async () => {});
       logDebugMock.mockClear();
       await h.jobs[0].onTick();
       await vi.waitFor(() => expect(logDebugMock).toHaveBeenCalled());
@@ -361,7 +361,7 @@ describe('CronRegistrarService', () => {
         t.orm,
       );
       let ran = false;
-      registrar.register(name, '* * * * *', () => {
+      registrar.register(name, '* * * * *', async () => {
         ran = true;
       });
       const before = Date.now();
@@ -381,7 +381,7 @@ describe('CronRegistrarService', () => {
         t.orm,
       );
       let runs = 0;
-      registrar.register(name, '* * * * *', () => {
+      registrar.register(name, '* * * * *', async () => {
         runs++;
       });
       await h.jobs[0].onTick();
@@ -468,7 +468,7 @@ describe('CronRegistrarService', () => {
         t.orm,
       );
       let ran = false;
-      registrar.register(name, '* * * * *', () => {
+      registrar.register(name, '* * * * *', async () => {
         ran = true;
       });
       const extend = vi.spyOn(SchedulerLeasesRepository.prototype, 'extend').mockRejectedValueOnce('busy');
@@ -492,7 +492,7 @@ describe('CronRegistrarService', () => {
         t.orm,
       );
       const boom = new Error('backup target unreachable');
-      registrar.register(name, '* * * * *', () => {
+      registrar.register(name, '* * * * *', async () => {
         throw boom;
       });
       const extend = vi
@@ -516,7 +516,7 @@ describe('CronRegistrarService', () => {
         { isTest: () => false } as RuntimeEnvService,
         t.orm,
       );
-      registrar.register('lease-string-failure', '* * * * *', () => undefined);
+      registrar.register('lease-string-failure', '* * * * *', async () => {});
       // A primitive can never be marked as traced, so the handler always logs it.
       h.jobs[0].errorHandler!('quota exceeded');
       expect(logErrorMock).toHaveBeenCalledTimes(1);

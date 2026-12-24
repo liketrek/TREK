@@ -8,7 +8,6 @@ import { RASTER_TILE_HOSTS } from '@trek/shared';
 import { describe, expect, it } from 'vitest';
 
 import { GL_TILE_CACHE, isGlRasterTileRequest } from './glTileCache';
-import { MAX_TILES } from './tilePrefetcher';
 
 function ask(match: typeof isGlRasterTileRequest, url: string, mode: RequestMode) {
   return match({ url: new URL(url), request: { mode } as Request });
@@ -72,7 +71,15 @@ describe('the map-tiles-gl rule in vite.config.js', () => {
     expect(GL_TILE_CACHE).toBe('map-tiles-gl');
     expect(rule).toBeDefined();
     expect(rule).toContain('cacheName: GL_TILE_CACHE');
-    expect(rule).toContain(`maxEntries: ${MAX_TILES}`);
+    expect(rule).toContain('maxEntries: MAX_TILES');
+  });
+
+  it('FE-SYNC-GLTILECACHE-008: every rule on a raster tile cache has the prefetch budget as its cap', () => {
+    // Workbox counts entries by cache name, so one lower cap trims the tiles of every provider.
+    const caps = [...config.matchAll(/cacheName: (GL_TILE_CACHE|'map-tiles'),\s*expiration: \{ maxEntries: (\w+),/g)];
+    expect(caps.length).toBe(config.match(/cacheName: (GL_TILE_CACHE|'map-tiles')/g)?.length);
+    expect(caps.length).toBeGreaterThan(6);
+    for (const [, cache, cap] of caps) expect(cap, cache).toBe('MAX_TILES');
   });
 
   it('FE-SYNC-GLTILECACHE-007: comes before the Leaflet rules for the same hosts, since the first match wins', () => {

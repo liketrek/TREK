@@ -161,13 +161,14 @@ export class DaysRepository extends TrekRepository<Days> {
   }
 
   /**
-   * DY9 — `UPDATE days SET notes = ?, title = ? WHERE id = ?`. The presence
-   * sentinel that decides `notes`/`title` (the legacy's asymmetric `||`
-   * vs. `??` coercion) stays in `DaysService.update`; this takes the final,
-   * already-decided values and writes them verbatim.
+   * DY9 — `UPDATE days SET notes = ?, title = ? WHERE id = ?`, with only the
+   * columns `changes` names. The presence sentinel that decides them (the
+   * legacy's asymmetric `||` vs. `??` coercion) stays in `DaysService.update`;
+   * this writes the values it is given verbatim.
    */
-  async updateNotesAndTitle(id: number, notes: string | null, title: string | null): Promise<void> {
-    await this.nativeUpdate({ id }, { notes, title });
+  async updateNotesAndTitle(id: number, changes: { notes?: string | null; title?: string | null }): Promise<void> {
+    if (Object.keys(changes).length === 0) return;
+    await this.nativeUpdate({ id }, changes);
   }
 
   /** DY11 — `UPDATE days SET default_transport_mode = ? WHERE id = ?` (#1281). */

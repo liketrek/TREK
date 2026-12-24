@@ -3,6 +3,7 @@ import { localIsoDate } from '../../utils/localDate';
 import { act, fireEvent, render, screen } from '../../../tests/helpers/render';
 import { useSettingsStore } from '../../store/settingsStore';
 import { CustomDatePicker, CustomDateTimePicker } from './CustomDateTimePicker';
+import { backgroundOf } from '../../../tests/helpers/css';
 
 // ─── CustomDatePicker ─────────────────────────────────────────────────────────
 
@@ -467,7 +468,7 @@ describe('CustomDatePicker branches', () => {
     render(<CustomDatePicker value="2026-03-15" onChange={onChange} borderless />);
     const trigger = screen.getAllByRole('button')[0];
     expect(trigger.style.borderStyle).toBe('none');
-    expect(trigger.style.background).toBe('transparent');
+    expect(backgroundOf(trigger)).toBe('transparent');
     expect(screen.queryByRole('button', { name: /enter date manually/i })).not.toBeInTheDocument();
   });
 
@@ -683,7 +684,7 @@ describe('CustomDatePicker branches', () => {
     fireEvent.mouseEnter(free);
     expect(free.style.background).toBe('var(--bg-hover)');
     fireEvent.mouseLeave(free);
-    expect(free.style.background).toBe('transparent');
+    expect(backgroundOf(free)).toBe('transparent');
 
     const selected = dayCell('15');
     fireEvent.mouseEnter(selected);
@@ -693,7 +694,7 @@ describe('CustomDatePicker branches', () => {
 
     const blocked = dayCell('5');
     fireEvent.mouseEnter(blocked);
-    expect(blocked.style.background).toBe('transparent');
+    expect(backgroundOf(blocked)).toBe('transparent');
   });
 
   it('FE-W5DP-020: month and year cells take the hover background unless selected', () => {
@@ -705,7 +706,7 @@ describe('CustomDatePicker branches', () => {
     fireEvent.mouseEnter(may);
     expect(may.style.background).toBe('var(--bg-hover)');
     fireEvent.mouseLeave(may);
-    expect(may.style.background).toBe('transparent');
+    expect(backgroundOf(may)).toBe('transparent');
 
     const march = screen.getByRole('button', { name: 'March 2026' });
     fireEvent.mouseEnter(march);
@@ -717,7 +718,7 @@ describe('CustomDatePicker branches', () => {
     fireEvent.mouseEnter(y2027);
     expect(y2027.style.background).toBe('var(--bg-hover)');
     fireEvent.mouseLeave(y2027);
-    expect(y2027.style.background).toBe('transparent');
+    expect(backgroundOf(y2027)).toBe('transparent');
 
     const y2026 = screen.getByRole('button', { name: '2026' });
     fireEvent.mouseEnter(y2026);

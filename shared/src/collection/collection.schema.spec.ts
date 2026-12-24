@@ -55,6 +55,16 @@ describe('collectionPlaceUpdateRequestSchema', () => {
     expect(collectionPlaceUpdateRequestSchema.safeParse({ website: 'javascript:alert(1)' }).success).toBe(false);
   });
 
+  // #3460: the edit form sends an empty website as '', which means "none".
+  it('takes an empty website on save and update, and still refuses free text', () => {
+    expect(collectionSavePlaceRequestSchema.parse({ collection_id: 1, name: 'Flore', website: '' }).website).toBe('');
+    expect(collectionPlaceUpdateRequestSchema.parse({ website: '' }).website).toBe('');
+    expect(
+      collectionSavePlaceRequestSchema.safeParse({ collection_id: 1, name: 'Flore', website: 'Chapelle' }).success,
+    ).toBe(false);
+    expect(collectionPlaceUpdateRequestSchema.safeParse({ website: ' ' }).success).toBe(false);
+  });
+
   it('leaves the new fields absent when an update does not name them', () => {
     const parsed = collectionPlaceUpdateRequestSchema.parse({ name: 'Septime' });
     for (const key of ['google_place_id', 'google_ftid', 'osm_id', 'website', 'phone', 'price', 'currency']) {

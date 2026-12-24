@@ -1,7 +1,7 @@
 // vi.unmock must run before the module is imported (tests/setup.ts mocks it globally)
 vi.unmock('./websocket')
 
-// FE-WSCORE-001 to FE-WSCORE-018
+// FE-WSCORE-001 to FE-WSCORE-021
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../tests/helpers/msw/server'
@@ -310,6 +310,67 @@ describe('websocket > logout and reconnect', () => {
     disconnect()
     await vi.advanceTimersByTimeAsync(100)
     expect(MockWebSocket.instances).toHaveLength(0)
+  })
+
+  /** Answers the first token request with `first` after 50 ms, every later one with `later`. */
+  function answerTokens(first: () => Response, later: () => Response, laterDelay = 0): void {
+    let asked = 0
+    server.use(http.post('/api/auth/ws-token', async () => {
+      const isFirst = asked++ === 0
+      await new Promise((r) => setTimeout(r, isFirst ? 50 : laterDelay))
+      return isFirst ? first() : later()
+    }))
+  }
+
+  it('FE-WSCORE-019: signing in again connects while the previous token request is still out (#3502)', async () => {
+    answerTokens(() => HttpResponse.json({ token: 'previous-user' }), () => HttpResponse.json({ token: 'next-user' }))
+    connect()
+    await vi.advanceTimersByTimeAsync(10)
+    disconnect()
+    connect()
+    await vi.advanceTimersByTimeAsync(10)
+    expect(MockWebSocket.instances.map((s) => s.url)).toEqual([expect.stringContaining('token=next-user')])
+
+    // The old answer arrives after the new session connected and opens nothing.
+    await vi.advanceTimersByTimeAsync(100)
+    expect(MockWebSocket.instances).toHaveLength(1)
+  })
+
+  it('FE-WSCORE-020: a late 401 of the previous session leaves reconnecting on for the new one (#3502)', async () => {
+    answerTokens(() => new HttpResponse(null, { status: 401 }), () => HttpResponse.json({ token: 'next-user' }))
+    connect()
+    await vi.advanceTimersByTimeAsync(10)
+    disconnect()
+    connect()
+    await vi.advanceTimersByTimeAsync(100)
+    expect(MockWebSocket.instances).toHaveLength(1)
+
+    const sock = lastSocket()
+    sock.readyState = MockWebSocket.CLOSED
+    sock.onclose?.()
+    await vi.advanceTimersByTimeAsync(1001)
+    expect(MockWebSocket.instances).toHaveLength(2)
+  })
+
+  it('FE-WSCORE-021: a stale answer does not let a second request start beside the one of the new session (#3502)', async () => {
+    let asked = 0
+    answerTokens(
+      () => HttpResponse.json({ token: 'previous-user' }),
+      () => { asked++; return new HttpResponse(null, { status: 503 }) },
+      200,
+    )
+    connect()
+    await vi.advanceTimersByTimeAsync(10)
+    disconnect()
+    connect()
+    await vi.advanceTimersByTimeAsync(100)
+    reconnectNow()
+    await vi.advanceTimersByTimeAsync(150)
+    expect(asked).toBe(1)
+
+    // The failed request of the new session still goes through the backoff.
+    await vi.advanceTimersByTimeAsync(1250)
+    expect(asked).toBe(2)
   })
 
   it('FE-WSCORE-016: reconnectNow skips the backoff, and does nothing while logged out or connected', async () => {

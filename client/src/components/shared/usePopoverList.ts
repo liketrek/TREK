@@ -18,9 +18,12 @@ export function usePopoverList(
   {
     estimatedHeight = 320,
     disabled,
+    matchWidth = false,
   }: {
     estimatedHeight?: number;
     disabled?: boolean;
+    /** Give the list its button's width instead of its content's. */
+    matchWidth?: boolean;
   } = {}
 ) {
   const triggerRef = useRef<HTMLButtonElement>(null);
@@ -28,7 +31,7 @@ export function usePopoverList(
   const startAt = useRef(0);
   const listId = useId();
   const { open, box, bounded, setOpen } = useAnchoredPopover(triggerRef, {
-    matchWidth: false,
+    matchWidth,
     estimatedHeight,
     disabled,
   });
@@ -40,7 +43,12 @@ export function usePopoverList(
   };
 
   useEffect(() => {
-    if (listShown) itemsOf(menuRef.current)[startAt.current]?.focus({ preventScroll: !bounded });
+    const menu = menuRef.current;
+    const current = itemsOf(menu)[startAt.current];
+    if (!listShown || !menu || !current) return;
+    current.focus({ preventScroll: !bounded });
+    // A current choice further down a long list starts in view; only the list scrolls for it.
+    if (!bounded) menu.scrollTop = Math.max(0, current.offsetTop + current.offsetHeight - menu.clientHeight);
   }, [listShown, bounded]);
 
   // The list opens from its button's start; one wider than the room beside a button near the

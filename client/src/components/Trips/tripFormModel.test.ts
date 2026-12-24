@@ -1,7 +1,12 @@
-// FE-COMP-TRIPFORMMODEL-001 to -007: the trip form checks the dialog and the phone sheet share.
+// FE-COMP-TRIPFORMMODEL-001 to -009: the trip form checks and options the dialog and the phone sheet share.
 import { MAX_TRIP_DAYS, addIsoDays } from '@trek/shared';
+import type { TranslationStrings } from '@trek/shared/i18n';
+import ar from '@trek/shared/i18n/ar';
+import en from '@trek/shared/i18n/en';
+import ru from '@trek/shared/i18n/ru';
 
-import { endDateForNewStart, tripFormError } from './tripFormModel';
+import { resolveTemplate } from '../../i18n/resolveTemplate';
+import { endDateForNewStart, tripFormError, tripReminderOptions } from './tripFormModel';
 
 const t = (key: string, params?: Record<string, string | number>) => (params ? `${key}:${params.count}` : key);
 
@@ -63,5 +68,32 @@ describe('endDateForNewStart', () => {
       if (runnerTimeZone === undefined) delete process.env.TZ;
       else process.env.TZ = runnerTimeZone;
     }
+  });
+});
+
+/** What t() reads in a language: its own strings and its own plural rule. */
+const translate =
+  (language: string, strings: TranslationStrings) =>
+  (key: string, params?: Record<string, string | number>): string =>
+    resolveTemplate(strings, language, key, params).replace('{count}', String(params?.count));
+
+describe('tripReminderOptions', () => {
+  it.each([
+    ['en', en, ['None', '1 day', '3 days', '9 days', 'Custom']],
+    ['ru', ru, ['Нет', '1 день', '3 дня', '9 дней', 'Другое']],
+    ['ar', ar, ['بدون', 'يوم واحد', '3 أيام', '9 أيام', 'مخصص']],
+  ])('FE-COMP-TRIPFORMMODEL-008: in %s each preset reads in the form its number takes', (language, strings, labels) => {
+    expect(tripReminderOptions(translate(language, strings)).map((o) => o.label)).toEqual(labels);
+  });
+
+  it('FE-COMP-TRIPFORMMODEL-009: the words beside a number of its own follow that number', () => {
+    const russian = translate('ru', ru);
+    const beside = (count: number) => russian('trips.reminderDaysBefore', { count });
+    expect([1, 2, 5, 21].map(beside)).toEqual([
+      'день до отъезда',
+      'дня до отъезда',
+      'дней до отъезда',
+      'день до отъезда',
+    ]);
   });
 });

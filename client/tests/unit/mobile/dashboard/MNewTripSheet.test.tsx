@@ -200,6 +200,16 @@ describe('MNewTripSheet', () => {
     expect(onClose).toHaveBeenCalled();
   });
 
+  it('FE-MOB-NTSH-058: Leave places out of route by default is offered on a trip being edited and saved with it', async () => {
+    const onSave = vi.fn(async (_data: unknown) => undefined);
+    render(<MNewTripSheet open trip={buildDashTrip()} onClose={() => {}} onSave={onSave} />);
+    fireEvent.click(screen.getByRole('switch', { name: 'Leave places out of route by default' }));
+    fireEvent.click(screen.getByRole('button', { name: /Update/i }));
+    await waitFor(() =>
+      expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ route_excluded_by_default: true }))
+    );
+  });
+
   it('FE-MOB-NTSH-006: moving the start keeps the trip length', () => {
     render(<MNewTripSheet open trip={buildDashTrip()} onClose={() => {}} onSave={() => {}} />);
 

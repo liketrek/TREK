@@ -89,6 +89,9 @@ const tours: TranslationStrings = {
   'tours.detail.minAltitude': 'Minimum yüksəklik',
   'tours.detail.maxAltitude': 'Maksimum yüksəklik',
   'tours.detail.ascent': 'Yüksəlmə',
+  'tours.shape.outAndBack': 'Gediş-qayıdış',
+  'tours.shape.loop': 'Dairəvi',
+  'tours.shape.turn': 'Dönüş nöqtəsi',
   'tours.detail.descent': 'Enmə',
   'tours.detail.navigationHint': 'Naviqasiya cığırın başlanğıcını açır; marşrut boyunca istiqamət göstərmir.',
   'tours.detail.openRoute': 'Marşrutu xəritə tətbiqində aç',
@@ -573,6 +576,12 @@ const tours: TranslationStrings = {
   'tours.bike.ways.way.path': 'Cığır',
   'tours.bike.ways.way.ferry': 'Bərə',
   'tours.bike.ways.way.other': 'Digər',
+  'tours.bike.ways.network': 'İşarələnmiş velosiped marşrutları',
+  'tours.bike.ways.network.signed': 'İşarələnmiş marşrutda',
+  'tours.bike.ways.network.none': 'İşarələnmiş marşrutda deyil',
+  'tours.bike.ways.network.unknown': 'Məlumatda yoxdur',
+  'tours.bike.ways.network.infoLabel': 'İşarələnmiş velosiped marşrutu nə sayılır',
+  'tours.bike.ways.network.info': 'Velosiped marşrutları xəritəçilərin OpenStreetMap-ə daxil etdiyi kimi.',
   'tours.bike.ways.loading': 'Marşrut boyunca yollar oxunur…',
   'tours.bike.ways.offline': 'Səth və cığır çətinlikləri üçün bağlantı lazımdır.',
   'tours.bike.ways.failed': 'Marşrut boyunca yollar oxunmadı. Marşrutun özü dəyişmir.',
@@ -679,7 +688,6 @@ const tours: TranslationStrings = {
   'tours.gpxExport.noRoute': 'Bu turun ixrac ediləcək saxlanmış marşrutu yoxdur.',
   'tours.gpxExport.failed': 'GPX faylını yaratmaq olmadı.',
   'tours.gpxExport.share': 'GPX paylaş',
-  'tours.gpxExport.shareShort': 'Paylaş',
   'tours.gpxExport.shareSaveFirst': 'GPX kimi paylaşmaq üçün əvvəlcə turu yadda saxla',
   'tours.gpxExport.shareReady': 'GPX faylı hazırdır. Paylaşma pəncərəsini açmaq üçün Paylaş-a bir daha toxun.',
   'tours.gpxExport.shareFailed': 'Paylaşma alınmadı. GPX faylını yenə də yükləmək olar.',
@@ -1517,5 +1525,46 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'Siyahı axtardığınız görünüşü göstərir. Bu görünüş üçün yenidən axtarın.',
   'tours.horse.dialog.adoptGapHint':
     'Əvvəlcə boşluğu əllə çəkilən bir hissə ilə birləşdirin və ya gəzintinizin bitdiyi yerdən başlayan hissə seçin.',
+  'tours.conversion.mergeTitle': 'Digər izlərlə birlikdə planlaşdır',
+  'tours.conversion.mergeHint':
+    'Bu səyahətin başqa idxal edilmiş izlərini əlavə et. Onlar bir tur kimi planlaşdırılır, marşrutlaşdırıcı isə aralarındakı boşluqları bağlayır.',
+  'tours.conversion.mergeAddTrack': '{name} əlavə et',
+  'tours.conversion.mergeUp': 'İzi yuxarı köçür',
+  'tours.conversion.mergeDown': 'İzi aşağı köçür',
+  'tours.conversion.mergeRemove': 'İzi sil',
+  'tours.conversion.mergePieces': 'İzlər',
+  'tours.conversion.mergeGaps': 'Bağlanmış boşluqlar',
+  'tours.conversion.adoptHintMerged': 'Bütün izlərdən keçən yeni tur planlaşdırır; idxallar olduğu kimi qalır.',
+  'tours.conversion.mergeGap': 'Bu izdən əvvəl {distance} boşluq',
+  'tours.conversion.mergeGapLarge':
+    '{from} və {to} arasında {distance} uzun boşluq. Marşrutlaşdırıcı onu tapdığı yollarla doldurur, bu isə uzun dolama ola bilər. Turu qəbul etməzdən əvvəl bu hissəni xəritədə yoxla.',
+  'tours.conversion.mergeFull':
+    'Daha çox iz sığmır: bir tur bundan çox nəzarət nöqtəsindən keçməklə planlaşdırıla bilməz.',
+  'tours.stages.suggest.title': 'Mərhələ təklif et',
+  'tours.stages.suggest.by': 'Bölgü əsası',
+  'tours.stages.suggest.byDistance': 'Məsafə',
+  'tours.stages.suggest.byGain': 'Qalxış',
+  'tours.stages.suggest.perStage': 'Mərhələ üçün ən çox',
+  'tours.stages.suggest.action': 'Təklif et',
+  'tours.stages.suggest.hint': 'Marşrutu bərabər bölür. Əvvəlcə önizləmə görürsünüz.',
+  'tours.stages.suggest.noRoute': 'Marşrut planlaşdırıldıqdan sonra mərhələ təklif etmək olar.',
+  'tours.stages.suggest.tooShort': 'Bütün tur bir mərhələyə sığır.',
+  'tours.stages.suggest.noPlace':
+    'Bu marşrutda heç bir mərhələ bitə bilməz, çünki hissələri sabitdir və ya əllə çəkilib. Mərhələnin bitə biləcəyi yerə dayanacaq əlavə edin.',
+  'tours.stages.suggest.over':
+    'Bəzi mərhələlər bundan uzun çıxır. Mərhələ sabit və ya əllə çəkilmiş hissədə bitə bilməz, turda isə ən çox {max} mərhələ ola bilər.',
+  'tours.stages.suggest.preview': 'Təklif olunan mərhələlər',
+  'tours.stages.suggest.newStop': 'Yeni dayanacaq',
+  'tours.stages.suggest.newStopsNote':
+    'Mərhələnin sonuna yaxın dayanacaq yoxdursa, ora yeni dayanacaq qoyulur. Sonra marşrut yeni dayanacaqlardan keçməklə yenidən planlaşdırılır və bir az dəyişə bilər.',
+  'tours.stages.suggest.atStops': 'Hər mərhələ turda artıq olan dayanacaqda bitir. Marşrut olduğu kimi qalır.',
+  'tours.stages.suggest.apply': 'Tətbiq et',
+  'tours.stages.suggest.outcome.measuring':
+    'Mərhələlər qoyuldu. Marşrut yeni dayanacaqlardan keçməklə yenidən planlaşdırılır.',
+  'tours.stages.suggest.outcome.set': 'Mərhələlər qoyuldu.',
+  'tours.stages.suggest.outcome.measured': 'Mərhələlər qoyuldu. Yeni dayanacaqlar marşrutu bu qədər dəyişir:',
+  'tours.stages.suggest.outcome.unchanged': 'Mərhələlər qoyuldu. Yeni dayanacaqlar marşrutu demək olar ki, dəyişmir.',
+  'tours.stages.suggest.outcome.unmeasured':
+    'Mərhələlər qoyuldu. Yeni dayanacaqların marşrutu nə qədər dəyişdiyi hesablana bilmədi.',
 };
 export default tours;

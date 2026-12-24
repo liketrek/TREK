@@ -1,8 +1,8 @@
-// FE-PLANNER-PLIMGFIELD-001 to FE-PLANNER-PLIMGFIELD-004: the editor's picture field the
+// FE-PLANNER-PLIMGFIELD-001 to FE-PLANNER-PLIMGFIELD-006: the editor's picture field the
 // desktop dialog and the phone sheet share: the place's attached images, the waiting
 // picture's preview, and which tile stands for the choice.
-import { renderHook } from '@testing-library/react';
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { renderHook, waitFor } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { buildReservation, buildTripFile } from '../../../tests/helpers/factories';
 import { resetAllStores } from '../../../tests/helpers/store';
@@ -30,6 +30,17 @@ beforeEach(() => {
     reservations: [buildReservation({ id: 90, place_id: 5 })],
   } as never);
 });
+
+afterEach(() => vi.unstubAllGlobals());
+
+/** Answers each picture's URL with its bytes. */
+function servePictures(bytes: Record<string, string>) {
+  const fetched = vi.fn((url: string) =>
+    Promise.resolve(url in bytes ? new Response(bytes[url]) : new Response(null, { status: 404 }))
+  );
+  vi.stubGlobal('fetch', fetched);
+  return fetched;
+}
 
 describe('usePlaceImageField', () => {
   it("FE-PLANNER-PLIMGFIELD-001: offers the place's attached images, its booking's included, and its current picture", () => {
@@ -102,5 +113,57 @@ describe('usePlaceImageField', () => {
       })
     );
     expect(dropped.result.current.chosen).toEqual({ kind: 'none' });
+  });
+
+  it('FE-PLANNER-PLIMGFIELD-005: an attached image that is the picture now shows once, as the current one (#3478)', async () => {
+    const red = buildTripFile({ id: 11, place_id: 5, mime_type: 'image/png', url: '/files/red', file_size: 3 });
+    const blue = buildTripFile({ id: 12, place_id: 5, mime_type: 'image/png', url: '/files/blue', file_size: 3 });
+    const wide = buildTripFile({ id: 13, place_id: 5, mime_type: 'image/png', url: '/files/wide', file_size: 9 });
+    useTripStore.setState({ files: [red, blue, wide], reservations: [] } as never);
+    const fetched = servePictures({ '/uploads/places/copy.png': 'red', '/files/red': 'red', '/files/blue': 'blu' });
+    const props = {
+      place: { id: 5, image_url: '/uploads/places/copy.png' },
+      imageUrl: undefined,
+      canUploadFiles: true,
+      ...handlers(),
+    };
+    const { result, rerender } = renderHook(
+      (pendingImage: PendingPlaceImage | null) => usePlaceImageField({ ...props, pendingImage }),
+      { initialProps: null as PendingPlaceImage | null }
+    );
+
+    await waitFor(() => expect(result.current.own.attached).toEqual([blue, wide]));
+    expect(result.current.chosen).toEqual({ kind: 'current' });
+    // Another size is another picture, so it is not even read.
+    expect(fetched).not.toHaveBeenCalledWith('/files/wide', expect.anything());
+
+    // Taking another one leaves the picture the place has now in its own tile.
+    rerender({ kind: 'attached', file: blue });
+    expect(result.current.own.attached).toEqual([blue, wide]);
+    expect(result.current.own.currentUrl).toBe('/uploads/places/copy.png');
+  });
+
+  it("FE-PLANNER-PLIMGFIELD-006: a picture that cannot be read, or a source's own, hides nothing", async () => {
+    const red = buildTripFile({ id: 11, place_id: 5, mime_type: 'image/png', url: '/files/red', file_size: 3 });
+    useTripStore.setState({ files: [red], reservations: [] } as never);
+    const fetched = servePictures({ '/files/red': 'red' });
+    const field = (image_url: string) =>
+      renderHook(() =>
+        usePlaceImageField({
+          place: { id: 5, image_url },
+          imageUrl: undefined,
+          pendingImage: null,
+          canUploadFiles: true,
+          ...handlers(),
+        })
+      ).result;
+
+    const gone = field('/uploads/places/gone.png');
+    await waitFor(() => expect(fetched).toHaveBeenCalled());
+    expect(gone.current.own.attached).toEqual([red]);
+
+    fetched.mockClear();
+    expect(field('https://upload.wikimedia.org/a.png').current.own.attached).toEqual([red]);
+    expect(fetched).not.toHaveBeenCalled();
   });
 });

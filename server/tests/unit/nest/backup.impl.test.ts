@@ -47,6 +47,7 @@ const fsMock = vi.hoisted(() => ({
   // Identity by default: when uploadsDir is a plain directory, realpathSync
   // returns it unchanged. Tests that exercise the symlink case override this.
   realpathSync: vi.fn((p: string) => p),
+  promises: { link: vi.fn(async () => {}), rm: vi.fn(async () => {}) },
 }));
 
 const archiverInstanceMock = vi.hoisted(() => ({
@@ -1097,6 +1098,8 @@ describe('BACKUP-061 restoreFromZip extraction', () => {
     // torn/unavailable connection — already reported as "restart required".
     expect(storage.reloadConfig).not.toHaveBeenCalled();
     expect(storage.put).not.toHaveBeenCalled();
+    // The database was swapped all the same, so uploads a first-start restore still owed it are not finished any more.
+    expect(fsMock.rmSync).toHaveBeenCalledWith(expect.stringMatching(/\.trek-restore-uploads$/), { force: true });
     // Plugin-tree staging is pure filesystem (plugin-backup.ts), has no DB
     // dependency, and is the archive's ONLY copy of that data — it must still
     // run even when the DB reopen failed, or extractDir's cleanup right after
@@ -1826,12 +1829,13 @@ describe('BACKUP-046 restoreFromZip — uploads rehydration through storage', ()
     expect(deleted.every(([, key]) => !(key as string).includes('/'))).toBe(true);
     expect(deleted.map(([c]) => c).sort()).toEqual(['avatars', 'covers', 'files', 'journey', 'photos', 'places']);
     // rehydration: every extracted file becomes a category put, nested keys intact
-    expect(storage.put).toHaveBeenCalledWith('files', 'a.pdf', {
-      tmpPath: expect.stringContaining('/uploads/files/a.pdf'),
-    });
-    expect(storage.put).toHaveBeenCalledWith('journey', 'thumbs/t.jpg', {
-      tmpPath: expect.stringContaining('/uploads/journey/thumbs/t.jpg'),
-    });
+    const handover = { tmpPath: expect.stringMatching(/\/put-[\w-]+$/) };
+    expect(storage.put).toHaveBeenCalledWith('files', 'a.pdf', handover);
+    expect(storage.put).toHaveBeenCalledWith('journey', 'thumbs/t.jpg', handover);
+    expect(fsMock.promises.link.mock.calls).toEqual([
+      [expect.stringContaining('/uploads/files/a.pdf'), handover.tmpPath],
+      [expect.stringContaining('/uploads/journey/thumbs/t.jpg'), handover.tmpPath],
+    ]);
     // No uploads bulk copy remains (plugin-tree staging still uses cpSync — out of scope).
     const cpTargets = fsMock.cpSync.mock.calls.map((c) => String(c[1]));
     expect(cpTargets.some((t) => t.includes('uploads'))).toBe(false);

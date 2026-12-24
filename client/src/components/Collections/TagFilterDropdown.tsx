@@ -29,15 +29,17 @@ export default function TagFilterDropdown({
       : picked.length === 1
         ? picked[0]
         : t('placeTags.filterCount', { count: picked.length });
+  const name = `${t('placeTags.title')}: ${label}`;
   return (
     <div className="col-filter" ref={ref}>
       <button
         type="button"
-        className={['col-filter-btn', open && 'open', picked.length === 0 && 'is-default'].filter(Boolean).join(' ')}
+        className={['col-filter-btn', open && 'open'].filter(Boolean).join(' ')}
         onClick={() => setOpen((o) => !o)}
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={`${t('placeTags.title')}: ${label}`}
+        aria-label={name}
+        title={name}
       >
         <Tag size={13} />
         <span className="col-filter-lbl">{label}</span>

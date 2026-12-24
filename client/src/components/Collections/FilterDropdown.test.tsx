@@ -1,4 +1,4 @@
-// FE-COMP-FILTERDROPDOWN-001 to FE-COMP-FILTERDROPDOWN-007
+// FE-COMP-FILTERDROPDOWN-001 to FE-COMP-FILTERDROPDOWN-008
 import userEvent from '@testing-library/user-event';
 
 import { fireEvent, render, screen, within } from '../../../tests/helpers/render';
@@ -13,7 +13,13 @@ const OPTIONS: FilterOption[] = [
 function setup(current: string | number = 'all') {
   const onSelect = vi.fn<(key: string | number) => void>();
   const view = render(
-    <FilterDropdown current={current} options={OPTIONS} onSelect={onSelect} lead={<span data-testid="lead" />} />
+    <FilterDropdown
+      label="Show"
+      current={current}
+      options={OPTIONS}
+      onSelect={onSelect}
+      lead={<span data-testid="lead" />}
+    />
   );
   const trigger = view.container.querySelector('.col-filter-btn');
   if (!(trigger instanceof HTMLButtonElement)) throw new Error('no trigger');
@@ -21,20 +27,18 @@ function setup(current: string | number = 'all') {
 }
 
 describe('FilterDropdown', () => {
-  it('FE-COMP-FILTERDROPDOWN-001: the trigger names the current option and marks the default one', () => {
+  it('FE-COMP-FILTERDROPDOWN-001: the trigger names the current option', () => {
     const { trigger } = setup();
     expect(trigger).toHaveTextContent('Everything');
     expect(trigger).toHaveAttribute('aria-haspopup', 'listbox');
     expect(trigger).toHaveAttribute('aria-expanded', 'false');
-    expect(trigger).toHaveClass('is-default');
     expect(within(trigger).getByTestId('lead')).toBeInTheDocument();
     expect(screen.queryByRole('listbox')).not.toBeInTheDocument();
   });
 
-  it('FE-COMP-FILTERDROPDOWN-002: a chosen option shows its own icon and drops the default mark', () => {
+  it('FE-COMP-FILTERDROPDOWN-002: a chosen option shows its own icon', () => {
     const { trigger } = setup('trip');
     expect(trigger).toHaveTextContent('Trips');
-    expect(trigger).not.toHaveClass('is-default');
     expect(within(trigger).getByTestId('trip-icon')).toBeInTheDocument();
     expect(within(trigger).queryByTestId('lead')).not.toBeInTheDocument();
   });
@@ -88,5 +92,14 @@ describe('FilterDropdown', () => {
     fireEvent.keyDown(document, { key: 'Enter' });
     fireEvent.mouseDown(screen.getByRole('listbox'));
     expect(screen.getByRole('listbox')).toBeInTheDocument();
+  });
+
+  it('FE-COMP-FILTERDROPDOWN-008: the name and the tooltip say what is filtered, not only the value', async () => {
+    const user = userEvent.setup();
+    const { trigger } = setup('trip');
+    expect(trigger).toHaveAccessibleName('Show: Trips');
+    expect(trigger).toHaveAttribute('title', 'Show: Trips');
+    await user.click(trigger);
+    expect(screen.getByRole('listbox')).toHaveAccessibleName('Show');
   });
 });

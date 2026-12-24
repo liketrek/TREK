@@ -1,6 +1,7 @@
 import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import CustomSelect from './CustomSelect';
+import { PopoverBoundary } from './useAnchoredPopover';
 
 const OPTIONS = [
   { value: 'apple', label: 'Apple' },
@@ -289,5 +290,24 @@ describe('CustomSelect', () => {
     expect(screen.getByRole('button', { name: option })).toHaveFocus();
     await user.keyboard('{Escape}');
     expect(screen.getByRole('button', { name: 'Choose fruit' })).toHaveFocus();
+  });
+
+  it('caps the whole menu at the room inside its boundary, padding included', async () => {
+    const user = userEvent.setup();
+    const rail = document.createElement('div');
+    rail.getBoundingClientRect = () => new DOMRect(0, 200, 300, 200);
+    const wrap = vi.spyOn(HTMLDivElement.prototype, 'getBoundingClientRect').mockReturnValue(new DOMRect(10, 350, 280, 40));
+    try {
+      render(
+        <PopoverBoundary value={{ current: rail }}>
+          <CustomSelect ariaLabel="Choose fruit" value="" onChange={onChange} options={OPTIONS} />
+        </PopoverBoundary>
+      );
+      await user.click(screen.getByRole('button', { name: 'Choose fruit' }));
+      // 150 above the trigger, less the gap of 4 and the 8 kept free at the edge.
+      expect(screen.getByRole('group', { name: 'Choose fruit' })).toHaveStyle({ maxHeight: '138px', boxSizing: 'border-box' });
+    } finally {
+      wrap.mockRestore();
+    }
   });
 });

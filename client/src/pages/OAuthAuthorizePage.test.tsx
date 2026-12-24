@@ -13,6 +13,11 @@ import OAuthAuthorizePage from './OAuthAuthorizePage';
 // here unregisters, so they outlive the test and can fire, and log, while the
 // file's worker shuts down. Nothing here is about sync.
 vi.mock('../sync/syncTriggers', () => ({ registerSyncTriggers: vi.fn(), unregisterSyncTriggers: vi.fn() }));
+// It also starts the offline trip download, which would outlive the test the same way.
+vi.mock('../sync/tripSyncManager', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../sync/tripSyncManager')>();
+  return { ...actual, tripSyncManager: { ...actual.tripSyncManager, syncAll: vi.fn(async () => ({ status: 'done', trips: 0 })) } };
+});
 
 // Default OAuth query params
 const DEFAULT_SEARCH = '?client_id=test-client&redirect_uri=http%3A%2F%2Flocalhost%3A4000%2Fcallback&scope=trips%3Aread&state=abc&code_challenge=challenge&code_challenge_method=S256';

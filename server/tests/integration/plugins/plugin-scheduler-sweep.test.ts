@@ -399,6 +399,35 @@ describe('PluginRuntimeService scheduler sweep — registered through CronRegist
     }
   });
 
+  it('SCHED-SWEEP-005: the tick ends with the scheduled tasks and not before, and never waits for a drain a plugin keeps open', async () => {
+    const parts = runtime as unknown as {
+      fireDueScheduled: () => Promise<void>;
+      drainUserErasures: () => Promise<void>;
+    };
+    let finish!: () => void;
+    const fireSpy = vi.spyOn(parts, 'fireDueScheduled').mockReturnValue(
+      new Promise<void>((resolve) => {
+        finish = resolve;
+      }),
+    );
+    const drainSpy = vi.spyOn(parts, 'drainUserErasures').mockReturnValue(new Promise<void>(() => {}));
+    try {
+      let ended = false;
+      const tick = Promise.resolve(h.jobs[0].onTick()).then(() => {
+        ended = true;
+      });
+      await vi.waitFor(() => expect(fireSpy).toHaveBeenCalledTimes(1));
+      await settle();
+      expect(ended).toBe(false);
+      finish();
+      await tick;
+      expect(drainSpy).toHaveBeenCalledTimes(1);
+    } finally {
+      fireSpy.mockRestore();
+      drainSpy.mockRestore();
+    }
+  });
+
   it('SCHED-SWEEP-004: the onApplicationBootstrap pre-loop reads (discoverPlugins + installedDepRows, option (a) — plugin-runtime.service.ts) already ran inside a request context', () => {
     // Recorded in beforeAll, before this file's one onApplicationBootstrap call —
     // see that block's own comment. A regression that drops the wrap (or narrows it

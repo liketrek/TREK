@@ -181,17 +181,15 @@ describe('note colours', () => {
     const { trip, day } = seedTripAndDay();
     const note = (await svc.create(day.id, trip.id, 'Museum', null, null, 0, '#2563eb')) as DayNote;
 
-    expect(((await svc.update(note.id, note, { color: '#16a34a' })) as DayNote).color).toBe('#16a34a');
-    expect(
-      ((await svc.update(note.id, (await svc.getNote(note.id, day.id, trip.id))!, { color: null })) as DayNote).color,
-    ).toBeNull();
+    expect(((await svc.update(note.id, { color: '#16a34a' })) as DayNote).color).toBe('#16a34a');
+    expect(((await svc.update(note.id, { color: null })) as DayNote).color).toBeNull();
   });
 
   it('DAYNOTE-SVC-022: an update that says nothing about the colour keeps it', async () => {
     const { trip, day } = seedTripAndDay();
     const note = (await svc.create(day.id, trip.id, 'Museum', null, null, 0, '#9333ea')) as DayNote;
 
-    const updated = (await svc.update(note.id, note, { text: 'Museum, book ahead' })) as DayNote;
+    const updated = (await svc.update(note.id, { text: 'Museum, book ahead' })) as DayNote;
 
     expect(updated.text).toBe('Museum, book ahead');
     expect(updated.color).toBe('#9333ea');
@@ -236,23 +234,23 @@ describe('update', () => {
   it('DAYNOTE-SVC-013: merges omitted fields from the current row (JS-side, full-row UPDATE)', async () => {
     const { trip, day } = seedTripAndDay();
     const note = (await svc.create(day.id, trip.id, 'Lunch', '12:00', '🍜', 2)) as DayNote;
-    const updated = (await svc.update(note.id, note, { icon: '🍣' })) as DayNote;
+    const updated = (await svc.update(note.id, { icon: '🍣' })) as DayNote;
     expect(updated).toMatchObject({ id: note.id, text: 'Lunch', time: '12:00', icon: '🍣', sort_order: 2 });
   });
 
   it('DAYNOTE-SVC-014: explicit null time clears it, undefined keeps it', async () => {
     const { trip, day } = seedTripAndDay();
     const note = (await svc.create(day.id, trip.id, 'Lunch', '12:00')) as DayNote;
-    const kept = (await svc.update(note.id, note, { text: 'Lunch!' })) as DayNote;
+    const kept = (await svc.update(note.id, { text: 'Lunch!' })) as DayNote;
     expect(kept.time).toBe('12:00');
-    const cleared = (await svc.update(note.id, kept, { time: null })) as DayNote;
+    const cleared = (await svc.update(note.id, { time: null })) as DayNote;
     expect(cleared.time).toBeNull();
   });
 
   it('DAYNOTE-SVC-015: trims only the new text and preserves sort_order 0 writes', async () => {
     const { trip, day } = seedTripAndDay();
     const note = (await svc.create(day.id, trip.id, 'Lunch', undefined, undefined, 5)) as DayNote;
-    const updated = (await svc.update(note.id, note, { text: '  Dinner  ', sort_order: 0 })) as DayNote;
+    const updated = (await svc.update(note.id, { text: '  Dinner  ', sort_order: 0 })) as DayNote;
     expect(updated.text).toBe('Dinner');
     expect(updated.sort_order).toBe(0);
   });

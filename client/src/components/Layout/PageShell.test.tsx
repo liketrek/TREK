@@ -7,6 +7,7 @@ vi.mock('./Navbar', () => ({
 }))
 
 import PageShell from './PageShell'
+import { expectInlineStyle } from '../../../tests/helpers/css'
 
 describe('PageShell', () => {
   it('FE-W4SHELL-001: renders the navbar above the children', () => {
@@ -19,7 +20,7 @@ describe('PageShell', () => {
   it('FE-W4SHELL-002: offsets the content by the global nav height', () => {
     render(<PageShell><p>content</p></PageShell>)
 
-    expect(screen.getByText('content').parentElement).toHaveStyle({ paddingTop: 'var(--nav-h)' })
+    expectInlineStyle(screen.getByText('content').parentElement, { paddingTop: 'var(--nav-h)' })
   })
 
   it('FE-W4SHELL-003: accepts a custom nav offset and content style', () => {

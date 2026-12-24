@@ -59,6 +59,7 @@ const tripsRegistry = () => {
       {} as never,
       em,
       {} as never,
+      {} as never,
     ),
   ]);
 };

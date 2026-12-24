@@ -533,9 +533,8 @@ export class DocSyncService {
         },
       );
       const gone = supersededId !== null && Number(supersededId) !== Number(file.id);
-      const starred = gone && !!superseded?.starred;
       if (gone) {
-        if (starred) await this.tripFiles.setStarred(Number(file.id), 1);
+        if (superseded?.starred) await this.tripFiles.setStarred(Number(file.id), 1);
         await this.fileLinks.copySelectIgnore(Number(file.id), supersededId as number);
         await this.files.softDeleteFile(supersededId as number);
       }
@@ -547,7 +546,7 @@ export class DocSyncService {
         contentSha256: sha256,
         errorCode: null,
       });
-      return { created: starred ? { ...file, starred: 1 } : file, retired: gone ? (supersededId as number) : null };
+      return { created: gone ? await this.files.fileWithLinks(Number(file.id)) : file, retired: gone ? (supersededId as number) : null };
     });
 
     // Announced only once it is committed: a rolled-back transaction that had

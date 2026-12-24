@@ -17,6 +17,7 @@ import type {
   ParsedEndpoint,
   ParsedVenue,
 } from './kitinerary.types';
+import { withTextFields } from './text-fields';
 import {
   haversineMetres,
   LEG_RESERVATION_TYPES,
@@ -912,13 +913,15 @@ export function mapReservations(
   const items: ParsedBookingItem[] = [];
   const warnings: string[] = [];
 
-  for (let i = 0; i < kiItems.length; i++) {
-    const r = kiItems[i];
+  const readable = kiItems.map(withTextFields);
+  const nodes = extractedBy === 'ai' ? oneNodePerLeg(readable) : readable;
+  for (let i = 0; i < nodes.length; i++) {
+    const r = nodes[i];
     const source = { fileName, index: i };
     let item: ParsedBookingItem | null;
 
     if (r['@type'] === 'FlightReservation' || GROUND_KINDS.has(r['@type'])) {
-      const chain = ticketChain(kiItems, i);
+      const chain = ticketChain(nodes, i);
       mapTicket(chain, fileName, i, { items, warnings });
       i += chain.length - 1;
       continue;
@@ -948,4 +951,49 @@ export function mapReservations(
   }
 
   return { items: extractedBy === 'kitinerary' ? priceRepeatedTotalOnce(items) : items, warnings };
+}
+
+/** What makes two transport nodes one leg: the type, the reference, the route, the departure and the number. */
+function legKey(r: KiReservation): string | null {
+  const reference = r.reservationNumber?.replace(/\s+/g, '').toUpperCase();
+  const hop = hopOf(r);
+  const departure = hop ? toIsoString(hop.departureTime) : null;
+  if (!reference || !hop || !departure || !hop.from.key || !hop.to.key) return null;
+  const kind = GROUND_KINDS.get(r['@type']);
+  const trip = r.reservationFor as Record<string, unknown>;
+  const number = kind ? kind.read(trip).id : ((trip as KiFlight).flightNumber ?? '');
+  return JSON.stringify([r['@type'], reference, hop.from.key, hop.to.key, departure, number.toUpperCase()]);
+}
+
+/**
+ * A model can write a leg once per traveller, as a seat receipt lists it (#3446). The same leg
+ * under one reference becomes one node with every traveller's seat, in any order, so a journey
+ * still chains leg by leg; fares per traveller add up, a differing currency keeps the first price.
+ */
+function oneNodePerLeg(kiItems: KiReservation[]): KiReservation[] {
+  const copies = new Map<string, KiReservation[]>();
+  const order: (KiReservation | string)[] = [];
+  for (const node of kiItems) {
+    const key = legKey(node);
+    const seen = key === null ? undefined : copies.get(key);
+    if (key === null) order.push(node);
+    else if (seen) seen.push(node);
+    else {
+      copies.set(key, [node]);
+      order.push(key);
+    }
+  }
+  return order.map((entry) => {
+    if (typeof entry !== 'string') return entry;
+    const [first, ...rest] = copies.get(entry) ?? [];
+    if (rest.length === 0) return first;
+    const details = [first, ...rest].map(segmentDetail);
+    const seats = [
+      ...new Set(details.flatMap((detail) => (detail.seat ?? '').split(/\s*,\s*/)).filter((seat) => seat !== '')),
+    ];
+    const merged: KiReservation = { ...first, ...(seats.length > 0 ? { seat: seats.join(', ') } : {}) };
+    const priced = details.filter((detail) => detail.price != null);
+    if (priced.length > 1 && summable(priced)) merged.price = sumMinor(priced.map((d) => Number(d.price))) / 100;
+    return merged;
+  });
 }

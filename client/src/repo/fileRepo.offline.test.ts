@@ -119,7 +119,7 @@ describe('fileRepo — offline', () => {
     const getLinks = vi.spyOn(filesApi, 'getLinks');
 
     await expect(fileRepo.upload(4, new FormData())).rejects.toThrow(NEEDS_CONNECTION.uploadKey);
-    await expect(fileRepo.removeLinkTo(4, 12, () => true)).rejects.toThrow(NEEDS_CONNECTION.linkKey);
+    await expect(fileRepo.removeLinkTo(4, 12, 'place_id', () => true)).rejects.toThrow(NEEDS_CONNECTION.linkKey);
 
     expect(upload).not.toHaveBeenCalled();
     expect(getLinks).not.toHaveBeenCalled();

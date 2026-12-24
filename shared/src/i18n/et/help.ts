@@ -5424,6 +5424,8 @@ const help: TranslationStrings = {
     'Klõpsa jaotises „Päevad“ „Mitmepäevane“. Märkus näitab, kuhu esimese etapi lõpp pannakse.',
   'help.guide.tour-multi-day.tip.4':
     'Etapid salvestatakse, kui klõpsad „Salvesta“. Kui muudatus eemaldab etapi, mis on reisi mõnel päeval, annab teade teada, et salvestamine eemaldab selle sellelt päevalt.',
+  'help.guide.tour-multi-day.tip.5':
+    'Pika marsruudi puhul määrab „Paku etapid“ jaotises „Mitmepäevane“ kõik etapi lõpud korraga: sisesta, kui palju üks päev kõige rohkem võtab, klõpsa „Paku“, kontrolli etappe ja klõpsa „Rakenda“. Pärast saad iga etapi lõppu endiselt käsitsi liigutada.',
   'help.guide.tour-stages-on-days.step.5':
     'Iga etapi juures on näha päev, millel see on. Klõpsa päeval, et viia etapp teisele päevale, või vali „Päevata“, et see päevalt eemaldada.',
   'help.ctx.trip-tour-hike.summary':
@@ -6899,6 +6901,8 @@ const help: TranslationStrings = {
     'Nõlvade lüliti on olemas ka siis, kui ükski retk pole avatud, nii et saad suusakeskust vaadata enne planeerimist. Matkal pakub silt hoopis valikut „Via ferrata rajad“ koos vaates olevate radade arvuga.',
   'help.ctx.trip-tour-stages.bullet.5':
     'Retke real olev pluss „Lisa päevale“ paneb etapid reisile alates valitud päevast, üks etapp päevas, või kogu retke sellele ühele päevale.',
+  'help.ctx.trip-tour-stages.bullet.6':
+    '„Paku etapid“ jaotises „Mitmepäevane“ jagab marsruudi vahemaa või tõusu järgi, iga etapp kõige rohkem sisestatud väärtus. „Paku“ näitab esmalt etappe ega muuda midagi; „Rakenda“ määrab need. Etapp lõpeb olemasolevas peatuses, kui mõni on lähedal, muidu uues peatuses. Uued peatused panevad marsruudi uuesti planeerima ja teade ütleb seejärel, kui palju see muutus. Tõusu pakutakse ainult siis, kui marsruudil on kõrgusandmed. „Võta tagasi“ võtab kogu soovituse ühe sammuga tagasi.',
   'help.guide.tour-multi-day.step.6':
     'Kui tahad retke uuesti ühepäevaseks teha, klõpsa „Ühepäevane“ ja kinnita küsimus „Teha sellest ühepäevane matk?“ nupuga „Eemalda etapi lõpud“. Marsruut jääb samaks.',
   'help.guide.tour-stages-on-days.step.1':
@@ -7311,7 +7315,7 @@ const help: TranslationStrings = {
   'help.guide.tour-walk-check-off.tip.1':
     'Märked salvestatakse päeva kaupa: ava jalutuskäik plaanis selle päeva alt, mitte retkede loendist.',
   'help.ctx.trip-tour-bike.bullet.3':
-    'Jaotise „Teekonnapunktid“ all olev kaart „Kate ja teed“ näitab marsruudi pinnast: katteid, teede liike ja teadaolevalt katteta osa. Klõpsa real, et selle lõigud kaardil esile tõsta.',
+    'Jaotise „Teekonnapunktid“ all olev kaart „Kate ja teed“ näitab marsruudi pinnast: katteid, teede liike ja teadaolevalt katteta osa. Klõpsa real, et selle lõigud kaardil esile tõsta. Jaotis Tähistatud rattamarsruudid näitab, kui suur osa marsruudist mõnel neist kulgeb.',
   'help.guide.tour-bike-profile.step.5':
     'Vaata paremal jaotises „Retke kokkuvõte“ väärtust „Sõiduaeg“. Vii kursor selle infotäpile, et näha, kuidas see arvutatakse.',
   'help.guide.tour-bike-surfaces.title': 'Rattaretke katete vaatamine',

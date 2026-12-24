@@ -8,6 +8,7 @@ import { useSystemNoticeStore } from '../../store/systemNoticeStore';
 import { registerNoticeAction } from './noticeActions';
 import { ModalRenderer } from './SystemNoticeModal';
 import type { SystemNoticeDTO } from '../../store/systemNoticeStore';
+import { cssNorm } from '../../../tests/helpers/css';
 
 const routerMocks = vi.hoisted(() => ({ navigate: vi.fn((_to: string) => {}) }));
 vi.mock('react-router', async () => {
@@ -551,7 +552,7 @@ describe('ModalRenderer', () => {
 
     const img = screen.getByAltText('Release hero') as HTMLImageElement;
     expect(img.getAttribute('src')).toBe('/uploads/hero.png');
-    expect((img.parentElement as HTMLElement).style.aspectRatio).toBe('4/3');
+    expect(cssNorm((img.parentElement as HTMLElement).style.aspectRatio)).toBe(cssNorm('4/3'));
     // hero takes the place of the round severity icon
     expect(container.querySelector('.lucide-info')).toBeNull();
 
@@ -571,7 +572,7 @@ describe('ModalRenderer', () => {
 
     const img = () => screen.getByAltText('Release hero') as HTMLImageElement;
     expect(img().getAttribute('src')).toBe('/uploads/light.png');
-    expect((img().parentElement as HTMLElement).style.aspectRatio).toBe('16/9');
+    expect(cssNorm((img().parentElement as HTMLElement).style.aspectRatio)).toBe(cssNorm('16/9'));
 
     await act(async () => {
       document.documentElement.classList.add('dark');
@@ -596,7 +597,7 @@ describe('ModalRenderer', () => {
     await flushGraceDelay();
 
     const first = screen.getByAltText('Inline shot') as HTMLImageElement;
-    expect((first.parentElement as HTMLElement).style.aspectRatio).toBe('1/1');
+    expect(cssNorm((first.parentElement as HTMLElement).style.aspectRatio)).toBe(cssNorm('1/1'));
     await act(async () => {
       fireEvent.error(first);
     });
@@ -606,7 +607,7 @@ describe('ModalRenderer', () => {
     await flushGraceDelay();
 
     const second = screen.getByAltText('Plain shot') as HTMLImageElement;
-    expect((second.parentElement as HTMLElement).style.aspectRatio).toBe('16/9');
+    expect(cssNorm((second.parentElement as HTMLElement).style.aspectRatio)).toBe(cssNorm('16/9'));
     expect(second.getAttribute('src')).toBe('/uploads/plain.png');
 
     await act(async () => {
@@ -1252,7 +1253,7 @@ describe('ModalRenderer', () => {
       dragVertically(sheet, 100, 140);
     });
 
-    expect(sheet.style.transform).toBe('translateY(0)');
+    expect(cssNorm(sheet.style.transform)).toBe(cssNorm('translateY(0)'));
 
     await act(async () => {
       fireEvent.transitionEnd(sheet);

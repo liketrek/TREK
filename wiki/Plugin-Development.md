@@ -165,6 +165,11 @@ permissions still requires explicit re-consent).
   A plugin that replaces tabs gets a "Replaces planner tabs" chip in the admin list,
   so the takeover is visible before activation.
 
+A `page` plugin can have both: with `capabilities.tripPage.position` set it keeps its
+navigation entry and also gets a tab in every trip planner. Both load `client/index.html`;
+in the tab `ctx.viewport.surface` is `'trip-tab'` and `ctx.tripId` names the trip. A page
+only adds a tab, its `replaces` is ignored. Older TREK versions show the page alone.
+
 ## The SDK package
 
 `trek-plugin-sdk` is **injected at runtime** — the host makes
@@ -508,6 +513,7 @@ The scaffold seeds a working example. A minimal client:
 | `.trek-row` | a hover-highlight list row |
 | `.trek-title` / `.trek-muted` / `.trek-faint` | text helpers |
 | `.trek-stack` / `.trek-cluster` | vertical / horizontal flex with gap |
+| `.trek-scroll` | the scrolling element of a page or tab that fills its surface (see [On a phone](#on-a-phone)) |
 | `.trek-menu-enter` / `.trek-menu-enter-left` | dropdown enter (scales from its trigger corner) |
 | `.trek-popover-enter` / `.trek-modal-enter` / `.trek-backdrop-enter` / `.trek-toast-enter` | the host's enter animations (`trek-modal-enter` becomes a bottom drawer below 640px) |
 | `.trek-page-enter` | subtle fade-up on mount |
@@ -614,7 +620,7 @@ after a click or tap; popups stay blocked.
 
 | Field | Type |
 |---|---|
-| `tripId` | `string \| null` — the trip in view (a `trip-page` tab, or a widget on a trip), else `null`. **IDs arrive as strings** — compare with `String(id)` |
+| `tripId` | `string \| null` — the trip in view (a plugin's planner tab, or a widget on a trip), else `null`. **IDs arrive as strings** — compare with `String(id)` |
 | `placeId` | `string \| null` — the place in view (a `place-detail` slot), else `null` |
 | `dayId` | `string \| null` — the day in view (a `day-detail` slot), else `null` |
 | `reservationId` | `string \| null` — the reservation in view (a `reservation-detail` slot), else `null` |
@@ -689,7 +695,15 @@ This matters because the contract differs: on a **filling** surface your `trek:r
 height is deliberately ignored, so give your document `height: 100%` and put the
 scrolling on an inner element. On a **reporting** surface let the content decide the
 height and never set `100%`, or the host reserves a screenful for two lines of text.
-The design kit does both for you when it sees `viewport.fill`.
+The design kit does both for you when it sees `viewport.fill`: on a filling surface it
+sets `data-fill` on `<html>`, anchors `html` and `body` to the frame's height and makes
+`.trek-scroll` the element that scrolls. Put your content in a `.trek-scroll` element and
+give every element between `body` and it (typically your mount point) `height: 100%`:
+
+```html
+<style>html[data-fill] #app { height: 100%; }</style>
+<div id="app"><div class="trek-scroll"><!-- your UI --></div></div>
+```
 
 ### `insets` is not padding you have to add
 
@@ -1442,7 +1456,7 @@ both scopes get the acting-user ctx, exactly as the host gives both the clicker'
 | `permissions` | string[] | see below. |
 | `egress` | string[] | allowed outbound hosts; required (non-empty, no bare `*`) when any `http:outbound` permission is present — **unless** `operatorEgress` is `true`, in which case it may be empty/omitted and the admin supplies the hosts. |
 | `capabilities.widget` | object | `{ title, slot, defaultSize }` — `slot` is `sidebar` (default), `hero`, `place-detail`, `day-detail`, or `reservation-detail`. |
-| `capabilities.tripPage` | object | `{ replaces?, position? }` for `trip-page` plugins — `replaces` names core planner tabs to hide while active (`transports`, `buchungen`, `listen`, `finanzplan`, `dateien`, `collab`; never `plan`), `position` is the tab's 0-based index in the bar (0–50; omitted = appended). |
+| `capabilities.tripPage` | object | `{ replaces?, position? }` for `trip-page` plugins; a `page` plugin that sets `position` gets a planner tab as well, and its `replaces` is ignored. `replaces` names core planner tabs to hide while active (`transports`, `buchungen`, `listen`, `finanzplan`, `dateien`, `collab`; never `plan`), `position` is the tab's 0-based index in the bar (0–50; omitted = appended). |
 | `actions` | array | Buttons on the plugin's settings form — `{ key, label, hint?, danger?, scope? }` (max 8 across both scopes, keys unique across them). Implement each as `actions[key](ctx)` on the definition. `scope` is `user` (default — renders under **Settings → Plugins**) or `instance` (renders in **Admin → Plugins → ⋯ → Instance settings**, needs `trek` ≥ 4.2.0). Either way the action is **initiated by the person who clicked it** and runs as them, so `ctx.settings.get()` returns *that* user's value. See [Settings-page actions](#settings-page-actions). |
 | `operatorEgress` | boolean | The plugin talks to a **self-hosted** service whose hostname only the operator knows. The admin adds the real hosts after install (Admin → Plugins → Allowed hosts) and the runtime unions them into the egress allow-list. Requires an `http:outbound` permission, and is the only way to declare one with an empty `egress[]`. See [Operator-supplied egress hosts](#operator-supplied-egress-hosts-operatoregress). |
 | `capabilities.notificationChannel` | object | `{ title?, events? }` for a plugin implementing the `notificationChannel` hook — `title` names the column in the notification preferences matrix (default: the plugin's `name`), `events` **narrows** which events the channel carries (default: all ten plugin-deliverable events; `events` may only narrow that set). Requires the `hook:notification-channel` permission. See [Notification channels](#notification-channels). |

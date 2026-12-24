@@ -5,7 +5,7 @@ import { mutationQueue, generateUUID } from '../sync/mutationQueue'
 import { isEffectivelyOffline } from '../sync/networkMode'
 import { onlineThenCache } from './withOfflineFallback'
 import type { TripFile } from '../types'
-import type { FileLink, FileLinkRequest, FileUpdateRequest } from '@trek/shared'
+import type { FileLink, FileLinkRequest, FileLinkTarget, FileUpdateRequest } from '@trek/shared'
 
 /**
  * What the file writes that need the server throw offline: an upload, and the
@@ -187,17 +187,23 @@ export const fileRepo = {
   },
 
   /**
-   * Removes the further link `matches` picks. The route names the link row by its
+   * Takes `target` off the further link `matches` picks; what else that link
+   * points at, an expense for one, stays. The route names the link row by its
    * own id, which only the server knows, so this needs a connection; online it
    * first lets the older queued writes to the file through, a link added offline
    * among them.
    */
-  async removeLinkTo(tripId: number | string, id: number, matches: (link: FileLink) => boolean): Promise<void> {
+  async removeLinkTo(
+    tripId: number | string,
+    id: number,
+    target: FileLinkTarget,
+    matches: (link: FileLink) => boolean,
+  ): Promise<void> {
     if (isEffectivelyOffline()) throw new Error(NEEDS_CONNECTION.linkKey)
     if (await mutationQueue.mustQueue('tripFiles', id)) await mutationQueue.flush()
     const { links = [] } = (await filesApi.getLinks(tripId, id)) as { links?: FileLink[] }
     const link = links.find(matches)
-    if (link) await filesApi.removeLink(tripId, id, link.id)
+    if (link) await filesApi.removeLink(tripId, id, link.id, target)
   },
 
   /**

@@ -10,6 +10,7 @@ import { usePluginStore } from '../../store/pluginStore';
 import { resetAllStores, seedStore } from '../../../tests/helpers/store';
 import { buildUser, buildSettings } from '../../../tests/helpers/factories';
 import Navbar from './Navbar';
+import { backgroundOf } from '../../../tests/helpers/css';
 
 beforeEach(() => {
   resetAllStores();
@@ -426,7 +427,7 @@ describe('Navbar styling and menu details', () => {
     const active = screen.getByRole('link', { name: /my trips/i });
     const inactive = screen.getByRole('link', { name: /vacay/i });
     expect(active.style.background).toBe('var(--bg-card)');
-    expect(inactive.style.background).toBe('transparent');
+    expect(backgroundOf(inactive)).toBe('transparent');
 
     fireEvent.mouseEnter(active);
     fireEvent.mouseLeave(active);
@@ -471,14 +472,14 @@ describe('Navbar styling and menu details', () => {
     fireEvent.mouseEnter(back);
     expect(back.style.background).toBe('var(--bg-hover)');
     fireEvent.mouseLeave(back);
-    expect(back.style.background).toBe('transparent');
+    expect(backgroundOf(back)).toBe('transparent');
 
 
     const theme = screen.getByTitle(/dark mode/i);
     fireEvent.mouseEnter(theme);
     expect(theme.style.background).toBe('var(--bg-hover)');
     fireEvent.mouseLeave(theme);
-    expect(theme.style.background).toBe('transparent');
+    expect(backgroundOf(theme)).toBe('transparent');
   });
 
   it('FE-W5NAV-010: toggling the theme twice restarts the transition class timer', () => {

@@ -246,10 +246,17 @@ export function clearExchangeRateCache(): void {
 /** Rates for one base, from the cache first and then the network; null for no base. */
 function useRatesFor(base: string | null): Record<string, number> | null {
   const [rates, setRates] = useState<Record<string, number> | null>(() => (base ? readCache(base)?.rates ?? null : null))
+  const [ratesBase, setRatesBase] = useState(base)
+  // A table only reads right against its own base, so a new base never starts on the old one's.
+  if (ratesBase !== base) {
+    setRatesBase(base)
+    setRates(base ? readCache(base)?.rates ?? null : null)
+  }
 
   useEffect(() => {
-    if (!base) { setRates(null); return }
+    if (!base) return
     const cached = readCache(base)
+    // Another instance may have filled the cache since this one rendered.
     if (cached) setRates(cached.rates)
     if (cached && Date.now() - cached.ts < TTL_MS) return
     let cancelled = false

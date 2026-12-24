@@ -163,9 +163,9 @@ export class DayNotesMcp {
   ) {
     if (!(await this.notes.verifyTripAccess(tripId, ctx.userId))) return noAccess();
     if (!(await this.guards.hasTripPermission('day_edit', tripId, ctx.userId))) return permissionDenied();
-    const existing = await this.notes.getNote(noteId, dayId, tripId);
-    if (!existing) return { content: [{ type: 'text' as const, text: 'Note not found.' }], isError: true };
-    const note = await this.notes.update(noteId, existing, {
+    if (!(await this.notes.getNote(noteId, dayId, tripId)))
+      return { content: [{ type: 'text' as const, text: 'Note not found.' }], isError: true };
+    const note = await this.notes.update(noteId, {
       text,
       time: time !== undefined ? time : undefined,
       icon,

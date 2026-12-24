@@ -55,7 +55,12 @@ beforeEach(() => {
   resetAllStores();
   seedStore(useSettingsStore, { settings: buildSettings({ dark_mode: false }) });
   loadAddonsSpy = vi.spyOn(useAddonStore.getState(), 'loadAddons').mockResolvedValue(undefined);
-  server.use(addonsRoute([]));
+  // An unanswered request is a dropped connection to the client: it may then count itself offline and hold back the toasts.
+  server.use(
+    addonsRoute([]),
+    http.get('/api/admin/tours-cycle-map', () => HttpResponse.json({ enabled: false })),
+    http.get('/api/health', () => HttpResponse.json({ status: 'ok' })),
+  );
 });
 
 afterEach(() => {

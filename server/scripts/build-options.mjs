@@ -35,6 +35,10 @@ export function swcOptionsFrom(options) {
         // tsc's own default: class fields are defined, not assigned, from ES2022 on.
         useDefineForClassFields: options.useDefineForClassFields ?? target >= ts.ScriptTarget.ES2022,
       },
+      // tsc keeps comments unless removeComments is set; SWC drops them by default.
+      // The legacy baseline reads `Legacy migration step N` from the compiled
+      // migrations at boot, so without them a 4.x database refuses to start.
+      preserveAllComments: !options.removeComments,
     },
     module: { type: 'commonjs' },
   };

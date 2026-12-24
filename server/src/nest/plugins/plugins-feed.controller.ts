@@ -20,7 +20,7 @@ interface ActivePlugin {
   type: string;
   icon: string | null;
   slot: 'sidebar' | 'hero' | 'place-detail' | 'day-detail' | 'reservation-detail';
-  /** How a trip-page plugin sits in the planner tab bar (replaced core tabs + position). */
+  /** Planner tab placement. A standalone page can opt in by declaring a position. */
   tripPage?: { replaces?: string[]; position?: number };
   /** The plugin ships a settings.html the user-settings page frames. */
   settingsUi?: true;
@@ -52,7 +52,7 @@ export class PluginsFeedController {
     // exactly snake_case, R-facade's wrapper is never applied here.
     const rows = await this.plugins.findActiveFeedRows();
     const plugins = rows.map(({ capabilities, granted_permissions, ...p }) => {
-      const tripPage = p.type === 'trip-page' ? tripPageOf(capabilities) : undefined;
+      const tripPage = tripPageOf(capabilities, p.type);
       const routeProfiles = routeProfilesOf(capabilities, granted_permissions);
       const poiCategories = hasGrant(granted_permissions, POI_CATEGORY_PERMISSION) ? poiCategoriesOf(capabilities) : [];
       return {
@@ -139,7 +139,7 @@ function routeProfilesOf(capabilities: string, granted: string): ActivePlugin['r
   }
 }
 
-function tripPageOf(capabilities: string): ActivePlugin['tripPage'] {
+function tripPageOf(capabilities: string, type: string): ActivePlugin['tripPage'] {
   try {
     const c = JSON.parse(capabilities || '{}') as { tripPage?: { replaces?: unknown; position?: unknown } };
     const tp = c.tripPage;
@@ -151,6 +151,9 @@ function tripPageOf(capabilities: string): ActivePlugin['tripPage'] {
       typeof tp.position === 'number' && Number.isInteger(tp.position) && tp.position >= 0 && tp.position <= 50
         ? tp.position
         : undefined;
+    // Dual-entry pages add a tab. Only dedicated trip pages can replace core tabs.
+    if (type === 'page' && position !== undefined) return { position };
+    if (type !== 'trip-page') return undefined;
     if (!replaces.length && position === undefined) return undefined;
     return { ...(replaces.length ? { replaces } : {}), ...(position !== undefined ? { position } : {}) };
   } catch {

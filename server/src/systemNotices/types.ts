@@ -95,8 +95,9 @@ export interface SystemNotice {
   maxVersion?: string;
   priority?: number;
   // 'per-version': re-show on every app version bump (each install + upgrade) instead of
-  // the default permanent one-time dismissal.
-  recurring?: 'per-version';
+  // the default permanent one-time dismissal. 'per-minor': re-show only when the minor or
+  // major version moves (5.3.x to 5.4.0 or 6.0.0), never for a patch release.
+  recurring?: 'per-version' | 'per-minor';
 }
 
 // DTO sent to client (same shape minus the conditions — server evaluates those)

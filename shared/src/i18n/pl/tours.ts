@@ -100,6 +100,9 @@ const tours: TranslationStrings = {
   'tours.detail.minAltitude': 'Minimalna wysokość n.p.m.',
   'tours.detail.maxAltitude': 'Maksymalna wysokość n.p.m.',
   'tours.detail.ascent': 'Suma podejść',
+  'tours.shape.outAndBack': 'Tam i z powrotem',
+  'tours.shape.loop': 'Pętla',
+  'tours.shape.turn': 'Punkt zwrotny',
   'tours.detail.descent': 'Suma zejść',
   'tours.detail.navigationHint': 'Nawigacja otwiera punkt początkowy szlaku; nie prowadzi wzdłuż trasy.',
   'tours.detail.openRoute': 'Otwórz trasę w aplikacji map',
@@ -589,6 +592,12 @@ const tours: TranslationStrings = {
   'tours.bike.ways.way.path': 'Ścieżka',
   'tours.bike.ways.way.ferry': 'Prom',
   'tours.bike.ways.way.other': 'Inne',
+  'tours.bike.ways.network': 'Oznakowane szlaki rowerowe',
+  'tours.bike.ways.network.signed': 'Na oznakowanym szlaku',
+  'tours.bike.ways.network.none': 'Poza oznakowanym szlakiem',
+  'tours.bike.ways.network.unknown': 'Brak w danych',
+  'tours.bike.ways.network.infoLabel': 'Co liczy się jako oznakowany szlak rowerowy',
+  'tours.bike.ways.network.info': 'Szlaki rowerowe tak, jak maperzy wprowadzili je do OpenStreetMap.',
   'tours.bike.ways.loading': 'Odczytywanie dróg wzdłuż trasy…',
   'tours.bike.ways.offline': 'Nawierzchnia i stopnie trudności wymagają połączenia.',
   'tours.bike.ways.failed': 'Nie udało się odczytać dróg wzdłuż trasy. Sama trasa się nie zmienia.',
@@ -694,7 +703,6 @@ const tours: TranslationStrings = {
   'tours.gpxExport.noRoute': 'Ta trasa nie ma zapisanego przebiegu do eksportu.',
   'tours.gpxExport.failed': 'Nie udało się utworzyć pliku GPX.',
   'tours.gpxExport.share': 'Udostępnij GPX',
-  'tours.gpxExport.shareShort': 'Udostępnij',
   'tours.gpxExport.shareSaveFirst': 'Najpierw zapisz trasę, aby udostępnić ją jako GPX',
   'tours.gpxExport.shareReady':
     'Plik GPX jest gotowy. Stuknij jeszcze raz Udostępnij, aby otworzyć okno udostępniania.',
@@ -1575,5 +1583,45 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'Lista pokazuje widok, który przeszukano. Wyszukaj ponownie w tym widoku.',
   'tours.horse.dialog.adoptGapHint':
     'Najpierw połącz lukę odcinkiem ręcznym albo wybierz odcinek, który zaczyna się tam, gdzie kończy się twoja trasa.',
+  'tours.conversion.mergeTitle': 'Zaplanuj razem z innymi śladami',
+  'tours.conversion.mergeHint':
+    'Dodaj kolejne zaimportowane ślady z tej podróży. Zostaną zaplanowane jako jedna wycieczka, a router połączy przerwy między nimi.',
+  'tours.conversion.mergeAddTrack': 'Dodaj {name}',
+  'tours.conversion.mergeUp': 'Przesuń ślad w górę',
+  'tours.conversion.mergeDown': 'Przesuń ślad w dół',
+  'tours.conversion.mergeRemove': 'Usuń ślad',
+  'tours.conversion.mergePieces': 'Ślady',
+  'tours.conversion.mergeGaps': 'Połączone przerwy',
+  'tours.conversion.adoptHintMerged': 'Planuje nową wycieczkę przez wszystkie ślady; importy pozostają bez zmian.',
+  'tours.conversion.mergeGap': 'Przerwa {distance} przed tym śladem',
+  'tours.conversion.mergeGapLarge':
+    'Długa przerwa {distance} między {from} a {to}. Router wypełnia ją drogami, które znajdzie, co może oznaczać długi objazd. Sprawdź ten odcinek na mapie, zanim przyjmiesz wycieczkę.',
+  'tours.conversion.mergeFull':
+    'Więcej śladów się nie zmieści: wycieczki nie da się zaplanować przez więcej punktów kontrolnych.',
+  'tours.stages.suggest.title': 'Zaproponuj etapy',
+  'tours.stages.suggest.by': 'Podziel według',
+  'tours.stages.suggest.byDistance': 'Dystans',
+  'tours.stages.suggest.byGain': 'Podejście',
+  'tours.stages.suggest.perStage': 'Na etap najwyżej',
+  'tours.stages.suggest.action': 'Zaproponuj',
+  'tours.stages.suggest.hint': 'Dzieli trasę równomiernie. Najpierw zobaczysz podgląd.',
+  'tours.stages.suggest.noRoute': 'Etapy można zaproponować, gdy trasa zostanie zaplanowana.',
+  'tours.stages.suggest.tooShort': 'Cała wycieczka mieści się w jednym etapie.',
+  'tours.stages.suggest.noPlace':
+    'Na tej trasie nie może się kończyć żaden etap, bo jej odcinki są stałe lub narysowane ręcznie. Dodaj przystanek tam, gdzie etap może się kończyć.',
+  'tours.stages.suggest.over':
+    'Niektóre etapy wychodzą dłuższe. Etap nie może się kończyć na odcinku stałym ani narysowanym ręcznie, a wycieczka ma najwyżej {max} etapów.',
+  'tours.stages.suggest.preview': 'Proponowane etapy',
+  'tours.stages.suggest.newStop': 'Nowy przystanek',
+  'tours.stages.suggest.newStopsNote':
+    'Tam, gdzie przy końcu etapu nie ma żadnego przystanku, zostaje dodany nowy. Potem trasa jest wyznaczana od nowa przez nowe przystanki i może się nieco zmienić.',
+  'tours.stages.suggest.atStops': 'Każdy etap kończy się na przystanku, który trasa już ma. Trasa zostaje bez zmian.',
+  'tours.stages.suggest.apply': 'Zastosuj',
+  'tours.stages.suggest.outcome.measuring': 'Etapy są ustawione. Trasa jest wyznaczana od nowa przez nowe przystanki.',
+  'tours.stages.suggest.outcome.set': 'Etapy są ustawione.',
+  'tours.stages.suggest.outcome.measured': 'Etapy są ustawione. Nowe przystanki zmieniają trasę o:',
+  'tours.stages.suggest.outcome.unchanged': 'Etapy są ustawione. Nowe przystanki pozostawiają trasę prawie bez zmian.',
+  'tours.stages.suggest.outcome.unmeasured':
+    'Etapy są ustawione. Nie udało się obliczyć, o ile nowe przystanki zmieniają trasę.',
 };
 export default tours;

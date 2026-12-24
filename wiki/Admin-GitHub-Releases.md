@@ -40,7 +40,7 @@ Results are cached for 5 minutes to avoid repeated API calls.
 
 ## Release notes notice
 
-After an update, every user is shown a **release notes** notice once: a modal on the desktop with what the release brought (a few headline cards), a note from the maintainer, the support links and a **Release notes** link to the release on GitHub. Closing it keeps it closed for the version that is running; the next version brings it back once, a patch release included. There is no switch for it in the admin panel. The phone has its own onboarding instead.
+After a minor or major update, such as 5.3 to 5.4, every user is shown a **release notes** notice once: a modal on the desktop with what the release brought (a few headline cards), a note from the maintainer, the support links and a **Release notes** link to the release on GitHub. Closing it keeps it closed for the patch releases that follow; the next minor or major version brings it back once. A user who has not closed it yet still sees it after a patch release. There is no switch for it in the admin panel. The phone has its own onboarding instead.
 
 ## When to check
 

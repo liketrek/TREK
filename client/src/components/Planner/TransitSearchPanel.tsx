@@ -13,6 +13,7 @@ import { orderTransitStaysByDate } from './transitStayOrder'
 import type { Day, Place, Accommodation, Reservation } from '../../types'
 import { useTripStore } from '../../store/tripStore'
 import { isCarrierTransport } from '../../utils/dayMerge'
+import { zonedInstant } from '../../utils/zonedTime'
 import type { TransitProvider } from '@trek/shared'
 import { useIsPhone } from '../../mobile/useIsPhone'
 import { WalkLateLine, WalkTransitNote } from '../Tours/walk/WalkTransitNote'
@@ -78,14 +79,6 @@ function legIcon(mode: string) {
 
 function tzAt(lat: number, lng: number): string {
   try { return tzlookup(lat, lng) } catch { return 'UTC' }
-}
-
-/** 'YYYY-MM-DD' + 'HH:mm' in an IANA zone → UTC ISO string. */
-function localToUtcIso(dateStr: string, timeStr: string, tz: string): string {
-  const naive = Date.parse(`${dateStr}T${timeStr}:00Z`)
-  const inTz = new Date(new Date(naive).toLocaleString('en-US', { timeZone: tz })).getTime()
-  const inUtc = new Date(new Date(naive).toLocaleString('en-US', { timeZone: 'UTC' })).getTime()
-  return new Date(naive - (inTz - inUtc)).toISOString()
 }
 
 function fmtTimeInTz(iso: string | null, tz: string, is12h: boolean): string {
@@ -577,7 +570,9 @@ export default function TransitSearchPanel({ day, days, places, accommodations =
       const tzTo = tzAt(to.lat, to.lng)
       // Depart-by anchors the entered time at the origin; arrive-by anchors it at
       // the destination (#1479), so each mode must convert with the matching zone.
-      const timeIso = localToUtcIso(day.date, time, arriveBy ? tzTo : tzFrom)
+      // An unreadable time makes toISOString throw, which ends in the error below.
+      const instant = zonedInstant(`${day.date}T${time}`, arriveBy ? tzTo : tzFrom) ?? Number.NaN
+      const timeIso = new Date(instant).toISOString()
       const allModes = activeModes.size === MODE_GROUPS.length
       const modes = allModes ? undefined : MODE_GROUPS.filter(m => activeModes.has(m.key)).map(m => m.modes).join(',')
       const d = await transitApi.plan({ from: `${from.lat},${from.lng}`, to: `${to.lat},${to.lng}`, time: timeIso, arriveBy, modes, lang: language })

@@ -6,7 +6,7 @@
   "components/BackgroundTasks/BackgroundTasksWidget.tsx": 4,
   "components/Budget/BudgetPanel.helpers.ts": 2,
   "components/Budget/BudgetPanelMemberChips.tsx": 4,
-  "components/Budget/CostsPanel.tsx": 33,
+  "components/Budget/CostsPanel.tsx": 31,
   "components/Budget/ReceiptPreviewModal.tsx": 6,
   "components/Budget/ReceiptScanModal.tsx": 2,
   "components/Budget/costsCategories.tsx": 14,

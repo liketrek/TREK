@@ -2,8 +2,9 @@ import { withHotelBookends } from './RouteCalculator'
 import { getSpanPhase, getTransportRouteEndpoints, getTransportForDay, getMergedItems, isCarrierTransport, hasCarrierEndpointOnDay, stopDayIds } from '../../utils/dayMerge'
 import { getDayBookendHotels, shouldDrawMorningLeg, shouldDrawEveningLeg, type CarrierEdge } from '../../utils/dayOrder'
 import { withinDriveRange } from '@trek/shared/roadtrip'
-import type { Accommodation, AssignmentsMap, Day, Place, Reservation } from '../../types'
+import type { Accommodation, AssignmentsMap, Day, Place, Reservation, RouteSegment } from '../../types'
 import { projectedById, type TourStageStops } from './dayTourProjection'
+import { vertexIndicesOf } from '../Tours/stages/tourStages'
 
 export const TRANSPORT_TYPES = ['flight', 'train', 'bus', 'car', 'taxi', 'bicycle', 'cruise', 'ferry', 'cable_car', 'transit', 'transport_other']
 
@@ -248,4 +249,37 @@ export function buildDayRouteRuns(dayId: number, input: DayRouteInputs): DayRout
   }
 
   return runsWithHotel
+}
+
+/** One leg of the day's route as it was routed: its road, and its figures where the router gave some. */
+export interface DayRouteLeg {
+  line: [number, number][]
+  walks: boolean
+  from: [number, number]
+  to: [number, number]
+  segment: RouteSegment | null
+}
+
+/** The road of a chain of stops cut at its stops; the whole of it for a single leg. */
+function legLines(line: [number, number][], stops: readonly { lat: number; lng: number }[]): [number, number][][] {
+  if (stops.length <= 2) return [line]
+  const inner = vertexIndicesOf(stops.slice(1, -1), line)
+  const at = [0, ...inner, line.length - 1]
+  return at.slice(1).map((end, i) => line.slice(at[i], end + 1))
+}
+
+/** The legs a routed chain of stops is made of, each with its part of the road and its figures. */
+export function routedLegs(
+  road: [number, number][],
+  stops: readonly { lat: number; lng: number }[],
+  walks: boolean,
+  segments: readonly RouteSegment[] = [],
+): DayRouteLeg[] {
+  return legLines(road, stops).map((line, i) => ({
+    line,
+    walks,
+    from: [stops[i].lat, stops[i].lng],
+    to: [stops[i + 1].lat, stops[i + 1].lng],
+    segment: segments[i] ?? null,
+  }))
 }

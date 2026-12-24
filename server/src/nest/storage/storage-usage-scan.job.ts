@@ -20,9 +20,7 @@ export class StorageUsageScanJob implements OnApplicationBootstrap {
 
   onApplicationBootstrap(): void {
     if (!this.registrar.isEnabled()) return;
-    this.registrar.register('storage-usage-scan', '15 4 * * *', () => {
-      void this.tick();
-    });
+    this.registrar.register('storage-usage-scan', '15 4 * * *', () => this.tick());
   }
 
   async tick(): Promise<void> {

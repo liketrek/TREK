@@ -58,6 +58,9 @@ type TagsKyselyDB = Pick<DB, 'tags'>;
  */
 type PlaceTagsForTripKyselyDB = Pick<DB, 'place_tags' | 'places'>;
 
+/** The same join with the tags themselves, for the personal ones on a trip's places. */
+type PersonalTagsOnTripKyselyDB = Pick<DB, 'tags' | 'place_tags' | 'places'>;
+
 export class TagsRepository extends TrekRepository<Tags> {
   /**
    * `SELECT * FROM tags WHERE user_id = ? ORDER BY name ASC`, via the shared
@@ -291,6 +294,25 @@ export class TagsRepository extends TrekRepository<Tags> {
       .innerJoin('places as p', 'p.id', 'pt.place_id')
       .select(['pt.place_id', 'pt.tag_id'])
       .where('p.trip_id', '=', trip_id as number)
+      .execute();
+  }
+
+  /** The personal tags on a trip's places that belong to anybody but `userId`, each once and by name. */
+  async listPersonalOfOthers(
+    trip_id: number | string,
+    userId: number,
+  ): Promise<{ id: number; name: string; color: string | null }[]> {
+    return await this.kysely<PersonalTagsOnTripKyselyDB>()
+      .selectFrom('tags as t')
+      .innerJoin('place_tags as pt', 'pt.tag_id', 't.id')
+      .innerJoin('places as p', 'p.id', 'pt.place_id')
+      .select(['t.id', 't.name', 't.color'])
+      .distinct()
+      .where('p.trip_id', '=', trip_id as number)
+      .where('t.trip_id', 'is', null)
+      .where('t.user_id', '!=', userId)
+      .orderBy('t.name')
+      .orderBy('t.id')
       .execute();
   }
 }

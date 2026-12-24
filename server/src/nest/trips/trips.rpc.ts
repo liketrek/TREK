@@ -9,9 +9,11 @@ import type { PluginRpcContext } from '../../nest-rpc/rpc-kit/types';
 import { schemaMessage, rowIdParam } from '../../nest-rpc/rpc-params';
 import { AccommodationsService } from '../accommodations/accommodations.service';
 import { TripAddonsService } from '../addons/trip-addons.service';
+import { DomainError } from '../common/domain-error';
 import { DaysService } from '../days/days.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import { ReservationsService } from '../reservations/reservations.service';
+import { TripMemberWritesService } from '../trip-members/trip-member-writes.service';
 import { TripMembersService } from '../trip-members/trip-members.service';
 import { TripMembershipService } from '../trip-membership/trip-membership.service';
 import { TripsService, NotFoundError, ValidationError, withoutFeedToken } from './trips.service';
@@ -59,6 +61,8 @@ export class TripsRpc {
     // module needs new wiring. Appended last, per this class's own convention.
     private readonly em: EntityManager,
     private readonly tripAddons: TripAddonsService,
+    // Appended: a guest taken off the trip is deleted the way REST and MCP do it (#3401).
+    private readonly memberWrites: TripMemberWritesService,
   ) {}
 
   @PluginMethod('trips.getById', { permission: 'db:read:trips' })
@@ -238,6 +242,23 @@ export class TripsRpc {
     // Ownership transfer is a separate, deliberate action.
     const ownerId = await this.em.getRepository(Trips).getOwnerId(tripId); // RP6 — TripsRepository.getOwnerId
     if (ownerId !== null && ownerId === targetUserId) throw new ForbiddenResource('cannot remove the trip owner');
+    if (await this.roster.guestOfTrip(tripId, targetUserId)) {
+      // A guest belongs to this trip alone, so taking one off deletes them and hands
+      // their share of each expense on, owner only, as on every other path (#3401).
+      // A plugin has no socket of its own, so the whole room hears it.
+      const role = (await this.em.getRepository(Users).getRole(actor)) === 'admin' ? 'admin' : 'user';
+      try {
+        await this.memberWrites.removeMember(
+          tripId,
+          targetUserId,
+          this.memberWrites.restWriter(tripId, { id: actor, role }, undefined),
+        );
+      } catch (e) {
+        if (e instanceof DomainError && e.getStatus() === 403) throw new ForbiddenResource(e.publicMessage);
+        throw e;
+      }
+      return { removed: true };
+    }
     await this.roster.removeMember(tripId, targetUserId, actor);
     this.realtime.broadcast(tripId, 'member:removed', { userId: targetUserId });
     await this.realtime.recheckTripAccess({ tripId, userId: targetUserId });

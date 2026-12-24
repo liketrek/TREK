@@ -85,11 +85,15 @@ export class CronRegistrarService implements OnApplicationShutdown {
    * Schedule a cron. An existing job under the same name is stopped and
    * replaced, so a dynamic job restarts by calling register() again.
    * Returns false without scheduling anything when isEnabled() is false.
+   *
+   * onTick answers the promise of its work: the lease, its renewal, the
+   * overlap check and the trace line all last as long as that promise. The
+   * type refuses a callback that starts the work and returns nothing.
    */
   register(
     name: string,
     expression: string,
-    onTick: () => void | Promise<void>,
+    onTick: () => Promise<void>,
     opts?: { timezone?: 'app' | 'none' },
   ): boolean {
     this.unregister(name);
@@ -159,7 +163,7 @@ export class CronRegistrarService implements OnApplicationShutdown {
   private async runLeased(
     orm: Pick<MikroORM, 'em'>,
     name: string,
-    onTick: () => void | Promise<void>,
+    onTick: () => Promise<void>,
   ): Promise<'ran' | 'skipped'> {
     const leases = orm.em.getRepository(SchedulerLeases);
     // acquire() is one conditional upsert, so the race needs no transaction.

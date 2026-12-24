@@ -53,7 +53,7 @@ function buildInfoSummary(action: string, details?: Record<string, unknown>): st
   if (!details || Object.keys(details).length === 0) return '';
   if (action === 'trip.create') return ` "${details.title}"`;
   if (action === 'trip.delete') return ` tripId=${details.tripId}`;
-  if (action === 'user.register') return ` ${details.email}`;
+  if (action === 'user.register' || action === 'user.account_delete') return ` ${details.email}`;
   if (action === 'user.login') return '';
   if (action === 'user.login_failed') return ` reason=${details.reason}`;
   if (action === 'settings.app_update') {
@@ -86,11 +86,16 @@ export class AuditService {
     @InjectRepository(Users) private readonly users: UsersRepository,
   ) {}
 
-  private async resolveUserEmail(userId: number | null): Promise<string> {
-    if (userId == null) return 'anonymous';
+  /**
+   * The name for the log line, and the id the row may point at. That id is null
+   * once the account is gone (the user just deleted it, or a restored backup
+   * does not hold it): the foreign key would refuse the row otherwise.
+   */
+  private async resolveActor(userId: number | null): Promise<{ userId: number | null; name: string }> {
+    if (userId == null) return { userId: null, name: 'anonymous' };
     try {
       const email = await this.users.getEmail(userId);
-      return email || `uid:${userId}`;
+      return { userId: email === null ? null : userId, name: email || `uid:${userId}` };
     } catch (e) {
       // RULING (task-6-fix-brief.md item 4): an audit write must never block
       // the request it is auditing, so this stays a swallow — the documented
@@ -103,7 +108,7 @@ export class AuditService {
       if (e instanceof ValidationError) {
         logError(`Audit email lookup ran with no request context: ${e.message}`);
       }
-      return `uid:${userId}`;
+      return { userId, name: `uid:${userId}` };
     }
   }
 
@@ -129,18 +134,18 @@ export class AuditService {
   }): Promise<void> {
     try {
       const detailsJson = entry.details && Object.keys(entry.details).length > 0 ? JSON.stringify(entry.details) : null;
+      const actor = await this.resolveActor(entry.userId);
       await this.auditLog.insertEntry({
-        user_id: entry.userId,
+        user_id: actor.userId,
         action: entry.action,
         resource: entry.resource ?? null,
         details: detailsJson,
         ip: entry.ip ?? null,
       });
 
-      const email = await this.resolveUserEmail(entry.userId);
       const label = ACTION_LABELS[entry.action] || entry.action;
       const brief = buildInfoSummary(entry.action, entry.details);
-      logInfo(oneLine(`${email} ${label}${brief} ip=${entry.ip || '-'}`));
+      logInfo(oneLine(`${actor.name} ${label}${brief} ip=${entry.ip || '-'}`));
 
       if (entry.debugDetails && Object.keys(entry.debugDetails).length > 0) {
         logDebug(oneLine(`AUDIT ${entry.action} userId=${entry.userId} ${JSON.stringify(entry.debugDetails)}`));

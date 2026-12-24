@@ -13,7 +13,7 @@
  * settings pg_restore writes that such a server does not know.
  */
 import { resolvePgTool } from '../../src/db/engine/postgres/pg-process';
-import { pgDump, pgRestore } from '../../src/db/engine/postgres/pg-tools';
+import { pgDump, pgRestore, pgRestoreMark } from '../../src/db/engine/postgres/pg-tools';
 import { hasRestrictFix } from '../../src/db/engine/postgres/restore-safety';
 import { oneByOne } from '../helpers/one-by-one';
 import { databaseUrl, withAdmin } from './databases';
@@ -104,7 +104,7 @@ describe('Postgres backup round trip', () => {
         run(sql),
       ),
     );
-    await pgRestore(ownerUrl(), dump, undefined, LIMIT);
+    await pgRestore(ownerUrl(), dump, undefined, LIMIT, 4711);
 
     const bodies = await asOwner((run) => run<{ body: string }>('select body from note_bodies order by body'));
     const tables = await asOwner((run) =>
@@ -115,5 +115,8 @@ describe('Postgres backup round trip', () => {
     expect(bodies).toEqual([{ body: 'from the backup' }]);
     expect(tables.map((t) => t.name)).toEqual(['mikro_orm_migrations', 'note_bodies', 'notes']);
     expect(fs.readdirSync(work)).toEqual(['travel.pgdump']);
+    expect(await pgRestoreMark(ownerUrl(), undefined)).toBe(4711);
+    await pgRestore(ownerUrl(), dump, undefined, LIMIT);
+    expect(await pgRestoreMark(ownerUrl(), undefined)).toBeNull();
   });
 });

@@ -3,7 +3,7 @@ import type { LocationPoint } from '../../components/Planner/LocationSelect';
 import type { PaddleFocus } from '../../store/paddleObstacleStore';
 
 interface CameraIntent {
-  plannerFocusKey: number;
+  plannerFocusKey: number | string;
   sequence: number;
   /** A picked search result, or an obstacle or area the paddle checklist asked for. */
   kind: 'search' | 'paddle';
@@ -16,7 +16,7 @@ interface CameraIntent {
  * kind, and the newest of them wins until the planner bumps its own focus key.
  */
 export function useMapLocationSearch(
-  plannerFocusKey: number,
+  plannerFocusKey: number | string,
   focusPoints: [number, number][],
   paddleFocus: PaddleFocus | null = null
 ) {

@@ -33,6 +33,7 @@ import {
   type PlaceFormPayload,
   type PlacePrefill,
 } from './PlaceFormModal.helpers';
+import { useAttachedPlaceFiles } from './usePlaceFileRemoval';
 import { useNewCategory, usePlaceForm } from './usePlaceForm';
 import { usePlaceImageField } from './usePlaceImageField';
 import { usePlaceRefresh } from './usePlaceRefresh';
@@ -123,6 +124,7 @@ export function usePlaceFormModal(props: PlaceFormModalProps) {
   const timeFormat = useSettingsStore((s) => s.settings.time_format) || '24h';
   const tripObj = useTripStore((s) => s.trip);
   const canUploadFiles = !proposal && can('file_upload', tripObj);
+  const placeFiles = useAttachedPlaceFiles(place?.id, assignmentId);
   const collectionsEnabled = useAddonStore((s) => s.isEnabled('collections'));
   const isBudgetEnabled = useTripAddonEnabled(tripId, 'budget');
   const deleteBudgetItem = useTripStore((s) => s.deleteBudgetItem);
@@ -522,6 +524,7 @@ export function usePlaceFormModal(props: PlaceFormModalProps) {
     googleAnswers: search.googleAnswers,
     placesEnrichEnabled,
     canUploadFiles,
+    placeFiles,
     locationBias,
     fetchSuggestions: search.fetchSuggestions,
     sourceLabel: search.sourceLabel,

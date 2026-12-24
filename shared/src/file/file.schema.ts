@@ -44,6 +44,18 @@ export const fileLinkRequestSchema = z.object({
 });
 export type FileLinkRequest = z.infer<typeof fileLinkRequestSchema>;
 
+/** What a file link can point at, by its column. */
+export const fileLinkTargetSchema = fileLinkRequestSchema.keyof();
+export type FileLinkTarget = z.infer<typeof fileLinkTargetSchema>;
+
+/**
+ * DELETE :id/link/:linkId. One link row can carry several targets, a place and the
+ * expense the file is the receipt of. With `target` only that one goes and the row
+ * stays while it has another; without it the whole row goes.
+ */
+export const fileUnlinkQuerySchema = z.object({ target: fileLinkTargetSchema.optional() });
+export type FileUnlinkQuery = z.infer<typeof fileUnlinkQuerySchema>;
+
 /** Variants the photo streaming endpoints accept. */
 export const photoVariantSchema = z.enum(['thumbnail', 'original']);
 export type PhotoVariant = z.infer<typeof photoVariantSchema>;
@@ -88,7 +100,7 @@ export const tripFilesResponseSchema = z.object({ files: z.array(tripFileListIte
 export type TripFilesResponse = z.infer<typeof tripFilesResponseSchema>;
 
 /** POST /files, PUT /files/:id, PATCH :id/star, POST :id/restore */
-export const tripFileResponseSchema = z.object({ file: tripFileSchema });
+export const tripFileResponseSchema = z.object({ file: tripFileListItemSchema });
 export type TripFileResponse = z.infer<typeof tripFileResponseSchema>;
 
 /** A file_links row. */

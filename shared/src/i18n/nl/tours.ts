@@ -93,6 +93,9 @@ const tours: TranslationStrings = {
   'tours.detail.minAltitude': 'Minimale hoogte',
   'tours.detail.maxAltitude': 'Maximale hoogte',
   'tours.detail.ascent': 'Hoogtemeters omhoog',
+  'tours.shape.outAndBack': 'Heen en terug',
+  'tours.shape.loop': 'Rondje',
+  'tours.shape.turn': 'Keerpunt',
   'tours.detail.descent': 'Hoogtemeters omlaag',
   'tours.detail.navigationHint': 'De navigatie opent het startpunt van het pad; ze begeleidt je niet langs de route.',
   'tours.detail.openRoute': 'Route openen in een kaarten-app',
@@ -582,6 +585,12 @@ const tours: TranslationStrings = {
   'tours.bike.ways.way.path': 'Pad',
   'tours.bike.ways.way.ferry': 'Veerpont',
   'tours.bike.ways.way.other': 'Overig',
+  'tours.bike.ways.network': 'Bewegwijzerde fietsroutes',
+  'tours.bike.ways.network.signed': 'Op een bewegwijzerde route',
+  'tours.bike.ways.network.none': 'Op geen bewegwijzerde route',
+  'tours.bike.ways.network.unknown': 'Niet in de gegevens',
+  'tours.bike.ways.network.infoLabel': 'Wat telt als bewegwijzerde fietsroute',
+  'tours.bike.ways.network.info': 'Fietsroutes zoals mappers ze in OpenStreetMap hebben ingevoerd.',
   'tours.bike.ways.loading': 'Wegen langs de route worden gelezen…',
   'tours.bike.ways.offline': 'Ondergrond en trailgraden hebben een verbinding nodig.',
   'tours.bike.ways.failed': 'De wegen langs de route konden niet worden gelezen. De route zelf blijft hetzelfde.',
@@ -691,7 +700,6 @@ const tours: TranslationStrings = {
   'tours.gpxExport.noRoute': 'Deze tocht heeft geen opgeslagen route om te exporteren.',
   'tours.gpxExport.failed': 'Het GPX-bestand kon niet worden gemaakt.',
   'tours.gpxExport.share': 'GPX delen',
-  'tours.gpxExport.shareShort': 'Delen',
   'tours.gpxExport.shareSaveFirst': 'Sla de tocht eerst op om hem als GPX te delen',
   'tours.gpxExport.shareReady': 'Het GPX-bestand staat klaar. Tik nog een keer op Delen om het deelmenu te openen.',
   'tours.gpxExport.shareFailed': 'Delen is niet gelukt. Het GPX-bestand kan nog steeds worden gedownload.',
@@ -1538,5 +1546,48 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'De lijst toont het kaartbeeld dat je doorzocht. Zoek opnieuw voor dit beeld.',
   'tours.horse.dialog.adoptGapHint':
     'Overbrug de opening eerst met een handmatig deel, of kies een deel dat begint waar je rit eindigt.',
+  'tours.conversion.mergeTitle': 'Samen met andere tracks plannen',
+  'tours.conversion.mergeHint':
+    'Voeg meer geïmporteerde tracks van deze reis toe. Ze worden als één tocht gepland en de router sluit de gaten ertussen.',
+  'tours.conversion.mergeAddTrack': '{name} toevoegen',
+  'tours.conversion.mergeUp': 'Track omhoog verplaatsen',
+  'tours.conversion.mergeDown': 'Track omlaag verplaatsen',
+  'tours.conversion.mergeRemove': 'Track verwijderen',
+  'tours.conversion.mergePieces': 'Tracks', // same-as-en
+  'tours.conversion.mergeGaps': 'Gesloten gaten',
+  'tours.conversion.adoptHintMerged': 'Plant een nieuwe tocht door alle tracks; de imports blijven zoals ze zijn.',
+  'tours.conversion.mergeGap': 'Gat van {distance} vóór deze track',
+  'tours.conversion.mergeGapLarge':
+    'Lang gat van {distance} tussen {from} en {to}. De router vult het met de wegen die hij vindt, en dat kan een lange omweg zijn. Bekijk dat stuk op de kaart voordat je de tocht overneemt.',
+  'tours.conversion.mergeFull':
+    'Er passen geen tracks meer bij: een tocht kan niet door meer controlepunten worden gepland.',
+  'tours.stages.suggest.title': 'Etappes voorstellen',
+  'tours.stages.suggest.by': 'Verdelen op',
+  'tours.stages.suggest.byDistance': 'Afstand',
+  'tours.stages.suggest.byGain': 'Klim',
+  'tours.stages.suggest.perStage': 'Per etappe hoogstens',
+  'tours.stages.suggest.action': 'Voorstellen',
+  'tours.stages.suggest.hint': 'Verdeelt de route gelijkmatig. Je krijgt eerst een voorbeeld.',
+  'tours.stages.suggest.noRoute': 'Etappes kunnen worden voorgesteld zodra de route is gepland.',
+  'tours.stages.suggest.tooShort': 'De hele tocht past in één etappe.',
+  'tours.stages.suggest.noPlace':
+    'Op deze route kan geen etappe eindigen, omdat de stukken vast of met de hand getekend zijn. Voeg een stop toe waar een etappe kan eindigen.',
+  'tours.stages.suggest.over':
+    'Sommige etappes worden langer dan dat. Een etappe kan niet eindigen op een vast of met de hand getekend stuk, en een tocht heeft hoogstens {max} etappes.',
+  'tours.stages.suggest.preview': 'Voorgestelde etappes',
+  'tours.stages.suggest.newStop': 'Nieuwe stop',
+  'tours.stages.suggest.newStopsNote':
+    'Waar geen stop dicht bij het einde van een etappe ligt, komt daar een nieuwe stop. Daarna wordt de route opnieuw gepland via de nieuwe stops en kan ze iets veranderen.',
+  'tours.stages.suggest.atStops':
+    'Elke etappe eindigt bij een stop die de tocht al heeft. De route blijft zoals ze is.',
+  'tours.stages.suggest.apply': 'Toepassen',
+  'tours.stages.suggest.outcome.measuring':
+    'De etappes zijn gezet. De route wordt opnieuw gepland via de nieuwe stops.',
+  'tours.stages.suggest.outcome.set': 'De etappes zijn gezet.',
+  'tours.stages.suggest.outcome.measured': 'De etappes zijn gezet. De nieuwe stops veranderen de route met:',
+  'tours.stages.suggest.outcome.unchanged':
+    'De etappes zijn gezet. De nieuwe stops laten de route vrijwel zoals ze was.',
+  'tours.stages.suggest.outcome.unmeasured':
+    'De etappes zijn gezet. Hoeveel de nieuwe stops de route veranderen, kon niet worden berekend.',
 };
 export default tours;

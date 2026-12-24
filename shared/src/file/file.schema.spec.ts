@@ -1,4 +1,9 @@
-import { fileUpdateRequestSchema, fileLinkRequestSchema, photoVariantSchema } from './file.schema';
+import {
+  fileUpdateRequestSchema,
+  fileLinkRequestSchema,
+  fileUnlinkQuerySchema,
+  photoVariantSchema,
+} from './file.schema';
 
 import { describe, it, expect } from 'vitest';
 
@@ -15,6 +20,16 @@ describe('fileLinkRequestSchema', () => {
     expect(fileLinkRequestSchema.safeParse({ reservation_id: 1 }).success).toBe(true);
     expect(fileLinkRequestSchema.safeParse({ assignment_id: '2', place_id: null }).success).toBe(true);
     expect(fileLinkRequestSchema.safeParse({}).success).toBe(true);
+  });
+});
+
+describe('fileUnlinkQuerySchema', () => {
+  it('names one link column or nothing', () => {
+    expect(fileUnlinkQuerySchema.safeParse({}).success).toBe(true);
+    for (const target of ['reservation_id', 'assignment_id', 'place_id', 'budget_item_id']) {
+      expect(fileUnlinkQuerySchema.safeParse({ target }).success).toBe(true);
+    }
+    expect(fileUnlinkQuerySchema.safeParse({ target: 'file_id' }).success).toBe(false);
   });
 });
 

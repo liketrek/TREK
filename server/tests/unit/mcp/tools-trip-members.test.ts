@@ -325,6 +325,42 @@ describe('Tool: remove_trip_member', () => {
     });
   });
 
+  it('deletes a guest the owner takes off, as delete_trip_guest does (#3401)', async () => {
+    const { user: owner } = await makeUser(orm);
+    const trip = await makeTrip(orm, owner.id);
+    await withHarness(owner.id, async (h) => {
+      const guestId = await makeGuest(h, trip.id, 'Anna');
+      const result = await h.client.callTool({
+        name: 'remove_trip_member',
+        arguments: { tripId: trip.id, memberId: guestId },
+      });
+      expect((parseToolResult(result) as { success: boolean }).success).toBe(true);
+      expect(await findRow(orm, Users, { id: guestId })).toBeNull();
+    });
+  });
+
+  it('leaves a guest in place for a collaborator with member_manage who is not the owner (#3401)', async () => {
+    const { user: owner } = await makeUser(orm);
+    const { user: member } = await makeUser(orm);
+    const trip = await makeTrip(orm, owner.id);
+    await addTripMember(orm, trip.id, member.id);
+    await setPermission('member_manage', 'trip_member');
+    let guestId = 0;
+    await withHarness(owner.id, async (h) => {
+      guestId = await makeGuest(h, trip.id, 'Anna');
+    });
+    await withHarness(member.id, async (h) => {
+      const result = await h.client.callTool({
+        name: 'remove_trip_member',
+        arguments: { tripId: trip.id, memberId: guestId },
+      });
+      expect(result.isError).toBe(true);
+      expect(JSON.stringify(result.content)).toContain('Only the trip owner can manage guests.');
+      expect(await findRow(orm, Users, { id: guestId })).not.toBeNull();
+      expect(await memberRow(trip.id, guestId)).toBeTruthy();
+    });
+  });
+
   it('lets a member remove themselves without member_manage', async () => {
     const { user: owner } = await makeUser(orm);
     const { user: member } = await makeUser(orm);

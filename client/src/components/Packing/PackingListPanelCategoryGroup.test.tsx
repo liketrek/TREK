@@ -10,6 +10,7 @@ import { useAuthStore } from '../../store/authStore'
 import { useTripStore } from '../../store/tripStore'
 import { KategorieGruppe } from './PackingListPanelCategoryGroup'
 import type { TripMember } from './usePackingListPanel'
+import { backgroundOf } from '../../../tests/helpers/css'
 
 type Props = ComponentProps<typeof KategorieGruppe>
 
@@ -398,7 +399,7 @@ describe('KategorieGruppe — assignees', () => {
     fireEvent.mouseEnter(free)
     expect(free.style.background).toBe('var(--bg-tertiary)')
     fireEvent.mouseLeave(free)
-    expect(free.style.background).toBe('transparent')
+    expect(backgroundOf(free)).toBe('transparent')
 
     fireEvent.mouseEnter(assigned)
     fireEvent.mouseLeave(assigned)

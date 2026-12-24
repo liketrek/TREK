@@ -5470,6 +5470,8 @@ const help: TranslationStrings = {
     'Klicka på Flerdagarstur under Dagar. En notering visar var det första etappslutet placeras.',
   'help.guide.tour-multi-day.tip.4':
     'Etapperna sparas när du klickar på Spara. Om en ändring tar bort en etapp som ligger på en dag i resan visas ett meddelande om att sparandet tar bort den från den dagen.',
+  'help.guide.tour-multi-day.tip.5':
+    'För en lång rutt sätter ”Föreslå etapper” under ”Flerdagarstur” alla etappslut på en gång: skriv hur mycket en dag högst ska omfatta, klicka på ”Föreslå”, granska etapperna och klicka på ”Tillämpa”. Efteråt kan du fortfarande flytta varje etappslut för hand.',
   'help.guide.tour-stages-on-days.step.5':
     'Varje etapp visar dagen den ligger på. Klicka på dagen för att flytta etappen till en annan dag, eller välj Ingen dag för att ta bort den från dagen.',
   'help.ctx.trip-tour-hike.summary':
@@ -6965,6 +6967,8 @@ const help: TranslationStrings = {
     'Utan en öppen tur finns pistreglaget också, så att du kan titta på ett skidområde innan du planerar något. På en vandring erbjuder knappen Via ferrata-leder i stället, med antalet rutter i vyn.',
   'help.ctx.trip-tour-stages.bullet.5':
     'Plusset på en turs rad, Lägg till i denna dag, lägger etapperna på resans dagar, en per dag från dagen du väljer, eller hela turen på den dagen.',
+  'help.ctx.trip-tour-stages.bullet.6':
+    '”Föreslå etapper”, under ”Flerdagarstur”, delar rutten efter sträcka eller stigning, varje etapp högst det värde du skriver. ”Föreslå” visar etapperna först och ändrar inget; ”Tillämpa” sätter dem. En etapp slutar vid ett befintligt stopp om ett ligger nära, annars vid ett nytt stopp. Nya stopp gör att rutten planeras om, och sedan säger en notis hur mycket den ändrades. Stigning erbjuds bara när rutten har höjddata. ”Ångra” tar tillbaka hela förslaget i ett steg.',
   'help.guide.tour-multi-day.step.6':
     'Om du vill göra turen till en dagstur igen klickar du på Dagstur och bekräftar Göra det till en dagstur? med Ta bort etappsluten. Rutten förblir som den är.',
   'help.guide.tour-stages-on-days.step.1':
@@ -7384,7 +7388,7 @@ const help: TranslationStrings = {
   'help.guide.tour-walk-check-off.tip.1':
     'Markeringarna sparas per dag: öppna promenaden från sin dag i planen, inte från turlistan.',
   'help.ctx.trip-tour-bike.bullet.3':
-    'Kortet Underlag och vägar under Vägpunkter visar vad rutten går på: underlagen, vägtyperna och andelen som är känd som ohårdgjord. Klicka på en rad för att lysa upp dess sträckor på kartan.',
+    'Kortet Underlag och vägar under Vägpunkter visar vad rutten går på: underlagen, vägtyperna och andelen som är känd som ohårdgjord. Klicka på en rad för att lysa upp dess sträckor på kartan. Under Skyltade cykelleder visas hur mycket av rutten som följer en sådan led.',
   'help.guide.tour-bike-profile.step.5':
     'Läs Cykeltid i Turöversikt till höger. Håll pekaren över infoprickarna för att se hur den beräknas.',
   'help.guide.tour-bike-surfaces.title': 'Se underlagen på en cykeltur',

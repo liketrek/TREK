@@ -1,3 +1,4 @@
+import { useLayoutEffect } from 'react'
 import { describe, it, expect, beforeEach, vi } from 'vitest'
 import { renderHook, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
@@ -291,6 +292,39 @@ describe('useExchangeRates anchored on the trip currency (#2525)', () => {
     const none = renderHook(() => useExchangeRates('GBP', 'AUD'))
     await waitFor(() => expect(calls).toBe(2))
     expect(none.result.current.displayPerTrip).toBeNull()
+  })
+
+  it('drops the old base\'s rates when the new base has none', async () => {
+    let failed = 0
+    server.use(http.get(FX_URL, ({ request }) => {
+      if (new URL(request.url).searchParams.get('base') === 'USD') return HttpResponse.json([{ quote: 'JPY', rate: 150 }])
+      failed++
+      return HttpResponse.error()
+    }))
+    const { result, rerender } = renderHook(({ base }) => useExchangeRates(base, 'EUR'), { initialProps: { base: 'USD' } })
+    await waitFor(() => expect(result.current.convert(150, 'JPY')).toBe(1))
+
+    rerender({ base: 'GBP' })
+    await waitFor(() => expect(failed).toBe(2))
+    // Without a quote the amount stays as it is; 1 would be dollars labelled as pounds.
+    expect(result.current.convert(150, 'JPY')).toBe(150)
+    expect(result.current.rates).toBeNull()
+
+    // Back on a cached base its table is there at once.
+    rerender({ base: 'USD' })
+    expect(result.current.convert(150, 'JPY')).toBe(1)
+  })
+
+  // Two panels on one base: the other one's fetch can land between this one's render and its effect.
+  it('takes over a table another instance cached after this one rendered', async () => {
+    const { result } = renderHook(() => {
+      const fx = useExchangeRates('USD')
+      useLayoutEffect(() => {
+        localStorage.setItem('trek_fx_USD', JSON.stringify({ rates: { USD: 1, JPY: 150 }, ts: Date.now() }))
+      }, [])
+      return fx
+    })
+    await waitFor(() => expect(result.current.convert(150, 'JPY')).toBe(1))
   })
 
   // A trip in gold read in rials: 2.6 billion rials to the ounce is past the 1e9 the

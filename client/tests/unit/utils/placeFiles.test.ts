@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { filesForPlace } from '../../../src/utils/placeFiles'
-import type { Reservation, TripFile } from '../../../src/types'
+import { filesForPlace, isHeldElsewhere, isOwnPlaceFile } from '../../../src/utils/placeFiles'
+import type { BudgetItem, Reservation, TripFile } from '../../../src/types'
 
-// FE-UTIL-PLACEFILES-001 to FE-UTIL-PLACEFILES-008
+// FE-UTIL-PLACEFILES-001 to FE-UTIL-PLACEFILES-010
 
 const file = (over: Partial<TripFile>): TripFile => ({
   id: 1, trip_id: 5, original_name: 'a.pdf', url: '/uploads/a.pdf',
@@ -69,5 +69,33 @@ describe('filesForPlace', () => {
     const pinned = file({ id: 13, linked_assignment_ids: [11] })
     expect(filesForPlace([pinned], 7, [], [11]).map(f => f.id)).toEqual([13])
     expect(filesForPlace([pinned], 7, [], [12])).toEqual([])
+  })
+})
+
+describe('removing a file from a place (#3480)', () => {
+  it('FE-UTIL-PLACEFILES-009: a file is the place\'s own by column, link or stop, not through a booking', () => {
+    expect(isOwnPlaceFile(file({ place_id: 7 }), 7)).toBe(true)
+    expect(isOwnPlaceFile(file({ linked_place_ids: [7] }), 7)).toBe(true)
+    expect(isOwnPlaceFile(file({ linked_assignment_ids: [11] }), 7, [11])).toBe(true)
+    expect(isOwnPlaceFile(file({ linked_assignment_ids: [11] }), 7, [12])).toBe(false)
+    expect(isOwnPlaceFile(file({ reservation_id: 90 }), 7)).toBe(false)
+  })
+
+  it('FE-UTIL-PLACEFILES-010: a booking, another place or stop, a note, a message or an expense holds a file too', () => {
+    const held = (over: Partial<TripFile>, budget: BudgetItem[] = []) =>
+      isHeldElsewhere(file({ id: 1, place_id: 7, ...over }), 7, [11], budget)
+    expect(held({})).toBe(false)
+    expect(held({ linked_place_ids: [7], linked_assignment_ids: [11, null], linked_reservation_ids: [] })).toBe(false)
+    expect(held({ reservation_id: 90 })).toBe(true)
+    expect(held({ note_id: 3 })).toBe(true)
+    expect(held({ message_id: 4 })).toBe(true)
+    expect(held({ linked_budget_item_ids: [5] })).toBe(true)
+    expect(held({ linked_budget_item_ids: [] })).toBe(false)
+    expect(held({ place_id: 8, linked_place_ids: [7] })).toBe(true)
+    expect(held({ linked_reservation_ids: [90] })).toBe(true)
+    expect(held({ linked_place_ids: [8] })).toBe(true)
+    expect(held({ linked_assignment_ids: [12] })).toBe(true)
+    expect(held({}, [{ id: 5, receipts: [{ id: 1 }] } as unknown as BudgetItem])).toBe(true)
+    expect(held({}, [{ id: 5 } as unknown as BudgetItem])).toBe(false)
   })
 })

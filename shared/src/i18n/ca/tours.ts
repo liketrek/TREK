@@ -93,6 +93,9 @@ const tours: TranslationStrings = {
   'tours.detail.minAltitude': 'Altitud mínima',
   'tours.detail.maxAltitude': 'Altitud màxima',
   'tours.detail.ascent': 'Desnivell positiu',
+  'tours.shape.outAndBack': 'Anada i tornada',
+  'tours.shape.loop': 'Circular',
+  'tours.shape.turn': 'Punt de retorn',
   'tours.detail.descent': 'Desnivell negatiu',
   'tours.detail.navigationHint': "La navegació obre el punt d'inici del sender; no guia al llarg de la ruta.",
   'tours.detail.openRoute': 'Obre la ruta en una app de mapes',
@@ -583,6 +586,12 @@ const tours: TranslationStrings = {
   'tours.bike.ways.way.path': 'Sender',
   'tours.bike.ways.way.ferry': 'Transbordador',
   'tours.bike.ways.way.other': 'Altres',
+  'tours.bike.ways.network': 'Rutes ciclistes senyalitzades',
+  'tours.bike.ways.network.signed': 'En una ruta senyalitzada',
+  'tours.bike.ways.network.none': 'Fora de rutes senyalitzades',
+  'tours.bike.ways.network.unknown': 'No consta a les dades',
+  'tours.bike.ways.network.infoLabel': 'Què compta com a ruta ciclista senyalitzada',
+  'tours.bike.ways.network.info': 'Rutes ciclistes tal com les han registrat els col·laboradors a OpenStreetMap.',
   'tours.bike.ways.loading': "S'estan llegint els camins de la ruta…",
   'tours.bike.ways.offline': 'El ferm i els graus dels corriols necessiten connexió.',
   'tours.bike.ways.failed': "No s'han pogut llegir els camins de la ruta. La ruta no canvia.",
@@ -692,7 +701,6 @@ const tours: TranslationStrings = {
   'tours.gpxExport.noRoute': 'Aquesta excursió no té cap ruta desada per exportar.',
   'tours.gpxExport.failed': 'No s’ha pogut crear el fitxer GPX.',
   'tours.gpxExport.share': 'Comparteix el GPX',
-  'tours.gpxExport.shareShort': 'Comparteix',
   'tours.gpxExport.shareSaveFirst': 'Desa primer la ruta per compartir-la com a GPX',
   'tours.gpxExport.shareReady':
     'El fitxer GPX és a punt. Toca Comparteix una altra vegada per obrir el diàleg de compartir.',
@@ -1533,5 +1541,47 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'La llista mostra la vista que has cercat. Torna a cercar en aquesta.',
   'tours.horse.dialog.adoptGapHint':
     'Uneix primer el tram amb una secció manual, o tria una secció que comenci on acaba la teva ruta.',
+  'tours.conversion.mergeTitle': 'Planifica juntament amb altres traces',
+  'tours.conversion.mergeHint':
+    "Afegeix més traces importades d'aquest viatge. Es planifiquen com una sola excursió i l'enrutador tanca els buits entre elles.",
+  'tours.conversion.mergeAddTrack': 'Afegeix {name}',
+  'tours.conversion.mergeUp': 'Mou la traça amunt',
+  'tours.conversion.mergeDown': 'Mou la traça avall',
+  'tours.conversion.mergeRemove': 'Treu la traça',
+  'tours.conversion.mergePieces': 'Traces',
+  'tours.conversion.mergeGaps': 'Buits tancats',
+  'tours.conversion.adoptHintMerged':
+    'Planifica una excursió nova per totes les traces; les importacions es queden tal com són.',
+  'tours.conversion.mergeGap': 'Buit de {distance} abans d’aquesta traça',
+  'tours.conversion.mergeGapLarge':
+    "Buit llarg de {distance} entre {from} i {to}. L'enrutador l'omple pels camins que troba, i això pot ser una gran volta. Revisa aquest tram al mapa abans d'adoptar l'excursió.",
+  'tours.conversion.mergeFull': 'No hi caben més traces: una excursió no es pot planificar amb més punts de control.',
+  'tours.stages.suggest.title': 'Suggereix etapes',
+  'tours.stages.suggest.by': 'Divideix per',
+  'tours.stages.suggest.byDistance': 'Distància',
+  'tours.stages.suggest.byGain': 'Desnivell',
+  'tours.stages.suggest.perStage': 'Per etapa com a màxim',
+  'tours.stages.suggest.action': 'Suggereix',
+  'tours.stages.suggest.hint': 'Divideix la ruta de manera uniforme. Primer veus una vista prèvia.',
+  'tours.stages.suggest.noRoute': 'Les etapes es poden suggerir quan la ruta estigui planificada.',
+  'tours.stages.suggest.tooShort': "Tota l'excursió cap en una etapa.",
+  'tours.stages.suggest.noPlace':
+    'Cap etapa pot acabar en aquesta ruta, perquè els trams són fixos o dibuixats a mà. Afegeix una parada on pugui acabar una etapa.',
+  'tours.stages.suggest.over':
+    'Algunes etapes surten més llargues. Cap etapa pot acabar en un tram fix o dibuixat a mà, i una excursió té com a màxim {max} etapes.',
+  'tours.stages.suggest.preview': 'Etapes suggerides',
+  'tours.stages.suggest.newStop': 'Parada nova',
+  'tours.stages.suggest.newStopsNote':
+    "On cap parada no queda a prop del final d'una etapa, s'hi posa una parada nova. Després la ruta es torna a planificar passant per les parades noves i pot canviar una mica.",
+  'tours.stages.suggest.atStops': 'Totes les etapes acaben en parades que la ruta ja té. La ruta es queda com està.',
+  'tours.stages.suggest.apply': 'Aplica',
+  'tours.stages.suggest.outcome.measuring':
+    "Les etapes estan marcades. S'està tornant a planificar la ruta per les parades noves.",
+  'tours.stages.suggest.outcome.set': 'Les etapes estan marcades.',
+  'tours.stages.suggest.outcome.measured': 'Les etapes estan marcades. Les parades noves canvien la ruta en:',
+  'tours.stages.suggest.outcome.unchanged':
+    'Les etapes estan marcades. Les parades noves deixen la ruta gairebé com era.',
+  'tours.stages.suggest.outcome.unmeasured':
+    "Les etapes estan marcades. No s'ha pogut calcular quant canvien la ruta les parades noves.",
 };
 export default tours;

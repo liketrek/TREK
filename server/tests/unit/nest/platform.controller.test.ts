@@ -717,7 +717,7 @@ describe('applyPlatformStatic', () => {
     expect(calls.some((c) => c.method === 'use')).toBe(true);
   });
 
-  it('the static setHeaders callback adds no-cache for index.html only', async () => {
+  it('the static setHeaders callback adds no-cache for the unhashed PWA shell files only', async () => {
     process.env.NODE_ENV = 'production';
     const expressMod = (await import('express')).default as unknown as { static: ReturnType<typeof vi.fn> };
     expressMod.static.mockClear();
@@ -728,8 +728,19 @@ describe('applyPlatformStatic', () => {
     opts.setHeaders(indexRes, '/some/index.html');
     expect(indexRes.headers['Cache-Control']).toBe('no-cache, no-store, must-revalidate');
     const assetRes = makeRes();
-    opts.setHeaders(assetRes, '/some/app.js');
+    opts.setHeaders(assetRes, '/some/logo.svg');
     expect(assetRes.headers['Cache-Control']).toBeUndefined();
+    for (const file of ['sw.js', 'registerSW.js', 'manifest.webmanifest', 'sw-push.js', 'workbox-1a2b3c4d.js']) {
+      const res = makeRes();
+      opts.setHeaders(res, `/app/public/${file}`);
+      expect(res.headers['Cache-Control']).toBe('no-cache, no-store, must-revalidate');
+    }
+    // Revalidated but storable: the native offline shell warms these into WebKit's cache.
+    for (const file of ['theme-boot.js', 'shell-guard.js', 'native-handoff.js', 'asset-manifest.json']) {
+      const res = makeRes();
+      opts.setHeaders(res, `/app/public/${file}`);
+      expect(res.headers['Cache-Control']).toBe('no-cache, must-revalidate');
+    }
   });
 
   it('marks the hashed files under assets/ immutable, and nothing else', async () => {
@@ -746,10 +757,10 @@ describe('applyPlatformStatic', () => {
     };
     expect(header('/app/public/assets/index-DbM4_q2x.js')).toBe('public, max-age=31536000, immutable');
     expect(header('C:\\app\\public\\assets\\Map-a1B2c3D4.css')).toBe('public, max-age=31536000, immutable');
-    expect(header('/app/public/sw.js')).toBeUndefined();
+    expect(header('/app/public/sw.js')).toBe('no-cache, no-store, must-revalidate');
     expect(header('/app/public/icons/icon-192.png')).toBeUndefined();
-    expect(header('/app/public/assets/plain.js')).toBeUndefined();
-    expect(header('/app/public/assets/Map-a1B2c3D.js')).toBeUndefined();
+    expect(header('/app/public/assets/plain.js')).toBe('no-cache, must-revalidate');
+    expect(header('/app/public/assets/Map-a1B2c3D.js')).toBe('no-cache, must-revalidate');
     expect(header('/app/public/assets/Map-a1B2c3D4')).toBeUndefined();
     expect(header('/app/public/assets/Map-a1B2c3D4.')).toBeUndefined();
     expect(header('/app/public/assets/')).toBeUndefined();

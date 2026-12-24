@@ -100,6 +100,9 @@ const tours: TranslationStrings = {
   'tours.detail.minAltitude': 'Минимальная высота',
   'tours.detail.maxAltitude': 'Максимальная высота',
   'tours.detail.ascent': 'Набор высоты',
+  'tours.shape.outAndBack': 'Туда и обратно',
+  'tours.shape.loop': 'Кольцевой',
+  'tours.shape.turn': 'Точка разворота',
   'tours.detail.descent': 'Сброс высоты',
   'tours.detail.navigationHint': 'Навигация открывает начальную точку тропы, но не ведёт по маршруту.',
   'tours.detail.openRoute': 'Открыть маршрут в картографическом приложении',
@@ -592,6 +595,12 @@ const tours: TranslationStrings = {
   'tours.bike.ways.way.path': 'Тропа',
   'tours.bike.ways.way.ferry': 'Паром',
   'tours.bike.ways.way.other': 'Другое',
+  'tours.bike.ways.network': 'Маркированные веломаршруты',
+  'tours.bike.ways.network.signed': 'На маркированном маршруте',
+  'tours.bike.ways.network.none': 'Вне маркированных маршрутов',
+  'tours.bike.ways.network.unknown': 'Нет в данных',
+  'tours.bike.ways.network.infoLabel': 'Что считается маркированным веломаршрутом',
+  'tours.bike.ways.network.info': 'Веломаршруты в том виде, в каком картографы внесли их в OpenStreetMap.',
   'tours.bike.ways.loading': 'Читаем дороги вдоль маршрута…',
   'tours.bike.ways.offline': 'Для покрытия и сложности троп нужно подключение.',
   'tours.bike.ways.failed': 'Не удалось прочитать дороги вдоль маршрута. Сам маршрут не меняется.',
@@ -699,7 +708,6 @@ const tours: TranslationStrings = {
   'tours.gpxExport.noRoute': 'У этого похода нет сохранённого маршрута для экспорта.',
   'tours.gpxExport.failed': 'Не удалось создать файл GPX.',
   'tours.gpxExport.share': 'Поделиться GPX',
-  'tours.gpxExport.shareShort': 'Поделиться',
   'tours.gpxExport.shareSaveFirst': 'Сначала сохрани маршрут, чтобы поделиться им в GPX',
   'tours.gpxExport.shareReady': 'Файл GPX готов. Нажми «Поделиться» ещё раз, чтобы открыть меню отправки.',
   'tours.gpxExport.shareFailed': 'Не удалось поделиться. Файл GPX по-прежнему можно скачать.',
@@ -1583,5 +1591,46 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'Список показывает область, в которой вы искали. Повторите поиск для текущей.',
   'tours.horse.dialog.adoptGapHint':
     'Сначала соедините разрыв участком, нарисованным вручную, или выберите участок, который начинается там, где заканчивается ваш маршрут.',
+  'tours.conversion.mergeTitle': 'Спланировать вместе с другими треками',
+  'tours.conversion.mergeHint':
+    'Добавьте другие импортированные треки этой поездки. Они планируются как один тур, а маршрутизатор закрывает разрывы между ними.',
+  'tours.conversion.mergeAddTrack': 'Добавить {name}',
+  'tours.conversion.mergeUp': 'Переместить трек выше',
+  'tours.conversion.mergeDown': 'Переместить трек ниже',
+  'tours.conversion.mergeRemove': 'Убрать трек',
+  'tours.conversion.mergePieces': 'Треки',
+  'tours.conversion.mergeGaps': 'Закрытые разрывы',
+  'tours.conversion.adoptHintMerged': 'Планирует новый тур через все треки; импорты остаются без изменений.',
+  'tours.conversion.mergeGap': 'Разрыв {distance} перед этим треком',
+  'tours.conversion.mergeGapLarge':
+    'Длинный разрыв {distance} между {from} и {to}. Маршрутизатор закрывает его по тем дорогам, которые найдёт, и это может быть большой крюк. Проверьте этот участок на карте, прежде чем принять тур.',
+  'tours.conversion.mergeFull':
+    'Больше треков не поместится: тур нельзя спланировать через большее число контрольных точек.',
+  'tours.stages.suggest.title': 'Предложить этапы',
+  'tours.stages.suggest.by': 'Делить по',
+  'tours.stages.suggest.byDistance': 'Расстояние',
+  'tours.stages.suggest.byGain': 'Набор высоты',
+  'tours.stages.suggest.perStage': 'Не больше на этап',
+  'tours.stages.suggest.action': 'Предложить',
+  'tours.stages.suggest.hint': 'Делит маршрут равномерно. Сначала вы увидите предпросмотр.',
+  'tours.stages.suggest.noRoute': 'Этапы можно предложить, когда маршрут будет спланирован.',
+  'tours.stages.suggest.tooShort': 'Весь тур умещается в один этап.',
+  'tours.stages.suggest.noPlace':
+    'На этом маршруте не может закончиться ни один этап: его участки фиксированные или нарисованы вручную. Добавьте остановку там, где этап может закончиться.',
+  'tours.stages.suggest.over':
+    'Некоторые этапы получаются длиннее. Этап не может заканчиваться на фиксированном или нарисованном вручную участке, а в туре не больше {max} этапов.',
+  'tours.stages.suggest.preview': 'Предлагаемые этапы',
+  'tours.stages.suggest.newStop': 'Новая остановка',
+  'tours.stages.suggest.newStopsNote':
+    'Где рядом с концом этапа нет остановки, там ставится новая. Затем маршрут строится заново через новые остановки и может немного измениться.',
+  'tours.stages.suggest.atStops':
+    'Каждый этап заканчивается на остановке, которая уже есть в маршруте. Маршрут остаётся как есть.',
+  'tours.stages.suggest.apply': 'Применить',
+  'tours.stages.suggest.outcome.measuring': 'Этапы заданы. Маршрут строится заново через новые остановки.',
+  'tours.stages.suggest.outcome.set': 'Этапы заданы.',
+  'tours.stages.suggest.outcome.measured': 'Этапы заданы. Новые остановки меняют маршрут на:',
+  'tours.stages.suggest.outcome.unchanged': 'Этапы заданы. Новые остановки почти не меняют маршрут.',
+  'tours.stages.suggest.outcome.unmeasured':
+    'Этапы заданы. Не удалось рассчитать, насколько новые остановки меняют маршрут.',
 };
 export default tours;

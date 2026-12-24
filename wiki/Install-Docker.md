@@ -48,6 +48,12 @@ Replace `mauriceboe/trek:latest` in the run command with your chosen tag to pin 
 
 Every image carries the standard `org.opencontainers.image.*` labels (title, version, source, documentation, licence), so an update tool such as Renovate links an image update to its release notes. `docker inspect mauriceboe/trek:latest --format '{{json .Config.Labels}}'` shows them.
 
+Images from 5.3.1 on also carry a list of every package inside them (an SBOM in SPDX format) for each platform, next to the record of how they were built. Vulnerability scanners can read it straight from the registry, and this prints it:
+
+```bash
+docker buildx imagetools inspect mauriceboe/trek:latest --format '{{json (index .SBOM "linux/amd64").SPDX}}'
+```
+
 ## First Start
 
 On the very first start with an empty database TREK creates an admin account. Without `ADMIN_EMAIL` and `ADMIN_PASSWORD` (both are needed, and they only apply on that first start) it uses `admin@trek.local` with a random password that is printed to the container log, so run `docker logs trek` and sign in with it. See [Quick-Start](Quick-Start).

@@ -7,7 +7,7 @@ import { mapsApi } from '../api/client';
 import { placePictureRepo } from './placePictureRepo';
 
 vi.mock('../api/client', () => ({ mapsApi: { placeEnrichment: vi.fn() } }));
-vi.mock('../api/authUrl', () => ({ fetchImageAsBlob: vi.fn() }));
+vi.mock('../api/authUrl', () => ({ fetchImageAsBlob: vi.fn(), fetchFileBytes: vi.fn() }));
 
 beforeEach(() => {
   vi.clearAllMocks();

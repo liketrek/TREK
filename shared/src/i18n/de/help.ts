@@ -5625,6 +5625,8 @@ const help: TranslationStrings = {
     'Klick unter „Tage“ auf „Mehrtagestour“. Ein Hinweis zeigt, wo das erste Etappenende liegt.',
   'help.guide.tour-multi-day.tip.4':
     'Etappen werden erst gespeichert, wenn du auf „Speichern“ klickst. Fällt durch eine Änderung eine Etappe weg, die an einem Reisetag eingeplant ist, weist ein Hinweis darauf hin, dass sie beim Speichern von diesem Tag entfernt wird.',
+  'help.guide.tour-multi-day.tip.5':
+    'Bei einer langen Route setzt „Etappen vorschlagen“ unter „Mehrtagestour“ alle Etappenenden auf einmal: gib ein, wie viel ein Tag höchstens umfassen soll, klick „Vorschlagen“, prüf die Etappen und klick „Übernehmen“. Jedes Etappenende lässt sich danach weiter von Hand verschieben.',
   'help.guide.tour-stages-on-days.step.5':
     'Jede Etappe zeigt den Tag, an dem sie eingeplant ist. Klick auf den Tag, um die Etappe auf einen anderen zu legen, oder wähl „Ohne Tag“, um sie von ihrem Tag zu entfernen.',
   'help.ctx.trip-tour-hike.summary':
@@ -7174,6 +7176,8 @@ const help: TranslationStrings = {
     'Der Pisten-Schalter ist auch ohne geöffnete Tour da, sodass du dir ein Skigebiet ansehen kannst, bevor du etwas planst. Bei einer Wanderung bietet die Leiste stattdessen „Klettersteige“ an, mit der Zahl der Routen im Ausschnitt.',
   'help.ctx.trip-tour-stages.bullet.5':
     'Das Plus in der Zeile einer Tour, „Zum Tag hinzufügen“, verteilt die Etappen ab dem gewählten Tag auf die Reise, eine pro Tag, oder legt die ganze Tour auf diesen einen Tag.',
+  'help.ctx.trip-tour-stages.bullet.6':
+    '„Etappen vorschlagen“ unter „Mehrtagestour“ teilt die Route nach Distanz oder Anstieg auf, jede Etappe höchstens so viel wie eingegeben. „Vorschlagen“ zeigt die Etappen erst an und ändert nichts; „Übernehmen“ setzt sie. Eine Etappe endet an einem vorhandenen Stopp, wenn einer in der Nähe liegt, sonst an einem neuen Stopp. Neue Stopps planen die Route neu, und ein Hinweis sagt danach, wie stark sie sich geändert hat. Anstieg gibt es nur, wenn die Route Höhendaten hat. „Rückgängig“ nimmt den ganzen Vorschlag in einem Schritt zurück.',
   'help.guide.tour-multi-day.step.6':
     'Um wieder eine Tagestour daraus zu machen, klick auf „Tagestour“ und bestätige „Zur Tagestour machen?“ mit „Etappenenden entfernen“. Die Route bleibt, wie sie ist.',
   'help.guide.tour-stages-on-days.step.1':
@@ -7607,7 +7611,7 @@ const help: TranslationStrings = {
   'help.guide.tour-walk-check-off.tip.1':
     'Markierungen gehören zum Tag: Öffne den Spaziergang über seinen Tag im Plan, nicht über die Tourenliste.',
   'help.ctx.trip-tour-bike.bullet.3':
-    'Die Karte „Belag und Wege“ unter Wegpunkte zeigt, worüber die Route führt: die Beläge, die Wegarten und den Anteil, der bekanntermaßen unbefestigt ist. Klicke auf eine Zeile, um die zugehörigen Abschnitte auf der Karte hervorzuheben.',
+    'Die Karte „Belag und Wege“ unter Wegpunkte zeigt, worüber die Route führt: die Beläge, die Wegarten und den Anteil, der bekanntermaßen unbefestigt ist. Klicke auf eine Zeile, um die zugehörigen Abschnitte auf der Karte hervorzuheben. Unter „Ausgeschilderte Radrouten“ steht, wie viel der Route auf einer solchen Route liegt.',
   'help.guide.tour-bike-profile.step.5':
     'Lies in der Tourenübersicht rechts die „Fahrzeit“ ab. Halte den Mauszeiger auf den Info-Punkt daneben, um zu sehen, wie sie berechnet wird.',
   'help.guide.tour-bike-surfaces.title': 'Sehen, worüber eine Radtour führt',

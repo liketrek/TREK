@@ -5505,6 +5505,8 @@ const help: TranslationStrings = {
     'W sekcji „Dni” kliknij „Wielodniowa”. Uwaga pokaże, gdzie umieszczono koniec pierwszego etapu.',
   'help.guide.tour-multi-day.tip.4':
     'Etapy są zapisywane po kliknięciu „Zapisz”. Jeśli zmiana usuwa etap przypisany do dnia podróży, komunikat poinformuje, że zapisanie usunie go z tego dnia.',
+  'help.guide.tour-multi-day.tip.5':
+    'Przy długiej trasie „Zaproponuj etapy” w sekcji „Wielodniowa” ustawia wszystkie końce etapów naraz: wpisz, ile najwyżej ma obejmować jeden dzień, kliknij „Zaproponuj”, sprawdź etapy i kliknij „Zastosuj”. Potem nadal możesz ręcznie przesuwać każdy koniec etapu.',
   'help.guide.tour-stages-on-days.step.5':
     'Przy każdym etapie widać dzień, do którego jest przypisany. Kliknij dzień, żeby przenieść etap na inny, albo wybierz „Bez dnia”, żeby go usunąć z planu.',
   'help.ctx.trip-tour-hike.summary':
@@ -7033,6 +7035,8 @@ const help: TranslationStrings = {
     'Przełącznik tras jest dostępny także bez otwartej wycieczki, więc możesz obejrzeć ośrodek narciarski, zanim cokolwiek zaplanujesz. Przy wędrówce pasek oferuje zamiast niego Ferraty, z liczbą tras w widoku.',
   'help.ctx.trip-tour-stages.bullet.5':
     'Plus w wierszu wycieczki, Dodaj do dnia, układa etapy w podróży po jednym na dzień, od wybranego dnia, albo całą wycieczkę w tym jednym dniu.',
+  'help.ctx.trip-tour-stages.bullet.6':
+    '„Zaproponuj etapy” w sekcji „Wielodniowa” dzieli trasę według odległości lub podejścia, każdy etap najwyżej o wpisanej wartości. „Zaproponuj” najpierw pokazuje etapy i niczego nie zmienia; „Zastosuj” je ustawia. Etap kończy się na istniejącym przystanku, jeśli jakiś jest w pobliżu, a w przeciwnym razie na nowym przystanku. Nowe przystanki powodują ponowne wyznaczenie trasy, a potem komunikat mówi, o ile się zmieniła. Podejście jest dostępne tylko wtedy, gdy trasa ma dane wysokości. „Cofnij” wycofuje całą propozycję jednym krokiem.',
   'help.guide.tour-multi-day.step.6':
     'Aby znów zrobić z niej wycieczkę jednodniową, kliknij Jednodniowa i potwierdź pytanie Zmienić na wycieczkę jednodniową? przyciskiem Usuń końce etapów. Trasa pozostaje bez zmian.',
   'help.guide.tour-stages-on-days.step.1':
@@ -7455,7 +7459,7 @@ const help: TranslationStrings = {
   'help.guide.tour-walk-check-off.tip.1':
     'Oznaczenia zapisują się osobno dla każdego dnia: otwórz spacer z jego dnia w planie, a nie z listy wycieczek.',
   'help.ctx.trip-tour-bike.bullet.3':
-    'Karta Nawierzchnia i drogi pod Punkty trasy pokazuje, po czym prowadzi trasa: nawierzchnie, rodzaje dróg i znany udział odcinków nieutwardzonych. Kliknij wiersz, aby podświetlić jego odcinki na mapie.',
+    'Karta Nawierzchnia i drogi pod Punkty trasy pokazuje, po czym prowadzi trasa: nawierzchnie, rodzaje dróg i znany udział odcinków nieutwardzonych. Kliknij wiersz, aby podświetlić jego odcinki na mapie. W sekcji Oznakowane szlaki rowerowe widać, jaka część trasy biegnie takim szlakiem.',
   'help.guide.tour-bike-profile.step.5':
     'Przeczytaj „Czas jazdy” w „Podsumowanie wycieczki” po prawej. Najedź na jego kropkę informacyjną, aby zobaczyć, jak jest obliczany.',
   'help.guide.tour-bike-surfaces.title': 'Zobacz nawierzchnie trasy rowerowej',

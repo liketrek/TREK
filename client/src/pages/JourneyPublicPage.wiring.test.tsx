@@ -4,6 +4,7 @@ import { render, screen, fireEvent, within } from '../../tests/helpers/render';
 import { useSettingsStore } from '../store/settingsStore';
 import { groupByDate, type PublicEntry, type PublicGalleryPhoto } from './journeyPublic/journeyPublicModel';
 import JourneyPublicPage from './JourneyPublicPage';
+import { expectInlineStyle } from '../../tests/helpers/css';
 
 const mocks = vi.hoisted(() => ({
   pub: {} as Record<string, unknown>,
@@ -289,7 +290,7 @@ describe('JourneyPublicPage wiring', () => {
     const { hook } = setup({ showLangPicker: true });
     const german = screen.getByRole('button', { name: 'Deutsch' });
     fireEvent.mouseEnter(german);
-    expect(german).toHaveStyle({ background: 'var(--bg-hover)' });
+    expectInlineStyle(german, { background: 'var(--bg-hover)' });
     fireEvent.mouseLeave(german);
 
     fireEvent.click(german);

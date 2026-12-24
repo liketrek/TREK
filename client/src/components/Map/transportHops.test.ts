@@ -154,4 +154,15 @@ describe('transportHop duration', () => {
     expect(subLabel(at('2026-05-01', '10', 'Europe/Berlin'), at('2026-05-01', '11:00', 'Europe/Berlin'))).toBe('0 km');
     expect(subLabel(at('2026-05-01', '10:00'), at('2026-05-04', '10:00'))).toBe('0 km');
   });
+
+  it('reads both ends with the offset of their own instant on a clock change night', () => {
+    const berlin = (date: string, time: string) => at(date, time, 'Europe/Berlin');
+    expect(subLabel(berlin('2026-10-25', '00:30'), berlin('2026-10-25', '01:30'))).toBe('1h 0m · 0 km');
+    expect(subLabel(berlin('2026-10-25', '01:30'), berlin('2026-10-25', '04:30'))).toBe('4h 0m · 0 km');
+    expect(subLabel(berlin('2026-03-29', '00:30'), berlin('2026-03-29', '01:30'))).toBe('1h 0m · 0 km');
+  });
+
+  it('leaves the duration out for a time zone it does not know', () => {
+    expect(subLabel(at('2026-05-01', '10:00', 'Not/AZone'), at('2026-05-01', '11:00', 'Not/AZone'))).toBe('0 km');
+  });
 });

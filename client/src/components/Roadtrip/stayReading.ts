@@ -16,6 +16,22 @@ export function stayOf(a: Pick<Assignment, 'stay_minutes' | 'place'>): number | 
 }
 
 /**
+ * How long a visit is planned for, read without the drive's schedule, for a plan on
+ * paper. A visit with an end is stood at until then whatever stay it carries, the way
+ * `readStay` reads a stop with a time to leave, so its length is the window from its
+ * start, past midnight included. Without a start only the schedule knows when it is
+ * reached, and there is no length to give. Any other visit takes its stay.
+ */
+export function plannedStayOf(
+  a: Pick<Assignment, 'stay_minutes' | 'place' | 'assignment_time' | 'assignment_end_time'>,
+): number | null {
+  const leave = parseClock(a.assignment_end_time ?? a.place?.end_time)
+  if (leave === null) return stayOf(a)
+  const start = parseClock(a.assignment_time ?? a.place?.place_time)
+  return start === null ? null : (leave - start + 1440) % 1440
+}
+
+/**
  * How long a stop is stood at, the way a stay badge shows it.
  *
  * For most stops that is the stay of the visit (`stayOf`). A stop with a time set to leave

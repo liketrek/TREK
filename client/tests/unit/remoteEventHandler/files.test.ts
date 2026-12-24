@@ -1,4 +1,5 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { offlineDb } from '../../../src/db/offlineDb';
 import { useTripStore } from '../../../src/store/tripStore';
 import { resetAllStores } from '../../helpers/store';
 import { buildTripFile } from '../../helpers/factories';
@@ -56,6 +57,22 @@ describe('remoteEventHandler > files', () => {
       file: buildTripFile({ id: 2, original_name: 'b-renamed.pdf' }),
     });
     expect(useTripStore.getState().files.map(f => f.original_name)).toEqual(['a.pdf', 'b-renamed.pdf']);
+  });
+
+  it('FE-WSEVT-FILE-007: file:updated without link ids keeps the known ones, in the store and offline', async () => {
+    const known = buildTripFile({ id: 41, linked_place_ids: [4], linked_reservation_ids: [9], linked_budget_item_ids: [3] });
+    useTripStore.setState({ files: [known] });
+    await offlineDb.tripFiles.put(known);
+    const { linked_place_ids: _p, linked_reservation_ids: _r, linked_budget_item_ids: _b, ...bare } = known;
+    useTripStore.getState().handleRemoteEvent({ type: 'file:updated', file: { ...bare, description: 'Gate B' } });
+
+    const merged = { ...known, description: 'Gate B' };
+    expect(useTripStore.getState().files).toEqual([merged]);
+    await vi.waitFor(async () => expect(await offlineDb.tripFiles.get(41)).toEqual(merged));
+
+    // Ids the event does name win, an emptied list included.
+    useTripStore.getState().handleRemoteEvent({ type: 'file:updated', file: { ...bare, linked_place_ids: [] } });
+    expect(useTripStore.getState().files[0]).toMatchObject({ linked_place_ids: [], linked_reservation_ids: [9] });
   });
 
   it('FE-WSEVT-FILE-005: file:created ordering — newest is first', () => {

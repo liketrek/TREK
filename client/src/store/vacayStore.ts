@@ -7,6 +7,7 @@ import type {
   VacayPlan, VacayUser, VacayEntry, VacayStat, HolidaysMap, HolidayInfo, VacayHolidayCalendar,
   VacayShareOutgoing, VacayShareIncoming, SharedVacayCalendar, VacayYearSettings,
 } from '../types'
+import { enabledHolidayCalendars } from '../vacay/holidayCalendars'
 import { isSchoolHolidayCountrySupported } from '../vacay/schoolHolidayCountries'
 import { DEFAULT_YEAR_SETTINGS, defaultPeriodYear, inGridWindow, windowCalendarYears } from '../vacay/yearWindow'
 import type {
@@ -419,13 +420,8 @@ export const useVacayStore = create<VacayState>((set, get) => ({
 
   loadHolidays: async (year?: number) => {
     const y = year || get().selectedYear
-    const plan = get().plan
-    const calendars = plan?.holiday_calendars ?? []
-    const enabledCalendars = calendars.filter(cal =>
-      (cal.type === 'school_holiday' && plan?.school_holidays_enabled) ||
-      ((cal.type ?? 'public_holiday') === 'public_holiday' && plan?.holidays_enabled)
-    )
-    if (enabledCalendars.length === 0) {
+    const calendars = enabledHolidayCalendars(get().plan)
+    if (calendars.length === 0) {
       set({ holidays: {} })
       return
     }
@@ -438,7 +434,7 @@ export const useVacayStore = create<VacayState>((set, get) => ({
     // Every calendar and year is asked at once; the answers are then laid out in
     // the calendars' order, so which marker comes first does not depend on which
     // answer happened to arrive first.
-    const asks = enabledCalendars.flatMap(cal => calendarYears.map(cy => ({ cal, cy, ...parseCalendarRegion(cal.region) })))
+    const asks = calendars.flatMap(cal => calendarYears.map(cy => ({ cal, cy, ...parseCalendarRegion(cal.region) })))
     const answers = await Promise.all(asks.map(async ({ cal, cy, country, subdivision, group }) => {
       try {
         if ((cal.type ?? 'public_holiday') === 'school_holiday') {

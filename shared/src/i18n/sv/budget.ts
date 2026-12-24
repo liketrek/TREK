@@ -86,6 +86,8 @@ const budget: TranslationStrings = {
   'costs.emptyText': 'Inga utgifter ännu. Lägg till din första.',
   'costs.spent': '{amount} spenderat',
   'costs.noDate': 'Inget datum',
+  'costs.stillToPay': 'Kvar att betala',
+  'costs.stillToPaySub': 'Utgifter som inte är betalda än',
   'costs.noOnePaid': 'Ingen har betalat än',
   'costs.youLent': 'du lånade ut {amount}',
   'costs.youBorrowed': 'du lånade {amount}',

@@ -1,7 +1,8 @@
 import { create } from 'zustand'
 import type { StoreApi } from 'zustand'
+import type { TripUpdateRequest } from '@trek/shared'
 import { tagsApi, categoriesApi } from '../api/client'
-import { offlineDb } from '../db/offlineDb'
+import { offlineDb, withWaitingTripEdits, withWaitingWrites } from '../db/offlineDb'
 import { tripRepo, TripNeedsConnectionError } from '../repo/tripRepo'
 import { dayRepo } from '../repo/dayRepo'
 import { placeRepo } from '../repo/placeRepo'
@@ -11,6 +12,7 @@ import { budgetRepo } from '../repo/budgetRepo'
 import { reservationRepo } from '../repo/reservationRepo'
 import { fileRepo } from '../repo/fileRepo'
 import { tripTagRepo } from '../repo/tripTagRepo'
+import { mutationQueue } from '../sync/mutationQueue'
 import { isEffectivelyOnline } from '../sync/networkMode'
 import { createPlacesSlice } from './slices/placesSlice'
 import { createAssignmentsSlice } from './slices/assignmentsSlice'
@@ -113,7 +115,7 @@ export interface TripStoreState
   loadTrip: (tripId: number | string) => Promise<void>
   hydrateActiveTrip: (tripId: number | string) => Promise<void>
   refreshDays: (tripId: number | string) => Promise<void>
-  updateTrip: (tripId: number | string, data: Partial<Trip> & { date_shift_mode?: 'keep_bookings' | 'shift_all' }) => Promise<Trip>
+  updateTrip: (tripId: number | string, data: TripUpdateRequest) => Promise<Trip>
   addTag: (data: Partial<Tag> & { name: string }) => Promise<Tag>
   addCategory: (data: Partial<Category> & { name: string }) => Promise<Category>
   /** Reads the user's tags again after they changed elsewhere (`tags:changed`). */
@@ -131,6 +133,55 @@ export interface TripStoreState
 function emptyWhenAddonOff<T>(err: unknown, empty: T): T {
   if ((err as { response?: { status?: number } } | null)?.response?.status === 404) return empty
   throw err
+}
+
+/** A list just read, with this device's waiting changes on it. An unreadable queue leaves it as it came. */
+async function withOwnChanges<T extends { id: number }>(
+  table: Parameters<typeof withWaitingWrites>[0], tripId: number | string, rows: T[],
+): Promise<T[]> {
+  try {
+    return await withWaitingWrites(table, Number(tripId), rows)
+  } catch {
+    return rows
+  }
+}
+
+/** The days of a trip as the store holds them: the rows, and each day's visits and notes. */
+async function readDays(tripId: number | string): Promise<Pick<TripStoreState, 'days' | 'assignments' | 'dayNotes'>> {
+  const days = await withOwnChanges('days', tripId, (await dayRepo.list(tripId)).days)
+  const assignments: AssignmentsMap = {}
+  const dayNotes: DayNotesMap = {}
+  for (const day of days) {
+    assignments[String(day.id)] = day.assignments || []
+    dayNotes[String(day.id)] = day.notes_items || []
+  }
+  return { days, assignments, dayNotes }
+}
+
+/**
+ * The lists the slices read on their own, for a tab, a stay or after an import.
+ * A trip opened while writes wait reads them at once, so they too keep what the
+ * server does not have yet.
+ */
+function createListReads(set: StoreApi<TripStoreState>['setState'], get: StoreApi<TripStoreState>['getState']) {
+  const keeping = <T extends { id: number }>(
+    load: (tripId: number | string) => Promise<void>,
+    table: Parameters<typeof withWaitingWrites>[0],
+    shown: () => T[],
+    show: (rows: T[]) => void,
+  ) => async (tripId: number | string) => {
+    await load(tripId)
+    const rows = shown()
+    const own = await withOwnChanges(table, tripId, rows)
+    // Changed again in the meantime: that change is newer than this read.
+    if (own !== rows && shown() === rows) show(own)
+  }
+  return {
+    refreshPlaces: keeping(createPlacesSlice(set, get).refreshPlaces, 'places', () => get().places, places => set({ places })),
+    loadBudgetItems: keeping(createBudgetSlice(set, get).loadBudgetItems, 'budgetItems', () => get().budgetItems, budgetItems => set({ budgetItems })),
+    loadReservations: keeping(createReservationsSlice(set, get).loadReservations, 'reservations', () => get().reservations, reservations => set({ reservations })),
+    loadFiles: keeping(createFilesSlice(set, get).loadFiles, 'tripFiles', () => get().files, files => set({ files })),
+  }
 }
 
 export const useTripStore = create<TripStoreState>((set, get) => ({
@@ -194,9 +245,9 @@ export const useTripStore = create<TripStoreState>((set, get) => ({
     get().resetTrip()
     set({ isLoading: true, error: null })
     try {
-      const [tripData, daysData, placesData, packingData, todoData, budgetData, reservationsData, filesData, tagsData, categoriesData, tripTagsData] = await Promise.all([
-        tripRepo.get(tripId),
-        dayRepo.list(tripId),
+      const [trip, dayState, placesData, packingData, todoData, budgetData, reservationsData, filesData, tagsData, categoriesData, tripTagsData] = await Promise.all([
+        tripRepo.get(tripId).then(d => withWaitingTripEdits(d.trip).catch(() => d.trip)),
+        readDays(tripId),
         placeRepo.list(tripId),
         // A trip with Lists switched off answers 404 for both; the trip still opens, without them.
         packingRepo.list(tripId).catch(err => emptyWhenAddonOff(err, { items: [] as PackingItem[] })),
@@ -218,24 +269,25 @@ export const useTripStore = create<TripStoreState>((set, get) => ({
         tripTagRepo.list(tripId).catch(() => ({ tags: [] as Tag[] })),
       ])
 
-      const assignmentsMap: AssignmentsMap = {}
-      const dayNotesMap: DayNotesMap = {}
-      for (const day of daysData.days) {
-        assignmentsMap[String(day.id)] = day.assignments || []
-        dayNotesMap[String(day.id)] = day.notes_items || []
-      }
+      // Opened while this device's own writes still wait, the trip keeps them on screen.
+      const [places, packingItems, todoItems, budgetItems, reservations, files] = await Promise.all([
+        withOwnChanges('places', tripId, placesData.places),
+        withOwnChanges('packingItems', tripId, packingData.items),
+        withOwnChanges('todoItems', tripId, todoData.items),
+        withOwnChanges('budgetItems', tripId, budgetData.items),
+        withOwnChanges('reservations', tripId, reservationsData.reservations),
+        withOwnChanges('tripFiles', tripId, filesData.files),
+      ])
 
       set({
-        trip: tripData.trip,
-        days: daysData.days,
-        places: placesData.places,
-        assignments: assignmentsMap,
-        dayNotes: dayNotesMap,
-        packingItems: packingData.items,
-        todoItems: todoData.items,
-        budgetItems: budgetData.items,
-        reservations: reservationsData.reservations,
-        files: filesData.files,
+        trip,
+        ...dayState,
+        places,
+        packingItems,
+        todoItems,
+        budgetItems,
+        reservations,
+        files,
         tags: tagsData.tags,
         categories: categoriesData.categories,
         tripTags: tripTagsData.tags,
@@ -251,8 +303,11 @@ export const useTripStore = create<TripStoreState>((set, get) => ({
   // Silently re-fetch the active trip's collaborative state into the store after
   // the network comes back (WS reconnect or `online` event) so edits missed while
   // offline appear in place — no splash, no resetTrip. Each resource is
-  // best-effort; a failure on one must not wipe the others.
+  // best-effort; a failure on one must not wipe the others. A trip whose own
+  // writes are still queued is left as it is: syncTriggers reads it again once
+  // they were sent.
   hydrateActiveTrip: async (tripId: number | string) => {
+    if (await mutationQueue.hasWaitingWrites(Number(tripId))) return
     await Promise.all([
       get().refreshDays(tripId),
       placeRepo.list(tripId).then(d => set({ places: d.places })).catch(() => {}),
@@ -270,20 +325,13 @@ export const useTripStore = create<TripStoreState>((set, get) => ({
 
   refreshDays: async (tripId: number | string) => {
     try {
-      const daysData = await dayRepo.list(tripId)
-      const assignmentsMap: AssignmentsMap = {}
-      const dayNotesMap: DayNotesMap = {}
-      for (const day of daysData.days) {
-        assignmentsMap[String(day.id)] = day.assignments || []
-        dayNotesMap[String(day.id)] = day.notes_items || []
-      }
-      set({ days: daysData.days, assignments: assignmentsMap, dayNotes: dayNotesMap })
+      set(await readDays(tripId))
     } catch (err: unknown) {
       console.error('Failed to refresh days:', err)
     }
   },
 
-  updateTrip: async (tripId: number | string, data: Partial<Trip> & { date_shift_mode?: 'keep_bookings' | 'shift_all' }) => {
+  updateTrip: async (tripId: number | string, data: TripUpdateRequest) => {
     try {
       const before = get().trip
       const result = await tripRepo.update(tripId, data)
@@ -296,14 +344,7 @@ export const useTripStore = create<TripStoreState>((set, get) => ({
       if (before?.start_date !== result.trip?.start_date || before?.end_date !== result.trip?.end_date) {
         window.dispatchEvent(new CustomEvent('accommodations:refresh'))
       }
-      const daysData = await dayRepo.list(tripId)
-      const assignmentsMap: AssignmentsMap = {}
-      const dayNotesMap: DayNotesMap = {}
-      for (const day of daysData.days) {
-        assignmentsMap[String(day.id)] = day.assignments || []
-        dayNotesMap[String(day.id)] = day.notes_items || []
-      }
-      set({ days: daysData.days, assignments: assignmentsMap, dayNotes: dayNotesMap })
+      set(await readDays(tripId))
       // A date change re-anchors bookings server-side (#1288); the socket echo is
       // suppressed for this client, so pull the fresh reservations here.
       await get().loadReservations(tripId)
@@ -339,7 +380,7 @@ export const useTripStore = create<TripStoreState>((set, get) => ({
   // Through the repo like loadTrip, so the offline cache follows the new list.
   reloadPackingItems: async (tripId: number | string) => {
     try {
-      const { items } = await packingRepo.list(tripId)
+      const items = await withOwnChanges('packingItems', tripId, (await packingRepo.list(tripId)).items)
       if (String(get().trip?.id) === String(tripId)) set({ packingItems: items })
     } catch {
       // The list on screen stays; the next reload or reconnect catches up.
@@ -366,4 +407,5 @@ export const useTripStore = create<TripStoreState>((set, get) => ({
   ...createReservationsSlice(set, get),
   ...createFilesSlice(set, get),
   ...createTripTagsSlice(set, get),
+  ...createListReads(set, get),
 }))

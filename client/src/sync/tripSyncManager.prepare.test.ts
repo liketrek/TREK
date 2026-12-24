@@ -8,6 +8,7 @@ import { server } from '../../tests/helpers/msw/server'
 import { tripSyncManager, type PrepareProgress } from './tripSyncManager'
 import { prefetchTilesForTrip } from './tilePrefetcher'
 import { setAuthed } from './authGate'
+import { setForcedOffline } from './networkMode'
 import { isTripPinned, setCacheTiles, setTripOfflineEnabled, _resetOfflinePrefs } from './offlinePrefs'
 import { prefetchPlacesForTrip } from './placePrefetcher'
 import { offlineDb, clearAll, upsertTrip } from '../db/offlineDb'
@@ -402,6 +403,19 @@ describe('tripSyncManager.syncAll — background tile pass', () => {
     await tripSyncManager.syncAll()
     setOnline(false)
     await new Promise(r => setTimeout(r, 50))
+
+    expect(prefetchMock).not.toHaveBeenCalled()
+  })
+
+  it('FE-SYNC-PREP-020: switching to work-offline cancels the tile pass, although the network is there (#3511)', async () => {
+    stubIdle()
+    const trip = buildTrip({ id: 619, end_date: dateOffset(4) })
+    serveTrips([trip], { 619: bundleFor(trip) })
+
+    await tripSyncManager.syncAll()
+    setForcedOffline(true)
+    await new Promise(r => setTimeout(r, 50))
+    setForcedOffline(false)
 
     expect(prefetchMock).not.toHaveBeenCalled()
   })

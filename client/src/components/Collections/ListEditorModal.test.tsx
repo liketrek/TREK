@@ -1,4 +1,4 @@
-// FE-COMP-LISTEDITOR-001 to FE-COMP-LISTEDITOR-025
+// FE-COMP-LISTEDITOR-001 to FE-COMP-LISTEDITOR-028
 import React from 'react'
 import type { Mock } from 'vitest'
 import { render, screen, fireEvent, waitFor } from '../../../tests/helpers/render'
@@ -295,6 +295,16 @@ describe('ListEditorModal', () => {
     expect(screen.queryByRole('button', { name: 'Rin' })).not.toBeInTheDocument()
   })
 
+  it('FE-COMP-LISTEDITOR-028: a cover search Unsplash refuses for a missing key says an admin can add one (#3457)', async () => {
+    vi.mocked(tripsApi.searchCoverImages).mockRejectedValueOnce({
+      response: { status: 502, data: { error: 'Unsplash refused', code: 'unsplash_key_needed' } },
+    })
+    setup()
+    fireEvent.change(screen.getByPlaceholderText('Search destination photos'), { target: { value: 'fjord' } })
+    fireEvent.click(screen.getByRole('button', { name: /Search Unsplash/ }))
+    expect((await screen.findByRole('alert')).textContent).toMatch(/add a free Unsplash API Key in the admin settings/)
+  })
+
   it('FE-COMP-LISTEDITOR-020: an uploaded file wins over a previously picked Unsplash photo', async () => {
     const file = new File(['x'], 'cover.png', { type: 'image/png' })
     const { container } = setup()
@@ -365,5 +375,13 @@ describe('ListEditorModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(props.onClose).toHaveBeenCalledTimes(1)
     expect(actions.updateCollection).not.toHaveBeenCalled()
+  })
+
+  it('FE-COMP-LISTEDITOR-027: colour, symbol and description sit in titled cards like the cover and the links', () => {
+    setup({ target: existing })
+    for (const name of ['Cover image', 'Colour', 'Symbol', 'Description', 'Links']) {
+      expect(screen.getByRole('heading', { name })).toBeInTheDocument()
+    }
+    expect(screen.getByLabelText('Description')).toHaveDisplayValue('Ramen shortlist')
   })
 })

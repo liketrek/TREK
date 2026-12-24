@@ -1,6 +1,7 @@
 import { McpController, Tool, TOOL_ANNOTATIONS_READONLY, errorResult, ok, type McpContext } from '../../nest-mcp';
 import { POI_BBOX_TOOL_INPUT, POI_CATEGORY_KEYS, MAX_POI_CATEGORIES } from './maps.helpers';
 import { MapsService } from './maps.service';
+import { mapsLangSchema } from '@trek/shared';
 
 import { z } from 'zod';
 
@@ -22,7 +23,7 @@ export class MapsMcp {
       'Fetch detailed information about a place by its Google Place ID. The plain lookup returns name, address, coordinates, rating, opening hours, phone and website, and always answers with an empty review list. Set expand only when visitor reviews or the editorial summary are what was actually asked for: that field mask bills as a Google Enterprise SKU and costs the instance owner several times a plain lookup.',
     inputSchema: {
       placeId: z.string().describe('Google Place ID'),
-      lang: z.string().optional().default('en'),
+      lang: mapsLangSchema.optional().default('en'),
       expand: z
         .boolean()
         .optional()
@@ -72,7 +73,7 @@ export class MapsMcp {
     inputSchema: {
       lat: z.number(),
       lng: z.number(),
-      lang: z.string().optional().default('en'),
+      lang: mapsLangSchema.optional().default('en'),
     },
     annotations: TOOL_ANNOTATIONS_READONLY,
     access: { group: 'geo', mode: 'read' },
@@ -106,7 +107,7 @@ export class MapsMcp {
       lng: z.number().min(-180).max(180),
       radius: z.number().int().min(50).max(5000).optional().describe('Search radius in metres, 500 when left out'),
       limit: z.number().int().min(1).max(20).optional().describe('How many places, 20 when left out'),
-      lang: z.string().max(35).optional().describe('Language for the place names, e.g. "de" or "ja"'),
+      lang: mapsLangSchema.optional().describe('Language for the place names, e.g. "de" or "ja"'),
     },
     annotations: TOOL_ANNOTATIONS_READONLY,
     access: { group: 'geo', mode: 'read' },
@@ -138,9 +139,7 @@ export class MapsMcp {
           'Which kind of place to look for. Pass several to cover them in one query rather than one request per kind',
         ),
       bbox: POI_BBOX_TOOL_INPUT,
-      lang: z
-        .string()
-        .max(35)
+      lang: mapsLangSchema
         .optional()
         .describe(
           'Language for the POI names, e.g. "de" or "ja". Falls back to the OSM international name and then the local one',

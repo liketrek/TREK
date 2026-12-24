@@ -1,6 +1,7 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useShallow } from 'zustand/react/shallow';
 
+import { placePictureRepo } from '../../repo/placePictureRepo';
 import { useTripStore } from '../../store/tripStore';
 import type { Place, TripFile } from '../../types';
 import { filesForPlace } from '../../utils/placeFiles';
@@ -17,6 +18,22 @@ interface PlaceImageFieldOptions {
   stageUpload: (file: File) => void;
   stageAttached: (file: TripFile) => void;
   removeImage: () => void;
+}
+
+const NO_SOURCES: readonly number[] = [];
+
+/** The attached images the place's picture was made from: its own tile already shows them (#3478). */
+function usePictureSources(currentUrl: string | null, attached: readonly TripFile[]): readonly number[] {
+  const [found, setFound] = useState<{ url: string; ids: readonly number[] } | null>(null);
+  useEffect(() => {
+    if (!currentUrl) return undefined;
+    const reading = new AbortController();
+    void placePictureRepo.sourcesOf(currentUrl, attached, reading.signal).then((ids) => {
+      if (!reading.signal.aborted) setFound({ url: currentUrl, ids });
+    });
+    return () => reading.abort();
+  }, [currentUrl, attached]);
+  return found && found.url === currentUrl ? found.ids : NO_SOURCES;
 }
 
 /**
@@ -37,11 +54,13 @@ export function usePlaceImageField({
 }: PlaceImageFieldOptions): { own: PlaceImageOwn; chosen: ChosenImage } {
   const { files, reservations } = useTripStore(useShallow((s) => ({ files: s.files, reservations: s.reservations })));
   const placeId = place?.id;
-  const attached = useMemo(
+  const images = useMemo(
     () => (placeId ? pickableImages(filesForPlace(files, placeId, reservations)) : []),
     [files, placeId, reservations]
   );
   const currentUrl = place?.image_url ?? null;
+  const sources = usePictureSources(currentUrl, images);
+  const attached = useMemo(() => images.filter((file) => !sources.includes(file.id)), [images, sources]);
   return {
     own: {
       currentUrl,

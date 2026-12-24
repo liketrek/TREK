@@ -753,7 +753,7 @@ function PluginDetailModal({ item, installed, busy, onInstall, onClose, t, local
   const permissions = manifest?.permissions ?? []
   const egress = manifest?.egress ?? []
   const settings = manifest?.settings ?? []
-  const caps = manifest ? deriveCaps(permissions, manifest.capabilities ?? {}, t) : []
+  const caps = manifest ? deriveCaps(permissions, manifest.capabilities ?? {}, t, item.type) : []
   const repoUrl = `https://github.com/${item.repo}`
   const homepage = item.homepage && /^https?:\/\//i.test(item.homepage) && item.homepage !== repoUrl ? item.homepage : null
   const sizeKb = detail?.size ? Math.max(1, Math.round(detail.size / 1024)) : null

@@ -1,4 +1,4 @@
-// FE-COMP-PLUGINCAPS-001 to FE-COMP-PLUGINCAPS-013
+// FE-COMP-PLUGINCAPS-001 to FE-COMP-PLUGINCAPS-014
 import { describe, it, expect } from 'vitest'
 import { ArrowRight, Database, LayoutDashboard, MapPinned, Signpost, Wallet, Waves } from 'lucide-react'
 import { POI_CATEGORY_PERMISSION, declaredPoiCategories, deriveCaps } from './pluginCaps'
@@ -28,6 +28,12 @@ describe('deriveCaps', () => {
     expect(caps[1].icon).toBe(LayoutDashboard)
     expect(caps[4]).toEqual({ icon: ArrowRight, label: 'api.acme.io', net: true })
     expect(caps.slice(0, 4).every(c => !c.net)).toBe(true)
+  })
+
+  it('FE-COMP-PLUGINCAPS-014: only a plugin that can replace planner tabs gets the chip for it', () => {
+    const caps = { tripPage: { replaces: ['transports'] } }
+    expect(deriveCaps([], caps, t, 'trip-page').map(c => c.label)).toEqual(['t:admin.plugins.cap.replacesTabs'])
+    expect(deriveCaps([], caps, t, 'page')).toEqual([])
   })
 
   it('FE-COMP-PLUGINCAPS-002: every known grant has its own chip', () => {

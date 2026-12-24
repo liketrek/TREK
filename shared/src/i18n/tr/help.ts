@@ -5487,6 +5487,8 @@ const help: TranslationStrings = {
     "Gün altında Çok günlü'ye tıklayın. Bir not, ilk etap sonunun nereye konduğunu söyler.",
   'help.guide.tour-multi-day.tip.4':
     "Etaplar Kaydet'e tıkladığınızda kaydedilir. Bir değişiklik, seyahatin bir gününe konmuş bir etabı kaldırıyorsa bir bildirim, kaydetmenin etabı o günden çıkaracağını söyler.",
+  'help.guide.tour-multi-day.tip.5':
+    "Uzun bir rotada Çok günlü altındaki Etap öner tüm etap sonlarını bir kerede belirler: bir günün en fazla ne kadar süreceğini girin, Öner'e tıklayın, etapları kontrol edin ve Uygula'ya tıklayın. Sonrasında her etap sonunu yine elle taşıyabilirsiniz.",
   'help.guide.tour-stages-on-days.step.5':
     "Her etapta bulunduğu gün görünür. Etabı başka bir güne taşımak için gününe tıklayın ya da güne atamayı kaldırmak için Gün yok'u seçin.",
   'help.ctx.trip-tour-hike.summary':
@@ -6987,6 +6989,8 @@ const help: TranslationStrings = {
     'Hiçbir tur açık değilken de pist anahtarı vardır, böylece bir şey planlamadan önce bir kayak alanına göz atabilirsin. Doğa yürüyüşünde etiket bunun yerine görünümdeki rota sayısıyla birlikte “Via ferrata rotaları”nı sunar.',
   'help.ctx.trip-tour-stages.bullet.5':
     'Turun satırındaki artı, yani “Güne ekle”, etapları seçtiğin günden başlayarak her gün bir etap olacak şekilde seyahate yerleştirir ya da turun tamamını o tek güne koyar.',
+  'help.ctx.trip-tour-stages.bullet.6':
+    'Çok günlü altındaki Etap öner, rotayı mesafeye ya da tırmanışa göre böler; her etap en fazla girdiğiniz değer kadardır. Öner önce etapları gösterir ve hiçbir şeyi değiştirmez; Uygula onları belirler. Bir etap, yakında varsa mevcut bir durakta, yoksa yeni bir durakta biter. Yeni duraklar rotanın yeniden planlanmasına yol açar ve ardından bir bildirim ne kadar değiştiğini söyler. Tırmanış yalnızca rotada yükseklik verisi varsa sunulur. Geri al, önerinin tamamını tek adımda geri alır.',
   'help.guide.tour-multi-day.step.6':
     'Turu yeniden günübirlik tura çevirmek için “Günübirlik”e tıkla ve “Günübirlik tura çevrilsin mi?” sorusunu “Etap sonlarını kaldır” ile onayla. Rota olduğu gibi kalır.',
   'help.guide.tour-stages-on-days.step.1':
@@ -7405,7 +7409,7 @@ const help: TranslationStrings = {
   'help.guide.tour-walk-check-off.tip.1':
     'İşaretler güne göre kaydedilir: yürüyüşü tur listesinden değil, planda kendi gününden aç.',
   'help.ctx.trip-tour-bike.bullet.3':
-    '“Ara noktalar” altındaki “Zemin ve yollar” kartı rotanın hangi zeminde ilerlediğini gösterir: zeminler, yol türleri ve asfaltsız olduğu bilinen pay. Kesimlerini haritada vurgulamak için bir satıra tıkla.',
+    '“Ara noktalar” altındaki “Zemin ve yollar” kartı rotanın hangi zeminde ilerlediğini gösterir: zeminler, yol türleri ve asfaltsız olduğu bilinen pay. Kesimlerini haritada vurgulamak için bir satıra tıkla. İşaretli bisiklet rotaları bölümünde rotanın ne kadarının böyle bir rotadan geçtiği görünür.',
   'help.guide.tour-bike-profile.step.5':
     'Sağdaki “Tur özeti” içinde “Sürüş süresi”ni oku. Nasıl hesaplandığını görmek için bilgi simgesinin üzerine gel.',
   'help.guide.tour-bike-surfaces.title': 'Bir bisiklet turunun zeminlerini gör',

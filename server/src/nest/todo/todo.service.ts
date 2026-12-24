@@ -6,6 +6,7 @@ import type { TodoItemsRepository } from '../../db/repositories/TodoItems.reposi
 import type { TripMembersRepository } from '../../db/repositories/TripMembers.repository';
 import type { TripAccess } from '../../db/repositories/Trips.repository';
 import type { User } from '../../types';
+import { storeOrder } from '../common/store-order';
 import { requireTripWrite, restTripWriter, type TripWriter } from '../common/trip-writer';
 import { UnitOfWork } from '../database/unit-of-work';
 import { PermissionsService } from '../permissions/permissions.service';
@@ -152,9 +153,8 @@ export class TodoService {
 
   async reorderItems(tripId: string | number, orderedIds: number[]): Promise<void> {
     await this.uow.transactional(async () => {
-      for (let index = 0; index < orderedIds.length; index++) {
-        await this.todoItemsRepo.setSortOrder(orderedIds[index], tripId, index);
-      }
+      const current = await this.todoItemsRepo.listForTrip(tripId);
+      await storeOrder(orderedIds, current, (id, index) => this.todoItemsRepo.setSortOrder(id, tripId, index));
     });
   }
 

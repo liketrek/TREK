@@ -19,6 +19,7 @@ const inspector: TranslationStrings = {
   'inspector.openStreetMap': 'OpenStreetMap',
   'inspector.website': '打开网站',
   'inspector.saveToCollection': '保存到收藏',
+  'inspector.saveToCollectionShort': '收藏',
   'inspector.savedToCollection': '已保存',
   'inspector.addRes': '预订',
   'inspector.editRes': '编辑预订',

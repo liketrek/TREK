@@ -8,10 +8,11 @@ import { tripTagRepo } from '../repo/tripTagRepo'
  * Eviction: trips where end_date < today - 7 days.
  * File blobs: all non-photo files (MIME type != image/*) for cached trips.
  *
- * Call syncAll() on:
- *   - login success
- *   - trip list refresh (DashboardPage)
- *   - WS reconnect (phase 7)
+ * syncAll() runs on:
+ *   - every sign-in and the session restored on app start (authStore, once per session;
+ *     the restored one skips the trips synced within the last hour)
+ *   - the network coming back or work-offline being lifted (syncTriggers)
+ *   - Re-sync and switching a trip on in the offline settings
  */
 import { tripsApi, tagsApi, categoriesApi, toursApi } from '../api/client'
 import { tourVisitsApi } from '../api/tourVisits'
@@ -31,6 +32,7 @@ import {
 import { prefetchPlacesForTrip } from './placePrefetcher'
 import { prefetchTilesForTrip } from './tilePrefetcher'
 import { isAuthed, trackSyncSession } from './authGate'
+import { mutationQueue } from './mutationQueue'
 import { isEffectivelyOffline } from './networkMode'
 import { getOfflinePrefs, isTripOfflineEnabled, isTripPinned, setTripOfflineEnabled, setTripPinned } from './offlinePrefs'
 import { keepOfflineShellFresh } from '../native/offlineShell'
@@ -116,8 +118,23 @@ function isVideo(file: TripFile): boolean {
 
 // ── Core logic ────────────────────────────────────────────────────────────────
 
-/** Fetch bundle + write all entities for one trip into Dexie. */
-async function syncTrip(tripId: number, isCurrent: () => boolean): Promise<void> {
+// Trips to download again once their own writes, queued during the last sync, were sent.
+const _leftOut = new Set<number>()
+
+const logFailedTrip = (tripId: number) => (err: unknown) => console.error(`[tripSync] failed for trip ${tripId}:`, err)
+
+/**
+ * Fetch bundle + write all entities for one trip into Dexie. A stored trip with
+ * queued writes is passed over unless `always` is set, and read again by
+ * syncLeftOut once they were sent. Downloaded all the same, the rows those
+ * writes changed stay as they are here (see replaceTripRows).
+ */
+async function syncTrip(tripId: number, isCurrent: () => boolean, always = false): Promise<void> {
+  _leftOut.delete(tripId)
+  if (await mutationQueue.hasWaitingWrites(tripId)) {
+    _leftOut.add(tripId)
+    if (!always && (await offlineDb.syncMeta.get(tripId))) return
+  }
   if (!isCurrent()) return
   const bundle = await tripsApi.bundle(tripId) as TripBundle
 
@@ -145,8 +162,8 @@ async function syncTrip(tripId: number, isCurrent: () => boolean): Promise<void>
   // the cached places for this trip's area are still current. Losing it on every
   // sync meant the prefetch re-downloaded the whole area (megabytes, and a bbox
   // query upstream) on every login, every reconnect and every manual sync, for
-  // data that had not changed. The two fields below keep being reset on purpose,
-  // exactly as before.
+  // data that had not changed. The tile fields stay for the same reason: the
+  // prefetch itself decides whether that area is still stored.
   const previous = await offlineDb.syncMeta.get(tripId)
   if (!isCurrent()) return
   await upsertSyncMeta({
@@ -154,7 +171,7 @@ async function syncTrip(tripId: number, isCurrent: () => boolean): Promise<void>
     tripId,
     lastSyncedAt: Date.now(),
     status: 'idle',
-    tilesBbox: null,
+    tilesBbox: previous?.tilesBbox ?? null,
     filesCachedCount: 0,
   })
 
@@ -325,6 +342,20 @@ async function reconcileTrips(trips: Trip[], archived: Trip[] | null, isCurrent:
   return trips.filter(t => shouldCache(t) && isTripOfflineEnabled(t.id))
 }
 
+/** How long a trip's last sync spares it the one on app start. */
+const START_SYNC_INTERVAL_MS = 60 * 60 * 1000
+
+/** The trips this device has not synced within the interval, the never synced ones included. */
+async function withoutRecentlySynced(trips: Trip[]): Promise<Trip[]> {
+  const metas = await offlineDb.syncMeta.bulkGet(trips.map(t => t.id))
+  const now = Date.now()
+  return trips.filter((_trip, index) => {
+    const age = now - (metas[index]?.lastSyncedAt ?? 0)
+    // A negative age is a clock that was set back: nothing to rely on.
+    return age < 0 || age >= START_SYNC_INTERVAL_MS
+  })
+}
+
 /**
  * Why a sync did nothing. The settings screen shows these: a run that never
  * started used to be indistinguishable from a run that stored everything, so
@@ -352,24 +383,29 @@ export const tripSyncManager = {
   /**
    * Sync all cache-eligible trips.
    * Evicts stale and user-disabled trips. Caches file blobs + map tiles in the
-   * background. No-ops when offline.
+   * background. No-ops when offline. `skipRecent` does not download the trips
+   * synced within the last hour again, so app starts in a row stay cheap; their
+   * files, tiles and places still go on where an earlier start was cut short.
    */
-  async syncAll(): Promise<SyncOutcome> {
+  async syncAll({ skipRecent = false }: { skipRecent?: boolean } = {}): Promise<SyncOutcome> {
     const skipped = skipReason()
     if (skipped) return skipped
     const isCurrent = trackSyncSession()
     _syncing = true
+    _leftOut.clear()
     try {
       const [{ trips }, archived] = await Promise.all([tripsApi.list() as Promise<{ trips: Trip[] }>, archivedTrips()])
       if (!isCurrent()) return signedOut
-      const toSync = await reconcileTrips(trips, archived, isCurrent)
+      const eligible = await reconcileTrips(trips, archived, isCurrent)
+      const toSync = skipRecent ? await withoutRecentlySynced(eligible) : eligible
+      if (!isCurrent()) return signedOut
 
       for (const trip of toSync) {
         if (!isCurrent()) return signedOut
         try {
           await syncTrip(trip.id, isCurrent)
         } catch (err) {
-          console.error(`[tripSync] failed for trip ${trip.id}:`, err)
+          logFailedTrip(trip.id)(err)
         }
       }
 
@@ -379,10 +415,9 @@ export const tripSyncManager = {
       categoriesApi.list().then(d => { if (isCurrent()) return upsertCategories(d.categories) }).catch(() => {})
 
       // Cache file blobs + map tiles in background (don't block syncAll)
-      const cacheTiles = getOfflinePrefs().cacheTiles
       const tileUrl = useSettingsStore.getState().settings.map_tile_url || undefined
       const cartoKey = useSettingsStore.getState().settings.carto_api_key || undefined
-      for (const trip of toSync) {
+      for (const trip of eligible) {
         if (!isCurrent()) return signedOut
         const files = await offlineDb.tripFiles.where('trip_id').equals(trip.id).toArray()
         cacheFilesForTrip(trip.id, files, isCurrent).catch(console.error)
@@ -402,22 +437,36 @@ export const tripSyncManager = {
       // "prepare for offline" still reported success having stored no place at
       // all.
       whenIdle(async () => {
-        for (const trip of toSync) {
-          if (!isCurrent() || !navigator.onLine) return
+        for (const trip of eligible) {
+          if (!isCurrent() || isEffectivelyOffline()) return
           const places = await offlineDb.places.where('trip_id').equals(trip.id).toArray()
           if (!isCurrent()) return
           // Tiles first when they are wanted: they are the bigger win, and the
-          // two should not compete for the connection.
-          if (cacheTiles) {
+          // two should not compete for the connection. Read per trip, so turning
+          // them off stops the ones still to come.
+          if (getOfflinePrefs().cacheTiles) {
             await prefetchTilesForTrip(trip.id, places, tileUrl, undefined, cartoKey).catch(console.error)
           }
-          if (!isCurrent()) return
+          if (!isCurrent() || isEffectivelyOffline()) return
           await prefetchPlacesForTrip(trip.id, places).catch(console.error)
         }
       })
       return { status: 'done', trips: toSync.length }
     } finally {
       _syncing = false
+    }
+  },
+
+  /**
+   * Download the trips an earlier sync found with queued writes, once those
+   * were sent. One that still holds some stays for the next call.
+   */
+  async syncLeftOut(): Promise<void> {
+    if (_leftOut.size === 0 || skipReason()) return
+    const isCurrent = trackSyncSession()
+    for (const tripId of [..._leftOut].filter(isTripOfflineEnabled)) {
+      if (!isCurrent()) return
+      await syncTrip(tripId, isCurrent).catch(logFailedTrip(tripId))
     }
   },
 
@@ -530,7 +579,7 @@ async function offlineTripCandidates(isCurrent: () => boolean, selectedTrip?: Tr
 }
 
 async function syncTripForOffline(trip: Trip, pin: boolean, isCurrent: () => boolean) {
-  await syncTrip(trip.id, isCurrent)
+  await syncTrip(trip.id, isCurrent, true)
   if (!isCurrent()) return false
   if (pin) {
     setTripOfflineEnabled(trip.id, true)

@@ -17,6 +17,7 @@ import { amountToInputString, currencyDecimals } from '../../utils/formatters'
 import { localIsoDate } from '../../utils/localDate'
 import type { ExpensePrefill } from './CostsPanel'
 import type { BudgetItem } from '../../types'
+import type { TripMember } from './BudgetPanelMemberChips'
 import type { CostsSettlement } from './costsModel'
 
 // The split and receipt fields guard their own precision on every keystroke, so the
@@ -131,6 +132,19 @@ export function knownPersonNames(
 export function formerParticipantRows<T extends { user_id: number }>(memberIds: number[], rows: T[], carriesMoney: (row: T) => boolean): T[] {
   const onTrip = new Set(memberIds)
   return rows.filter(r => !onTrip.has(r.user_id) && carriesMoney(r))
+}
+
+/**
+ * Whoever pays for an expense or shares it without being on the trip any more,
+ * as people the editor can list, so they can be taken off it (#3401).
+ */
+export function formerParticipantsOf(item: Pick<BudgetItem, 'payers' | 'members'> | null, memberIds: number[]): TripMember[] {
+  const named = [...(item?.members || []), ...(item?.payers || []).filter(p => p.amount !== 0)]
+  const byId = new Map<number, TripMember>()
+  for (const p of formerParticipantRows(memberIds, named, () => true)) {
+    if (!byId.has(p.user_id)) byId.set(p.user_id, { id: p.user_id, username: p.username || '?', avatar_url: p.avatar_url })
+  }
+  return [...byId.values()]
 }
 
 /**

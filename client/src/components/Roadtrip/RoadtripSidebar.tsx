@@ -1,5 +1,5 @@
 import { useElementSize } from '../../hooks/useElementSize'
-import React, { useMemo, useState } from 'react'
+import React, { useCallback, useMemo, useRef, useState } from 'react'
 import type { RefuelSearch } from './useRefuelSearch'
 import type { RefuelCandidate } from './refuelSuggestion'
 import type { DryPoint } from './roadtripModel'
@@ -27,6 +27,7 @@ import { DriveBand, SpillBlock } from './RoadtripSidebarDriveBands'
 import { BookendStop, DayBookingList, RideBlock, TerminalStop, UndatedRides } from './RoadtripSidebarBookingRows'
 import { RouteViaStop, ServiceStop, Stop, type StopVehicle } from './RoadtripSidebarStopRows'
 import { DayHeader, TripSummary } from './RoadtripSidebarHeaders'
+import { scrollDayIntoView, useOpenOnToday } from '../Planner/useOpenOnToday'
 
 interface RoadtripSidebarProps {
   onFocusPoint?: (lat: number, lng: number) => void
@@ -116,6 +117,9 @@ interface RoadtripSidebarProps {
    * right to it they stay plain rather than being a button that does nothing (#2012).
    */
   canEditBookings?: boolean
+  /** The planner's selected day; the rail opens on today only while there is none. */
+  selectedDayId?: number | null
+  onSelectDay?: (dayId: number, skipFit?: boolean) => void
 }
 
 /**
@@ -616,7 +620,7 @@ function QuietDaySection({ day, onMoveStopToDay, drag }: {
 export default function RoadtripSidebar({
   routes, selectedAssignmentId, onSelectStop, onOpenBooking, canEditBookings, reservations, onReorderStop, onMoveStopToDay, onAskAlternatives, openAlternatives, onEditStay,
   onSetStopKind, onSetStopFill, onFollowTrack, viaCounts, trackNames, refuel, onAskRefuel, onAcceptRefuel,
-  collapsedDayIds, onToggleDay, onFocusPoint,
+  collapsedDayIds, onToggleDay, onFocusPoint, selectedDayId, onSelectDay,
 }: RoadtripSidebarProps): React.ReactElement {
   const { t } = useTranslation()
   const rail = useElementSize<HTMLDivElement>()
@@ -637,6 +641,23 @@ export default function RoadtripSidebar({
   // A booking pinned to a stop on another day is listed at that stop only (#2604).
   const stopDays = useMemo(() => stopDaysOf(routes.days), [routes.days])
   const undated = useMemo(() => undatedRides(reservations ?? []), [reservations])
+
+  const scrollRef = useRef<HTMLDivElement | null>(null)
+  const cardRefs = useRef(new Map<number, HTMLElement>())
+  const cardRef = (dayId: number) => (el: HTMLElement | null) => {
+    if (el) cardRefs.current.set(dayId, el)
+    else cardRefs.current.delete(dayId)
+  }
+  const cards = useMemo(
+    () => [...routes.days, ...routes.quietDays].filter(d => d.dayId > 0).map(d => ({ id: d.dayId, date: d.date })),
+    [routes.days, routes.quietDays],
+  )
+  const jumpToDay = useCallback((dayId: number) => {
+    onSelectDay?.(dayId, true)
+    if (collapsedDayIds?.has(dayId)) onToggleDay?.(dayId)
+    requestAnimationFrame(() => scrollDayIntoView(scrollRef.current, cardRefs.current.get(dayId)))
+  }, [onSelectDay, collapsedDayIds, onToggleDay])
+  useOpenOnToday(cards, selectedDayId, jumpToDay)
 
   // Nothing to total up, so nothing pretends to: no "0 km" standing above "No route yet".
   if (routes.days.length === 0) {
@@ -674,44 +695,48 @@ export default function RoadtripSidebar({
         <UndatedRides rides={undated} onOpenBooking={onOpenBooking} />
       </div>
       <div
+        ref={scrollRef}
         className="roadtrip-rail-scroll flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto pb-3.5"
         data-fade-top={scrolled || undefined}
         onScroll={event => setScrolled(event.currentTarget.scrollTop > 1)}
       >
         {routes.days.map(day => (
-          <DaySection
-            key={day.dayId}
-            day={day}
-            narrow={narrow}
-            onFocusPoint={onFocusPoint}
-            selectedAssignmentId={selectedAssignmentId}
-            onSelectStop={onSelectStop}
-            onReorderStop={onReorderStop}
-            onMoveStopToDay={onMoveStopToDay}
-            drag={drag}
-            onAskAlternatives={onAskAlternatives}
-            openAlternatives={openAlternatives}
-            onOpenBooking={onOpenBooking}
-            canEditBookings={canEditBookings}
-            reservations={reservations}
-            dayOrder={dayOrder}
-            stopDays={stopDays}
-            onEditStay={onEditStay}
-            onSetStopKind={onSetStopKind}
-            onSetStopFill={onSetStopFill}
-            onFollowTrack={day.dayId < 0 ? undefined : onFollowTrack}
-            viaCount={viaCounts?.[day.dayId] ?? 0}
-            trackName={trackNames?.[day.dayId]}
-            refuel={refuel}
-            onAskRefuel={onAskRefuel}
-            onAcceptRefuel={onAcceptRefuel}
-            loading={routes.loading}
-            collapsed={collapsedDayIds?.has(day.dayId)}
-            onToggle={onToggleDay ? () => onToggleDay(day.dayId) : undefined}
-          />
+          <div key={day.dayId} ref={cardRef(day.dayId)} className="shrink-0">
+            <DaySection
+              day={day}
+              narrow={narrow}
+              onFocusPoint={onFocusPoint}
+              selectedAssignmentId={selectedAssignmentId}
+              onSelectStop={onSelectStop}
+              onReorderStop={onReorderStop}
+              onMoveStopToDay={onMoveStopToDay}
+              drag={drag}
+              onAskAlternatives={onAskAlternatives}
+              openAlternatives={openAlternatives}
+              onOpenBooking={onOpenBooking}
+              canEditBookings={canEditBookings}
+              reservations={reservations}
+              dayOrder={dayOrder}
+              stopDays={stopDays}
+              onEditStay={onEditStay}
+              onSetStopKind={onSetStopKind}
+              onSetStopFill={onSetStopFill}
+              onFollowTrack={day.dayId < 0 ? undefined : onFollowTrack}
+              viaCount={viaCounts?.[day.dayId] ?? 0}
+              trackName={trackNames?.[day.dayId]}
+              refuel={refuel}
+              onAskRefuel={onAskRefuel}
+              onAcceptRefuel={onAcceptRefuel}
+              loading={routes.loading}
+              collapsed={collapsedDayIds?.has(day.dayId)}
+              onToggle={onToggleDay ? () => onToggleDay(day.dayId) : undefined}
+            />
+          </div>
         ))}
         {routes.quietDays.map(day => (
-          <QuietDaySection key={`quiet-${day.dayId}`} day={day} onMoveStopToDay={onMoveStopToDay} drag={drag} />
+          <div key={`quiet-${day.dayId}`} ref={cardRef(day.dayId)} className="shrink-0">
+            <QuietDaySection day={day} onMoveStopToDay={onMoveStopToDay} drag={drag} />
+          </div>
         ))}
       </div>
     </div>

@@ -7,6 +7,7 @@ import { getApiErrorMessage } from '../../types'
 import { withFallbackFx } from '../../hooks/useExchangeRates'
 import { notify } from '../notify'
 import { orderBudgetByCategories } from './budgetOrder'
+import { withReceiptsOf } from '../../utils/placeFiles'
 
 type SetState = StoreApi<TripStoreState>['setState']
 type GetState = StoreApi<TripStoreState>['getState']
@@ -60,7 +61,8 @@ export const createBudgetSlice = (set: SetState, get: GetState): BudgetSlice => 
     try {
       const result = await budgetRepo.update(tripId, id, withFallbackFx(data, openTripCurrency(get, tripId)))
       set(state => ({
-        budgetItems: state.budgetItems.map(item => item.id === id ? result.item : item)
+        budgetItems: state.budgetItems.map(item => item.id === id ? result.item : item),
+        ...(result.item.receipts && { files: withReceiptsOf(state.files, id, result.item.receipts) }),
       }))
       // The booking mirrors its expenses' total, so any edit of an expense on one
       // (total, currency, payers) or a link that moved (#2084) changes its card.
@@ -78,6 +80,7 @@ export const createBudgetSlice = (set: SetState, get: GetState): BudgetSlice => 
     set(state => ({ budgetItems: state.budgetItems.filter(item => item.id !== id) }))
     try {
       await budgetRepo.delete(tripId, id)
+      set(state => ({ files: withReceiptsOf(state.files, id, []) }))
     } catch (err: unknown) {
       set({ budgetItems: prev })
       throw new Error(getApiErrorMessage(err, 'Error deleting budget item'))

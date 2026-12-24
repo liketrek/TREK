@@ -89,6 +89,9 @@ const tours: TranslationStrings = {
   'tours.detail.minAltitude': 'En düşük rakım',
   'tours.detail.maxAltitude': 'En yüksek rakım',
   'tours.detail.ascent': 'Toplam yükselme',
+  'tours.shape.outAndBack': 'Gidiş dönüş',
+  'tours.shape.loop': 'Döngü',
+  'tours.shape.turn': 'Dönüş noktası',
   'tours.detail.descent': 'Toplam alçalma',
   'tours.detail.navigationHint': 'Navigasyon yürüyüşün başlangıç noktasını açar; rota boyunca yol tarifi vermez.',
   'tours.detail.openRoute': 'Rotayı bir harita uygulamasında aç',
@@ -574,6 +577,12 @@ const tours: TranslationStrings = {
   'tours.bike.ways.way.path': 'Patika',
   'tours.bike.ways.way.ferry': 'Feribot',
   'tours.bike.ways.way.other': 'Diğer',
+  'tours.bike.ways.network': 'İşaretli bisiklet rotaları',
+  'tours.bike.ways.network.signed': 'İşaretli bir rotada',
+  'tours.bike.ways.network.none': 'İşaretli bir rotada değil',
+  'tours.bike.ways.network.unknown': 'Veride yok',
+  'tours.bike.ways.network.infoLabel': 'İşaretli bisiklet rotası sayılan nedir',
+  'tours.bike.ways.network.info': "Bisiklet rotaları, haritacıların OpenStreetMap'e girdiği haliyle.",
   'tours.bike.ways.loading': 'Rota boyunca yollar okunuyor…',
   'tours.bike.ways.offline': 'Zemin ve parkur zorlukları için bağlantı gerekir.',
   'tours.bike.ways.failed': 'Rota boyunca yollar okunamadı. Rotanın kendisi değişmez.',
@@ -678,7 +687,6 @@ const tours: TranslationStrings = {
   'tours.gpxExport.noRoute': 'Bu turun dışa aktarılacak kayıtlı bir rotası yok.',
   'tours.gpxExport.failed': 'GPX dosyası oluşturulamadı.',
   'tours.gpxExport.share': 'GPX paylaş',
-  'tours.gpxExport.shareShort': 'Paylaş',
   'tours.gpxExport.shareSaveFirst': 'GPX olarak paylaşmak için önce turu kaydet',
   'tours.gpxExport.shareReady': "GPX dosyası hazır. Paylaşım penceresini açmak için Paylaş'a bir kez daha dokun.",
   'tours.gpxExport.shareFailed': 'Paylaşım olmadı. GPX dosyası yine de indirilebilir.',
@@ -1512,5 +1520,46 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'Liste, aradığınız görünümü gösteriyor. Bu görünüm için yeniden arayın.',
   'tours.horse.dialog.adoptGapHint':
     'Önce boşluğu elle çizilen bir bölümle birleştirin ya da turunuzun bittiği yerde başlayan bir bölüm seçin.',
+  'tours.conversion.mergeTitle': 'Diğer izlerle birlikte planla',
+  'tours.conversion.mergeHint':
+    'Bu seyahatten başka içe aktarılmış izler ekle. Tek bir tur olarak planlanırlar ve yönlendirici aralarındaki boşlukları kapatır.',
+  'tours.conversion.mergeAddTrack': '{name} ekle',
+  'tours.conversion.mergeUp': 'İzi yukarı taşı',
+  'tours.conversion.mergeDown': 'İzi aşağı taşı',
+  'tours.conversion.mergeRemove': 'İzi kaldır',
+  'tours.conversion.mergePieces': 'İzler',
+  'tours.conversion.mergeGaps': 'Kapatılan boşluklar',
+  'tours.conversion.adoptHintMerged': 'Tüm izlerden geçen yeni bir tur planlar; içe aktarımlar olduğu gibi kalır.',
+  'tours.conversion.mergeGap': 'Bu izden önce {distance} boşluk',
+  'tours.conversion.mergeGapLarge':
+    '{from} ile {to} arasında {distance} uzun boşluk. Yönlendirici onu bulduğu yollarla doldurur; bu uzun bir dolambaç olabilir. Turu benimsemeden önce bu bölümü haritada kontrol et.',
+  'tours.conversion.mergeFull':
+    'Daha fazla iz sığmıyor: bir tur bundan fazla kontrol noktasından geçecek şekilde planlanamaz.',
+  'tours.stages.suggest.title': 'Etap öner',
+  'tours.stages.suggest.by': 'Şuna göre böl',
+  'tours.stages.suggest.byDistance': 'Mesafe',
+  'tours.stages.suggest.byGain': 'Tırmanış',
+  'tours.stages.suggest.perStage': 'Etap başına en fazla',
+  'tours.stages.suggest.action': 'Öner',
+  'tours.stages.suggest.hint': 'Rotayı eşit böler. Önce bir önizleme görürsünüz.',
+  'tours.stages.suggest.noRoute': 'Rota planlandığında etap önerilebilir.',
+  'tours.stages.suggest.tooShort': 'Turun tamamı tek bir etaba sığıyor.',
+  'tours.stages.suggest.noPlace':
+    'Bu rotada hiçbir etap bitemez, çünkü bölümleri sabit veya elle çizilmiş. Bir etabın bitebileceği yere durak ekle.',
+  'tours.stages.suggest.over':
+    'Bazı etaplar bundan uzun çıkıyor. Bir etap sabit veya elle çizilmiş bir bölümde bitemez ve bir turda en fazla {max} etap olur.',
+  'tours.stages.suggest.preview': 'Önerilen etaplar',
+  'tours.stages.suggest.newStop': 'Yeni durak',
+  'tours.stages.suggest.newStopsNote':
+    'Bir etabın sonuna yakın durak yoksa oraya yeni bir durak konur. Ardından rota yeni duraklardan geçecek şekilde yeniden planlanır ve biraz değişebilir.',
+  'tours.stages.suggest.atStops': 'Her etap turun zaten sahip olduğu bir durakta biter. Rota olduğu gibi kalır.',
+  'tours.stages.suggest.apply': 'Uygula',
+  'tours.stages.suggest.outcome.measuring':
+    'Etaplar belirlendi. Rota yeni duraklardan geçecek şekilde yeniden planlanıyor.',
+  'tours.stages.suggest.outcome.set': 'Etaplar belirlendi.',
+  'tours.stages.suggest.outcome.measured': 'Etaplar belirlendi. Yeni duraklar rotayı şu kadar değiştiriyor:',
+  'tours.stages.suggest.outcome.unchanged': 'Etaplar belirlendi. Yeni duraklar rotayı neredeyse olduğu gibi bırakıyor.',
+  'tours.stages.suggest.outcome.unmeasured':
+    'Etaplar belirlendi. Yeni durakların rotayı ne kadar değiştirdiği hesaplanamadı.',
 };
 export default tours;

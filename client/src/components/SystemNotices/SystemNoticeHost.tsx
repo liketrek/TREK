@@ -39,7 +39,7 @@ const KEY_SHAPE = /^[a-z0-9_-]+(\.[a-z0-9_-]+)+$/i;
  * notice for that very version arrives naming keys the old bundle never had. What is drawn
  * is then `system_notice.release_notes.headline` where the headline belongs, on the one
  * notice whose whole job is to be read once per release. Worse, a dismissal in that window
- * is a real one: it is `per-version`, so whoever closes the gibberish never sees the notes.
+ * is a real one: it holds until the next minor release, so whoever closes the gibberish never sees the notes.
  *
  * So a notice made only of unresolved keys waits. Nothing is spent by waiting — a notice is
  * used up by `POST /dismiss` and by nothing else — and `App.tsx` reloads the page as soon

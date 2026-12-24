@@ -8,7 +8,12 @@ import { UserNoticeDismissalsRepository } from '../../db/repositories/UserNotice
 import { UsersRepository } from '../../db/repositories/Users.repository';
 import { evaluate } from '../../systemNotices/conditions';
 import { SYSTEM_NOTICES } from '../../systemNotices/registry';
-import { getCurrentAppVersion, isNoticeVersionActive, severityWeight } from '../../systemNotices/service';
+import {
+  getCurrentAppVersion,
+  isDismissalCurrent,
+  isNoticeVersionActive,
+  severityWeight,
+} from '../../systemNotices/service';
 import type { SystemNotice } from '../../systemNotices/types';
 import { AddonsService } from '../addons/addons.service';
 import { RuntimeEnvService } from '../app-config/runtime-env.service';
@@ -143,22 +148,8 @@ export class SystemNoticesService {
       managed: this.env.isManaged(),
       settingFlag: (key: string) => settingFlags.get(key) ?? false,
     };
-    // Full versions, the prerelease part included: a dismissal on 5.0.0-pre.2 is older
-    // than 5.0.0, so whoever tried a prerelease still gets the notes of the release.
-    const fullVersion = (v: string | null | undefined) =>
-      semver.valid(v ?? '') ?? semver.coerce(v ?? '')?.version ?? '0.0.0';
-    const appVer = fullVersion(currentAppVersion);
-
-    const isStillDismissed = (n: SystemNotice): boolean => {
-      if (!dismissals.has(n.id)) return false;
-      if (n.recurring === 'per-version') {
-        // Re-show once the running app version moves past the version it was last dismissed at,
-        // so a per-version notice surfaces again on each install/upgrade.
-        const dismissedVer = fullVersion(dismissals.get(n.id));
-        return semver.gte(dismissedVer, appVer);
-      }
-      return true; // default: permanent one-time dismissal
-    };
+    const isStillDismissed = (n: SystemNotice): boolean =>
+      dismissals.has(n.id) && isDismissalCurrent(n.recurring, dismissals.get(n.id), currentAppVersion);
 
     return SYSTEM_NOTICES.filter((n) => {
       if (isStillDismissed(n)) return false;

@@ -91,6 +91,9 @@ const tours: TranslationStrings = {
   'tours.detail.minAltitude': 'Legkisebb tengerszint feletti magasság',
   'tours.detail.maxAltitude': 'Legnagyobb tengerszint feletti magasság',
   'tours.detail.ascent': 'Szintemelkedés',
+  'tours.shape.outAndBack': 'Oda-vissza',
+  'tours.shape.loop': 'Körút',
+  'tours.shape.turn': 'Fordulópont',
   'tours.detail.descent': 'Szintcsökkenés',
   'tours.detail.navigationHint': 'A navigáció a túra kiindulópontját nyitja meg; nem vezet végig az útvonalon.',
   'tours.detail.openRoute': 'Útvonal megnyitása térképalkalmazásban',
@@ -581,6 +584,12 @@ const tours: TranslationStrings = {
   'tours.bike.ways.way.path': 'Ösvény',
   'tours.bike.ways.way.ferry': 'Komp',
   'tours.bike.ways.way.other': 'Egyéb',
+  'tours.bike.ways.network': 'Kitáblázott kerékpárútvonalak',
+  'tours.bike.ways.network.signed': 'Kitáblázott útvonalon',
+  'tours.bike.ways.network.none': 'Nincs kitáblázott útvonalon',
+  'tours.bike.ways.network.unknown': 'Nincs az adatokban',
+  'tours.bike.ways.network.infoLabel': 'Mi számít kitáblázott kerékpárútvonalnak',
+  'tours.bike.ways.network.info': 'Kerékpáros útvonalak úgy, ahogy a térképezők felvették őket az OpenStreetMapbe.',
   'tours.bike.ways.loading': 'Az útvonal mentén lévő utak beolvasása…',
   'tours.bike.ways.offline': 'A burkolathoz és a nehézséghez kapcsolat kell.',
   'tours.bike.ways.failed': 'Az útvonal menti utakat nem sikerült beolvasni. Maga az útvonal nem változik.',
@@ -688,7 +697,6 @@ const tours: TranslationStrings = {
   'tours.gpxExport.noRoute': 'Ennek a túrának nincs exportálható mentett útvonala.',
   'tours.gpxExport.failed': 'A GPX-fájlt nem sikerült létrehozni.',
   'tours.gpxExport.share': 'GPX megosztása',
-  'tours.gpxExport.shareShort': 'Megosztás',
   'tours.gpxExport.shareSaveFirst': 'Előbb mentsd a túrát, hogy GPX-ként megoszthasd',
   'tours.gpxExport.shareReady': 'A GPX-fájl kész. Koppints még egyszer a Megosztásra a megosztási ablak megnyitásához.',
   'tours.gpxExport.shareFailed': 'A megosztás nem sikerült. A GPX-fájl továbbra is letölthető.',
@@ -1532,5 +1540,47 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'A lista a keresett nézetet mutatja. Keress újra ezen a nézeten.',
   'tours.horse.dialog.adoptGapHint':
     'Először zárd le a hézagot egy kézi szakasszal, vagy válassz olyan szakaszt, amely ott kezdődik, ahol a lovaglásod véget ér.',
+  'tours.conversion.mergeTitle': 'Tervezés más nyomvonalakkal együtt',
+  'tours.conversion.mergeHint':
+    'Adj hozzá további importált nyomvonalakat ebből az utazásból. Egy túraként tervezzük őket, a hézagokat pedig az útvonaltervező zárja be.',
+  'tours.conversion.mergeAddTrack': '{name} hozzáadása',
+  'tours.conversion.mergeUp': 'Nyomvonal feljebb',
+  'tours.conversion.mergeDown': 'Nyomvonal lejjebb',
+  'tours.conversion.mergeRemove': 'Nyomvonal eltávolítása',
+  'tours.conversion.mergePieces': 'Nyomvonalak',
+  'tours.conversion.mergeGaps': 'Bezárt hézagok',
+  'tours.conversion.adoptHintMerged': 'Új túrát tervez az összes nyomvonalon át; az importok változatlanok maradnak.',
+  'tours.conversion.mergeGap': '{distance} hézag e nyomvonal előtt',
+  'tours.conversion.mergeGapLarge':
+    'Hosszú, {distance} hézag {from} és {to} között. Az útvonaltervező a talált utakon tölti ki, ami hosszú kerülő lehet. Mielőtt átveszed a túrát, nézd meg ezt a szakaszt a térképen.',
+  'tours.conversion.mergeFull': 'Több nyomvonal nem fér el: egy túra nem tervezhető ennél több ellenőrzőponton át.',
+  'tours.stages.suggest.title': 'Szakaszok javaslata',
+  'tours.stages.suggest.by': 'Felosztás eszerint',
+  'tours.stages.suggest.byDistance': 'Távolság',
+  'tours.stages.suggest.byGain': 'Emelkedés',
+  'tours.stages.suggest.perStage': 'Szakaszonként legfeljebb',
+  'tours.stages.suggest.action': 'Javaslat',
+  'tours.stages.suggest.hint': 'Egyenletesen felosztja az útvonalat. Előbb egy előnézetet látsz.',
+  'tours.stages.suggest.noRoute': 'Szakaszokat akkor lehet javasolni, ha az útvonal már meg van tervezve.',
+  'tours.stages.suggest.tooShort': 'Az egész túra belefér egy szakaszba.',
+  'tours.stages.suggest.noPlace':
+    'Ezen az útvonalon nem érhet véget szakasz, mert a részei rögzítettek vagy kézzel rajzoltak. Adj hozzá megállót ott, ahol egy szakasz véget érhet.',
+  'tours.stages.suggest.over':
+    'Néhány szakasz ennél hosszabb lesz. Rögzített vagy kézzel rajzolt részen nem érhet véget szakasz, és egy túrának legfeljebb {max} szakasza lehet.',
+  'tours.stages.suggest.preview': 'Javasolt szakaszok',
+  'tours.stages.suggest.newStop': 'Új megálló',
+  'tours.stages.suggest.newStopsNote':
+    'Ahol egy szakasz végéhez közel nincs megálló, oda új megálló kerül. Ezután az útvonalat az új megállókon át újratervezi, így kissé változhat.',
+  'tours.stages.suggest.atStops':
+    'Minden szakasz olyan megállónál ér véget, amely már a túra része. Az útvonal változatlan marad.',
+  'tours.stages.suggest.apply': 'Alkalmazás',
+  'tours.stages.suggest.outcome.measuring':
+    'A szakaszok beállítva. Az útvonal újratervezése az új megállókon át folyik.',
+  'tours.stages.suggest.outcome.set': 'A szakaszok beállítva.',
+  'tours.stages.suggest.outcome.measured': 'A szakaszok beállítva. Az új megállók ennyivel változtatják az útvonalat:',
+  'tours.stages.suggest.outcome.unchanged':
+    'A szakaszok beállítva. Az új megállók szinte változatlanul hagyják az útvonalat.',
+  'tours.stages.suggest.outcome.unmeasured':
+    'A szakaszok beállítva. Nem sikerült kiszámolni, mennyit változtatnak az új megállók az útvonalon.',
 };
 export default tours;

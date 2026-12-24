@@ -1,6 +1,7 @@
 // FE-ATLAS2-PAINT-101 to FE-ATLAS2-PAINT-120: the country and region names placed
 // over the globe, their collision rules and how their elements are reused.
 import { beforeEach, describe, expect, it } from 'vitest';
+import { cssNorm } from '../../../tests/helpers/css';
 import type { AtlasMeshManifest, GlobeEngine, RegionIndex } from './GlobeEngine';
 import { placeLabels, type GlobeLabel } from './globeLabels';
 
@@ -112,7 +113,7 @@ describe('placeLabels: country names', () => {
     expect(el.className).toBe('atlas-globe-label text-caption');
     expect(el.textContent).toBe('Name FR');
     expect(el.dataset.region).toBe('');
-    expect(el.style.transform).toBe('translate3d(100.0px, 200.0px, 0) translate(-50%, -50%)');
+    expect(cssNorm(el.style.transform)).toBe(cssNorm('translate3d(100.0px, 200.0px, 0) translate(-50%, -50%)'));
     expect(el.style.opacity).toBe('1');
   });
 
@@ -199,7 +200,7 @@ describe('placeLabels: country names', () => {
     placeLabels(host, pool, engine, nameOf);
     expect(pool).toHaveLength(1);
     expect(pool[0].el).toBe(el);
-    expect(el.style.transform).toBe('translate3d(150.0px, 120.0px, 0) translate(-50%, -50%)');
+    expect(cssNorm(el.style.transform)).toBe(cssNorm('translate3d(150.0px, 120.0px, 0) translate(-50%, -50%)'));
   });
 
   it('FE-ATLAS2-PAINT-111: a name that goes hides its element, and the next new name reuses it', () => {

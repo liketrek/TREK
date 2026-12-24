@@ -1,4 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
+import { backgroundOf } from '../../../tests/helpers/css';
 import { fireEvent, render, screen } from '../../../tests/helpers/render';
 import { PackingTemplateOption } from './PackingTemplateOption';
 
@@ -25,7 +26,7 @@ describe('PackingTemplateOption', () => {
     fireEvent.mouseEnter(row);
     expect(row.style.background).toBe('var(--bg-tertiary)');
     fireEvent.mouseLeave(row);
-    expect(row.style.background).toBe('transparent');
+    expect(backgroundOf(row)).toBe('transparent');
   });
 
   it('fades the hover only when asked', () => {

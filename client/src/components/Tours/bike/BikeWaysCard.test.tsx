@@ -15,7 +15,7 @@ vi.mock('./useRouteWays', () => ({
   },
 }));
 
-// FE-TOUR-BIKECARD-001 to FE-TOUR-BIKECARD-009
+// FE-TOUR-BIKECARD-001 to FE-TOUR-BIKECARD-011
 
 const LINE: [number, number][] = [
   [47.0, 11.0],
@@ -26,9 +26,9 @@ const LINE: [number, number][] = [
 const WAYS: RouteWays = {
   line: LINE,
   edges: [
-    { from: 0, to: 1, lengthM: 600, surface: 'paved', way: 'cyclePath', sac: 'none', wayId: 1 },
-    { from: 1, to: 2, lengthM: 300, surface: 'gravel', way: 'track', sac: 'none', wayId: 2 },
-    { from: 2, to: 3, lengthM: 100, surface: 'ground', way: 'path', sac: 'none', wayId: 3 },
+    { from: 0, to: 1, lengthM: 600, surface: 'paved', way: 'cyclePath', sac: 'none', network: 'signed', wayId: 1 },
+    { from: 1, to: 2, lengthM: 300, surface: 'gravel', way: 'track', sac: 'none', network: 'signed', wayId: 2 },
+    { from: 2, to: 3, lengthM: 100, surface: 'ground', way: 'path', sac: 'none', network: 'none', wayId: 3 },
   ],
 };
 
@@ -89,6 +89,36 @@ describe('BikeWaysCard (BIK-01 to BIK-05)', () => {
     });
     fireEvent.click(row);
     expect(useTourRouteHighlightStore.getState().highlight).toBeNull();
+  });
+
+  it('FE-TOUR-BIKECARD-010: the share on signed cycle routes and off them, each pointing at its stretches', () => {
+    show({});
+    expect(screen.getByText('Signed cycle routes')).toBeInTheDocument();
+    const signed = screen.getByTestId('route-ways-row-network-signed');
+    expect(signed).toHaveTextContent('On a signed route');
+    expect(within(signed).getByText('90 %')).toBeInTheDocument();
+    expect(screen.getByTestId('route-ways-row-network-none')).toHaveTextContent('Not on a signed route');
+    fireEvent.click(signed);
+    expect(useTourRouteHighlightStore.getState().highlight).toMatchObject({
+      id: 'network-signed',
+      paint: 'networkSigned',
+    });
+  });
+
+  it('FE-TOUR-BIKECARD-012: a kind of way points at its stretches in its own colour', () => {
+    show({});
+    fireEvent.click(screen.getByTestId('route-ways-row-way-cyclePath'));
+    expect(useTourRouteHighlightStore.getState().highlight).toMatchObject({
+      id: 'way-cyclePath',
+      paint: 'wayCyclePath',
+    });
+  });
+
+  it('FE-TOUR-BIKECARD-011: no cycle route section where the router says nothing of them', () => {
+    show({ ways: { line: LINE, edges: WAYS.edges.map((edge) => ({ ...edge, network: 'unknown' as const })) } });
+    expect(screen.getByTestId('route-ways-row-surface-paved')).toBeInTheDocument();
+    expect(screen.queryByText('Signed cycle routes')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('route-ways-row-network-unknown')).not.toBeInTheDocument();
   });
 
   it('FE-TOUR-BIKECARD-003: a road bike tour names what is unpaved and shows it on the map', () => {

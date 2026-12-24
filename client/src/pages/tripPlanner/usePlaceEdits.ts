@@ -22,6 +22,8 @@ interface PlaceEditsOptions
   Pick<ReturnType<typeof useTourPlaceIds>, 'tourPlaceIds' | 'invalidateTourPlaceIds' | 'reloadTourPlaceIds'>,
   Pick<PlannerDialogs, 'editingPlace' | 'editingAssignmentId' | 'placeFormDayId' | 'placeFormPosition'>,
   Pick<RoadtripFeed, 'roadtripRoutes' | 'roadtripVias' | 'viaLiesBefore'> {
+  /** Whether Road trip is on screen: a place added to a day from there is a stop of the drive. */
+  driveShown: boolean
   /** The places the planner lists, without the stops the day lists leave out. */
   places: Place[]
   /** Every place of the trip, so a booked night is named whatever the lists leave out. */
@@ -48,7 +50,7 @@ export function usePlaceEdits(options: PlaceEditsOptions) {
     tripId, trip, can, tripActions, toast, t, editingPlace, editingAssignmentId, placeFormDayId, placeFormPosition,
     places, allPlaces, tripAccommodations, loadAccommodations, reservations, selectedDayId, selectedPlaceId, setSelectedPlaceId,
     toursEnabled, tourPlaceIds, invalidateTourPlaceIds, reloadTourPlaceIds, forgetPlace, pushUndo, updateRouteForDay,
-    roadtripRoutes, roadtripVias, viaLiesBefore,
+    roadtripRoutes, roadtripVias, viaLiesBefore, driveShown,
   } = options
   const [deletePlaceId, setDeletePlaceId] = useState<number | null>(null)
   const [deletePlaceIds, setDeletePlaceIds] = useState<number[] | null>(null)
@@ -173,8 +175,10 @@ export function usePlaceEdits(options: PlaceEditsOptions) {
           : null
         try {
           // With a position the stop lands where it will be driven past, not at the end
-          // of the day. The slice has taken one all along; nothing ever passed it.
-          await tripActions.assignPlaceToDay(tripId, dayId, place.id, position)
+          // of the day. The slice has taken one all along; nothing ever passed it. What
+          // Road trip adds is on the route whatever the trip's default: with a position from
+          // the drive, or from a form opened while the drive is on screen.
+          await tripActions.assignPlaceToDay(tripId, dayId, place.id, position, { onRoute: driveShown || position != null })
           // Awaited before the day re-routes: the routing effect reads the anchors against
           // the new stop list, so a correction landing after it would draw the wrong road
           // first and the right one a moment later.
@@ -205,7 +209,7 @@ export function usePlaceEdits(options: PlaceEditsOptions) {
       // exist a moment ago (#1298), the same way the booking modals work.
       return place?.id ? { id: place.id } : undefined
     }
-  }, [editingPlace, editingAssignmentId, placeFormDayId, placeFormPosition, roadtripRoutes.days, tripId, toast, pushUndo, updateRouteForDay, roadtripVias, viaLiesBefore])
+  }, [editingPlace, editingAssignmentId, placeFormDayId, placeFormPosition, roadtripRoutes.days, tripId, toast, pushUndo, updateRouteForDay, roadtripVias, viaLiesBefore, driveShown])
 
   const handleDeletePlace = useCallback(
     (placeId) => {

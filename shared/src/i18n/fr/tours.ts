@@ -94,6 +94,9 @@ const tours: TranslationStrings = {
   'tours.detail.minAltitude': 'Altitude minimale',
   'tours.detail.maxAltitude': 'Altitude maximale',
   'tours.detail.ascent': 'Dénivelé positif',
+  'tours.shape.outAndBack': 'Aller-retour',
+  'tours.shape.loop': 'Boucle',
+  'tours.shape.turn': 'Point de demi-tour',
   'tours.detail.descent': 'Dénivelé négatif',
   'tours.detail.navigationHint':
     "La navigation ouvre le point de départ du sentier ; elle ne vous guide pas le long de l'itinéraire.",
@@ -591,6 +594,13 @@ const tours: TranslationStrings = {
   'tours.bike.ways.way.path': 'Sentier',
   'tours.bike.ways.way.ferry': 'Bac',
   'tours.bike.ways.way.other': 'Autre',
+  'tours.bike.ways.network': 'Itinéraires cyclables balisés',
+  'tours.bike.ways.network.signed': 'Sur un itinéraire balisé',
+  'tours.bike.ways.network.none': 'Hors itinéraire balisé',
+  'tours.bike.ways.network.unknown': 'Absent des données',
+  'tours.bike.ways.network.infoLabel': 'Ce qui compte comme itinéraire cyclable balisé',
+  'tours.bike.ways.network.info':
+    'Les itinéraires cyclables tels que les contributeurs les ont saisis dans OpenStreetMap.',
   'tours.bike.ways.loading': "Lecture des voies le long de l'itinéraire…",
   'tours.bike.ways.offline': 'Le revêtement et la difficulté des sentiers demandent une connexion.',
   'tours.bike.ways.failed': "Impossible de lire les voies de l'itinéraire. L'itinéraire lui-même ne change pas.",
@@ -701,7 +711,6 @@ const tours: TranslationStrings = {
   'tours.gpxExport.noRoute': 'Cette sortie n’a pas d’itinéraire enregistré à exporter.',
   'tours.gpxExport.failed': 'Le fichier GPX n’a pas pu être créé.',
   'tours.gpxExport.share': 'Partager le GPX',
-  'tours.gpxExport.shareShort': 'Partager',
   'tours.gpxExport.shareSaveFirst': "Enregistre d'abord la sortie pour la partager en GPX",
   'tours.gpxExport.shareReady':
     'Le fichier GPX est prêt. Touche Partager encore une fois pour ouvrir le menu de partage.',
@@ -1562,5 +1571,49 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'La liste montre la vue que vous avez cherchée. Relancez la recherche pour celle-ci.',
   'tours.horse.dialog.adoptGapHint':
     "Comblez d'abord l'écart avec une section manuelle, ou choisissez une section qui commence là où votre balade se termine.",
+  'tours.conversion.mergeTitle': "Planifier avec d'autres traces",
+  'tours.conversion.mergeHint':
+    "Ajoutez d'autres traces importées de ce voyage. Elles sont planifiées comme une seule sortie, et le calcul d'itinéraire comble les écarts entre elles.",
+  'tours.conversion.mergeAddTrack': 'Ajouter {name}',
+  'tours.conversion.mergeUp': 'Monter la trace',
+  'tours.conversion.mergeDown': 'Descendre la trace',
+  'tours.conversion.mergeRemove': 'Retirer la trace',
+  'tours.conversion.mergePieces': 'Traces',
+  'tours.conversion.mergeGaps': 'Écarts comblés',
+  'tours.conversion.adoptHintMerged':
+    'Planifie une nouvelle sortie passant par toutes les traces ; les imports restent tels quels.',
+  'tours.conversion.mergeGap': 'Écart de {distance} avant cette trace',
+  'tours.conversion.mergeGapLarge':
+    "Long écart de {distance} entre {from} et {to}. Le calcul d'itinéraire le comble par les chemins qu'il trouve, ce qui peut faire un long détour. Vérifiez ce tronçon sur la carte avant d'adopter la sortie.",
+  'tours.conversion.mergeFull':
+    'Aucune autre trace ne tient : une sortie ne peut pas être planifiée par plus de points de contrôle.',
+  'tours.stages.suggest.title': 'Proposer des étapes',
+  'tours.stages.suggest.by': 'Répartir selon',
+  'tours.stages.suggest.byDistance': 'Distance', // same-as-en
+  'tours.stages.suggest.byGain': 'Dénivelé',
+  'tours.stages.suggest.perStage': 'Par étape au plus',
+  'tours.stages.suggest.action': 'Proposer',
+  'tours.stages.suggest.hint': "Répartit l'itinéraire de façon égale. Vous voyez d'abord un aperçu.",
+  'tours.stages.suggest.noRoute': "Les étapes peuvent être proposées une fois l'itinéraire planifié.",
+  'tours.stages.suggest.tooShort': 'Toute la sortie tient en une seule étape.',
+  'tours.stages.suggest.noPlace':
+    'Aucune étape ne peut finir sur cet itinéraire, car ses tronçons sont fixes ou tracés à la main. Ajoutez un arrêt là où une étape peut finir.',
+  'tours.stages.suggest.over':
+    'Certaines étapes sont plus longues. Aucune étape ne peut finir sur un tronçon fixe ou tracé à la main, et une sortie a au plus {max} étapes.',
+  'tours.stages.suggest.preview': 'Étapes proposées',
+  'tours.stages.suggest.newStop': 'Nouvel arrêt',
+  'tours.stages.suggest.newStopsNote':
+    "Là où aucun arrêt ne se trouve près de la fin d'une étape, un nouvel arrêt y est placé. L'itinéraire est ensuite recalculé en passant par les nouveaux arrêts et peut changer un peu.",
+  'tours.stages.suggest.atStops':
+    "Chaque étape se termine à un arrêt que l'itinéraire a déjà. L'itinéraire reste tel quel.",
+  'tours.stages.suggest.apply': 'Appliquer',
+  'tours.stages.suggest.outcome.measuring':
+    "Les étapes sont posées. L'itinéraire est recalculé en passant par les nouveaux arrêts.",
+  'tours.stages.suggest.outcome.set': 'Les étapes sont posées.',
+  'tours.stages.suggest.outcome.measured': "Les étapes sont posées. Les nouveaux arrêts modifient l'itinéraire de :",
+  'tours.stages.suggest.outcome.unchanged':
+    "Les étapes sont posées. Les nouveaux arrêts laissent l'itinéraire presque inchangé.",
+  'tours.stages.suggest.outcome.unmeasured':
+    "Les étapes sont posées. L'effet des nouveaux arrêts sur l'itinéraire n'a pas pu être calculé.",
 };
 export default tours;

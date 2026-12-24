@@ -11,9 +11,7 @@ import {
   Clock,
   CopyPlus,
   ExternalLink,
-  File,
   FileDown,
-  FileImage,
   FileText,
   Loader2,
   Minus,
@@ -35,16 +33,17 @@ import { translateApiError, useTranslation } from '../../i18n';
 import { useSettingsStore } from '../../store/settingsStore';
 import { useTripStore } from '../../store/tripStore';
 import type { Assignment, AssignmentsMap, Day, DistanceUnit, Place, TripFile } from '../../types';
-import { openFile } from '../../utils/fileDownload';
 import { filesForPlace } from '../../utils/placeFiles';
 import { analyzeRouteGeometry } from '../../utils/routeGeometry';
 import { formatDistance, formatElevation } from '../../utils/units';
 import { inheritedTrackColor, resolveTrackColor } from '../Map/trackColors';
+import { PlaceFileRows } from '../Planner/PlaceFileRows';
 import { BOX } from '../Planner/bookings/bookingParts';
 import { getNavigationTargets, navigationTargetLabel, openNavigationTarget } from '../Planner/placeNavigation';
 import { SoftPill, tintOf } from '../Planner/planParts';
+import { usePlaceFileRemoval, type PlaceFileRemovalOf } from '../Planner/usePlaceFileRemoval';
 import DetailShell, { type DetailShellProps } from '../shared/DetailShell';
-import { DeleteButton, DialogButton, DialogSection, FooterSpacer, fs } from '../shared/DialogShell';
+import { DeleteButton, DialogButton, DialogIconButton, DialogSection, FooterSpacer, fs } from '../shared/DialogShell';
 import ElevationProfile from '../shared/ElevationProfile';
 import { NavigationMenu } from '../shared/NavigationMenu';
 import { useToast } from '../shared/Toast';
@@ -52,8 +51,9 @@ import { Tooltip } from '../shared/Tooltip';
 import TrackColorPicker from '../shared/TrackColorPicker';
 import { focusRevealedEditor } from '../shared/dialogFocus';
 import { markdownLinkComponents } from '../shared/markdownLink';
-import { TourDayRowAvatar } from './TourDayRowFacts';
+import { useCardFold } from '../shared/useCardFold';
 import { TourGpxExportButton } from './TourGpxExportButton';
+import TourHeadAvatar from './TourHeadAvatar';
 import { TourRouteAppsButton } from './TourRouteAppsButton';
 import { TourTypeSections } from './TourTypeSections';
 import TourActivitySection from './activity/TourActivitySection';
@@ -122,13 +122,6 @@ interface TourDetailDialogProps extends TourPermissionProps {
 /** The pills of the head band: white like a place's, one fact each. */
 const HEAD_PILL =
   'inline-flex flex-none items-center gap-1 h-[22px] whitespace-nowrap rounded-full px-2 font-geist font-medium tabular-nums text-content-secondary bg-surface-card shadow-sm';
-
-function formatFileSize(bytes: number | null | undefined): string {
-  if (!bytes) return '';
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
-}
 
 function assignmentForSelectedDay(
   assignments: AssignmentsMap,
@@ -435,9 +428,11 @@ function useTourNameEditor(place: Place, onUpdatePlace?: TourDetailDialogProps['
 function TourNameHeading({
   place,
   onUpdatePlace,
+  collapsed,
 }: {
   place: Place;
   onUpdatePlace?: TourDetailDialogProps['onUpdatePlace'];
+  collapsed: boolean;
 }) {
   const { t } = useTranslation();
   const { editingName, setEditingName, nameDraft, setNameDraft, savingName, saveName } = useTourNameEditor(
@@ -480,12 +475,12 @@ function TourNameHeading({
   return (
     <div className="flex min-w-0 items-center gap-1.5">
       <h2
-        className="m-0 min-w-0 break-words font-bold leading-snug tracking-[-0.01em] text-content"
+        className={`m-0 min-w-0 font-bold leading-snug tracking-[-0.01em] text-content ${collapsed ? 'truncate' : 'break-words'}`}
         style={fs(17, 'subtitle')}
       >
         {place.name}
       </h2>
-      {onUpdatePlace && (
+      {onUpdatePlace && !collapsed && (
         <Tooltip label={t('common.edit')}>
           <button
             type="button"
@@ -544,6 +539,8 @@ export default function TourDetailDialog({
   });
   const { t } = useTranslation();
   const distanceUnit = useSettingsStore((state) => state.settings.distance_unit) ?? 'metric';
+  // Over the map it folds to its head like the place's card; the sheets it also opens in are drawn away instead.
+  const { collapsed, toggle: toggleCollapsed } = useCardFold(place.id);
   const [colorOpen, setColorOpen] = useState(false);
   const [navigationOpen, setNavigationOpen] = useState(false);
   const navigationAnchorRef = useRef<HTMLSpanElement>(null);
@@ -558,7 +555,9 @@ export default function TourDetailDialog({
   const inheritedColor = inheritedTrackColor(place);
   const assignment = assignmentForSelectedDay(assignments, selectedDayId, selectedAssignmentId, place.id);
   const tourDays = tourDaysOf(place.id, days, assignments);
-  const placeFiles = filesForPlace(files, place.id, [], assignment ? [assignment.id] : []);
+  const stopIds = assignment ? [assignment.id] : [];
+  const placeFiles = filesForPlace(files, place.id, [], stopIds);
+  const removalOf = usePlaceFileRemoval(canEdit ? place.id : null, stopIds);
   const navigationTargets = getNavigationTargets(place);
   const navigationLabel =
     navigationTargets.length === 1 ? navigationTargetLabel(navigationTargets[0], t) : t('inspector.navigation');
@@ -585,35 +584,24 @@ export default function TourDetailDialog({
 
   const header = (
     <>
-      <div className="relative flex-none">
-        <div className="rounded-full bg-surface-card p-[2.5px] shadow-sm">
-          <TourDayRowAvatar tour={tour} size={52} />
-        </div>
-        {/* The track colour, picked where it shows: a dot on the tile, the picker below the head. */}
-        <Tooltip label={t('tours.detail.trackColor')}>
-          <button
-            type="button"
-            onClick={() => {
-              if (canEdit && onUpdatePlace) setColorOpen((open) => !open);
-            }}
-            disabled={!canEdit || !onUpdatePlace}
-            aria-label={t('tours.detail.trackColor')}
-            aria-expanded={colorOpen}
-            className="absolute -bottom-0.5 -end-0.5 grid h-[20px] w-[20px] place-items-center rounded-full bg-surface-card shadow-sm ring-1 ring-edge-faint transition-transform enabled:hover:scale-110 disabled:cursor-default"
-          >
-            <span className="h-3 w-3 rounded-full" style={{ backgroundColor: trackColor }} />
-          </button>
-        </Tooltip>
-      </div>
+      <TourHeadAvatar
+        tour={tour}
+        trackColor={trackColor}
+        collapsed={collapsed}
+        colorOpen={colorOpen}
+        onToggleColor={canEdit && onUpdatePlace ? () => setColorOpen((open) => !open) : undefined}
+      />
       <div className="min-w-0 flex-1 pt-0.5">
-        <TourNameHeading place={place} onUpdatePlace={canEdit ? onUpdatePlace : undefined} />
-        <TourHeadPills
-          tour={tour}
-          trackColor={trackColor}
-          timeFields={timeFields}
-          times={times}
-          metrics={{ distanceKm: plan.distanceKm, gain: plan.gain, loss: plan.loss }}
-        />
+        <TourNameHeading place={place} onUpdatePlace={canEdit ? onUpdatePlace : undefined} collapsed={collapsed} />
+        {!collapsed && (
+          <TourHeadPills
+            tour={tour}
+            trackColor={trackColor}
+            timeFields={timeFields}
+            times={times}
+            metrics={{ distanceKm: plan.distanceKm, gain: plan.gain, loss: plan.loss }}
+          />
+        )}
       </div>
     </>
   );
@@ -717,6 +705,8 @@ export default function TourDetailDialog({
       header={header}
       footer={footer}
       onClose={onClose}
+      collapsed={collapsed}
+      onToggleCollapsed={desktopNonModal ? toggleCollapsed : undefined}
       closeLabel={t('common.close')}
       leftWidth={leftWidth}
       rightWidth={rightWidth}
@@ -807,7 +797,12 @@ export default function TourDetailDialog({
       )}
 
       <TourProvenanceBlock tripId={place.trip_id} tour={tour} canCheck={canEdit} onReimported={onSourceReimported} />
-      <TourFilesSection placeId={place.id} files={placeFiles} onFileUpload={canEdit ? onFileUpload : undefined} />
+      <TourFilesSection
+        placeId={place.id}
+        files={placeFiles}
+        removalOf={removalOf}
+        onFileUpload={canEdit ? onFileUpload : undefined}
+      />
     </Shell>
   );
 }
@@ -826,18 +821,13 @@ function SaveAsNewButton({ onSave }: { onSave: () => Promise<void> | void }) {
     }
   };
   return (
-    <Tooltip label={t('tours.copy.hint')}>
-      <span className="inline-flex">
-        <DialogButton
-          onClick={() => void save()}
-          disabled={saving}
-          icon={saving ? <Loader2 size={14} className="animate-spin" /> : <CopyPlus size={14} strokeWidth={2} />}
-          aria-label={t('tours.copy.action')}
-        >
-          <span className="max-sm:hidden">{t('common.copy')}</span>
-        </DialogButton>
-      </span>
-    </Tooltip>
+    <DialogIconButton
+      label={t('tours.copy.action')}
+      tooltip={t('tours.copy.hint')}
+      onClick={() => void save()}
+      disabled={saving}
+      icon={saving ? <Loader2 size={15} className="animate-spin" /> : <CopyPlus size={15} strokeWidth={2} />}
+    />
   );
 }
 
@@ -845,10 +835,12 @@ function SaveAsNewButton({ onSave }: { onSave: () => Promise<void> | void }) {
 function TourFilesSection({
   placeId,
   files,
+  removalOf,
   onFileUpload,
 }: {
   placeId: number;
   files: TripFile[];
+  removalOf: PlaceFileRemovalOf;
   /** Given only to someone who may change the tour. */
   onFileUpload?: (formData: FormData) => Promise<unknown>;
 }) {
@@ -888,7 +880,7 @@ function TourFilesSection({
       action={
         onFileUpload && (
           <label
-            className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-surface-card px-2 py-[2px] font-geist font-semibold text-content-muted shadow-sm transition-colors focus-within:ring-2 focus-within:ring-accent hover:text-content"
+            className="relative inline-flex cursor-pointer items-center gap-1 rounded-full bg-surface-card px-2 py-[2px] font-geist font-semibold text-content-muted shadow-sm transition-colors focus-within:ring-2 focus-within:ring-accent hover:text-content"
             style={fs(10.5)}
           >
             <input ref={fileInputRef} type="file" multiple className="sr-only" onChange={uploadFiles} />
@@ -922,29 +914,8 @@ function TourFilesSection({
           )}
         </button>
         {filesExpanded && placeFiles.length > 0 && (
-          <div className="flex flex-col gap-0.5 border-t border-edge-faint p-1">
-            {placeFiles.map((file) => (
-              <button
-                type="button"
-                key={file.id}
-                onClick={() => void openFile(file.url)}
-                className="flex w-full items-center gap-2 rounded-[8px] px-2 py-1.5 text-start transition-colors hover:bg-surface-hover"
-              >
-                {(file.mime_type || '').startsWith('image/') ? (
-                  <FileImage size={12} strokeWidth={2} className="flex-none text-content-muted" />
-                ) : (
-                  <File size={12} strokeWidth={2} className="flex-none text-content-muted" />
-                )}
-                <span className="min-w-0 flex-1 truncate text-content-secondary" style={fs(12, 'body')}>
-                  {file.original_name}
-                </span>
-                {file.file_size ? (
-                  <span className="flex-none tabular-nums text-content-faint" style={fs(11)}>
-                    {formatFileSize(file.file_size)}
-                  </span>
-                ) : null}
-              </button>
-            ))}
+          <div className="border-t border-edge-faint">
+            <PlaceFileRows files={placeFiles} removalOf={removalOf} />
           </div>
         )}
       </div>

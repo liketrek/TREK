@@ -696,6 +696,31 @@ describe('Tool: create_place_accommodation', () => {
     });
   });
 
+  it('refuses a member without place_edit, the right create_place asks for, and saves nothing', async () => {
+    const { user: owner } = await makeUser(orm);
+    const { user: member } = await makeUser(orm);
+    const trip = await makeTrip(orm, owner.id);
+    await addTripMember(orm, trip.id, member.id);
+    const day = await makeDay(orm, trip.id);
+    await setAppSetting(orm, 'perm_place_edit', 'trip_owner');
+    await invalidatePermissionsCache();
+    try {
+      await withHarness(member.id, async (h) => {
+        const result = await h.client.callTool({
+          name: 'create_place_accommodation',
+          arguments: { tripId: trip.id, name: 'Sneaked in', start_day_id: day.id, end_day_id: day.id },
+        });
+        expect(result.isError).toBe(true);
+        expect(await countRows(orm, Places, { trip: trip.id })).toBe(0);
+        expect(await countRows(orm, DayAccommodations, { trip: trip.id })).toBe(0);
+        expect(await countRows(orm, DayAssignments, { day: day.id })).toBe(0);
+      });
+    } finally {
+      await deleteRows(orm, AppSettings, { key: 'perm_place_edit' });
+      await invalidatePermissionsCache();
+    }
+  });
+
   it('reports the day-validation errors without creating anything', async () => {
     const { user } = await makeUser(orm);
     const trip = await makeTrip(orm, user.id);

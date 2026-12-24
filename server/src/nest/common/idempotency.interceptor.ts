@@ -44,7 +44,7 @@ import { finalize, mergeAll, switchMap } from 'rxjs/operators';
  * conversion opens up: the `inFlight` claim used to be race-free only because
  * `lookup` resolved inside the same macrotask as the call that checked it. Now
  * that `lookup` genuinely awaits, the claim is taken BEFORE the first await —
- * see `intercept`'s own comment — so a second concurrent request for the same
+ * see `claimOrWait`'s own comment — so a second concurrent request for the same
  * key always finds the first request's in-flight promise and waits, rather
  * than racing it to an empty `inFlight` map.
  */
@@ -52,10 +52,12 @@ import { finalize, mergeAll, switchMap } from 'rxjs/operators';
 const MUTATING_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE']);
 const MAX_KEY_LENGTH = 128;
 const MAX_CACHED_BODY_BYTES = 256 * 1024;
+/** How long a retry waits for a response that was sent but is still being stored. */
+const MAX_STORE_WAIT_MS = 30_000;
 
 /**
- * (user, method, path, key) of every request currently running, resolved when it
- * answers. In memory rather than a reservation row on purpose: the process
+ * (user, method, path, key) of every request currently running, resolved once its
+ * response is stored. In memory rather than a reservation row on purpose: the process
  * that claims a signature is always the one that releases it, so a crash
  * cannot leave a key wedged for the table's 30-day TTL.
  */
@@ -83,15 +85,31 @@ export class IdempotencyInterceptor implements NestInterceptor {
       throw new HttpException({ error: 'X-Idempotency-Key exceeds maximum length of 128 characters' }, 400);
     }
 
-    const signature = `${userId}|${req.method}|${req.path}|${key}`;
+    return this.claimOrWait(`${userId}|${req.method}|${req.path}|${key}`, key, userId, req, res, next);
+  }
+
+  /**
+   * Run the request, or wait for the one holding its signature and then ask
+   * again: by then there is a response to replay, or that request stored nothing
+   * (it failed, or it never went through res.json) and one waiter runs while any
+   * others wait for it in turn.
+   */
+  private async claimOrWait(
+    signature: string,
+    key: string,
+    userId: number,
+    req: Request,
+    res: Response,
+    next: CallHandler,
+  ): Promise<Observable<unknown>> {
     const pending = inFlight.get(signature);
     if (pending !== undefined) {
       // The wait stays inside the stream, where it was: `intercept` answers at
       // once with an Observable that only produces when the first request has.
-      // `afterPending` is async now (the store read is), so what switchMap emits
-      // is itself an Observable and needs the extra mergeAll to be flattened.
+      // What switchMap emits is itself an Observable and needs the extra
+      // mergeAll to be flattened.
       return from(pending).pipe(
-        switchMap(() => this.afterPending(signature, key, userId, req, res, next)),
+        switchMap(() => this.claimOrWait(signature, key, userId, req, res, next)),
         mergeAll(),
       );
     }
@@ -120,28 +138,9 @@ export class IdempotencyInterceptor implements NestInterceptor {
   }
 
   /**
-   * What a waiter does once the request holding its key has answered: replay the
-   * response that request stored, or — when it stored nothing (it failed, or it
-   * never went through res.json) — run normally rather than inventing one.
-   */
-  private async afterPending(
-    signature: string,
-    key: string,
-    userId: number,
-    req: Request,
-    res: Response,
-    next: CallHandler,
-  ): Promise<Observable<unknown>> {
-    const stored = await this.lookup(key, userId, req);
-    if (stored) return this.replay(stored, res);
-    const release = this.claim(signature);
-    return this.execute(key, userId, req, res, next, release);
-  }
-
-  /**
    * Reserve `signature` in the in-flight map and hand back its release. Split
-   * out from `execute` so `intercept` can call it synchronously, before its
-   * own first `await` — see the class docstring and `intercept`'s comment.
+   * out from `execute` so `claimOrWait` can call it synchronously, before its
+   * own first `await` — see the class docstring and `claimOrWait`'s comment.
    */
   private claim(signature: string): () => void {
     let done!: () => void;
@@ -185,6 +184,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
   ): Observable<unknown> {
     const originalJson = res.json.bind(res);
     const idempotencyKeys = this.idempotencyKeys;
+    let storing = false;
 
     res.json = function (body: unknown): Response {
       if (res.statusCode >= 200 && res.statusCode < 300) {
@@ -196,6 +196,12 @@ export class IdempotencyInterceptor implements NestInterceptor {
             // keep chaining), and the store write's own errors are already
             // non-fatal (below) — same shape as the legacy synchronous
             // `database.run` this replaces, just genuinely async underneath.
+            // The claim is held until the write settles, because on Postgres it
+            // outlasts the response and a retry may arrive before it is done.
+            // The timer frees the waiter of a write that never settles.
+            storing = true;
+            const giveUp = setTimeout(release, MAX_STORE_WAIT_MS);
+            giveUp.unref();
             void idempotencyKeys
               .insertIfAbsent({
                 key,
@@ -209,7 +215,10 @@ export class IdempotencyInterceptor implements NestInterceptor {
               .catch(() => {
                 /* Non-fatal: if storage fails, the request still succeeds. */
               })
-              .finally(release);
+              .finally(() => {
+                clearTimeout(giveUp);
+                release();
+              });
             return originalJson(body);
           }
         } catch {
@@ -229,8 +238,11 @@ export class IdempotencyInterceptor implements NestInterceptor {
         // answered through @Res() with send/end. Deferred by a full tick because
         // finalize runs when the handler's observable completes and Nest writes
         // the response several microtasks after that - firing straight away
-        // would beat the wrapper above to it on the ordinary path.
-        setImmediate(release);
+        // would beat the wrapper above to it on the ordinary path. Once the
+        // wrapper is storing the response, the release is its own.
+        setImmediate(() => {
+          if (!storing) release();
+        });
       }),
     );
   }

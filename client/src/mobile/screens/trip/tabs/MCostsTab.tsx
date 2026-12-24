@@ -59,7 +59,7 @@ export default function MCostsTab({ planner, shell }: MTabScreenProps) {
   // The display and trip currencies, the server-computed settlement, totals,
   // filters and the ledger writes: the same ledger the desktop panel runs on.
   const {
-    me, base, tripCurrency, ctx, settlement, settlementError, loadSettlement, flows, balancesKnown, splitting, knownNames,
+    me, base, tripCurrency, ctx, settlement, settlementError, loadSettlement, flows, balancesKnown, splitting, tracksPaid, knownNames,
     search, setSearch, segment, setSegment, catFilter, setCatFilter, dayFilter, setDayFilter,
     totals, filtered, filteredSettlements, catBreakdown, leftOutLabel, toggleLeftOutCat, countAllCats, exportCsv: handleExportCsv,
     deleteExpense, undoSettlement: handleUndoSettlement, setBase, baseOptions,
@@ -143,6 +143,8 @@ export default function MCostsTab({ planner, shell }: MTabScreenProps) {
 
   const spend = formatMoney(totals.totalSpend, base, locale)
   const outstanding = formatMoney(totals.outstanding, base, locale)
+  // A trip of one shows what is still to pay while something is (#3474).
+  const stillToPay = tracksPaid && totals.outstandingCount > 0
   const shares = hasExpenses && splitting && (
     <dl className="flex flex-wrap gap-x-6 gap-y-2">
       <div>
@@ -170,6 +172,10 @@ export default function MCostsTab({ planner, shell }: MTabScreenProps) {
         </div>
         {/* Categories left out below (#2819) leave this total too, which it says. */}
         {leftOutLabel && <div className="mt-[2px] text-caption opacity-70">{leftOutLabel}</div>}
+        {stillToPay && <div className="mt-2 flex flex-wrap items-center gap-x-2 text-caption opacity-75">
+          <span>{t('costs.stillToPay')}</span>
+          <span dir="ltr" className="font-semibold tabular-nums">{outstanding}</span>
+        </div>}
         {shares && <div className="mt-2">{shares}</div>}
       </div>}
 
@@ -374,6 +380,12 @@ export default function MCostsTab({ planner, shell }: MTabScreenProps) {
           <span className="block text-caption font-semibold opacity-75">{t('budget.title')}</span>
           {hasExpenses && <strong dir="ltr" className="mt-0.5 block text-[1.5rem] font-semibold leading-tight tracking-tight tabular-nums">{spend}</strong>}
           {leftOutLabel && <span className="mt-1 block text-caption opacity-75">{leftOutLabel}</span>}
+          {stillToPay && (
+            <span className="mt-1 flex flex-wrap items-center gap-x-2 text-caption opacity-75">
+              <span>{t('costs.stillToPay')}</span>
+              <span dir="ltr" className="font-semibold tabular-nums">{outstanding}</span>
+            </span>
+          )}
           {totals.outstandingCount > 0 && splitting && (
             <span className="mt-1 flex flex-wrap items-center gap-x-2 text-caption opacity-75">
               <span>{totals.outstandingCount} {t('costs.outstandingItems', { count: totals.outstandingCount })}</span>
@@ -490,6 +502,7 @@ export default function MCostsTab({ planner, shell }: MTabScreenProps) {
                 t={t}
                 canEdit={canEdit}
                 splitting={splitting}
+                tracksPaid={tracksPaid}
                 onEdit={() => {
                   setEditingExpense(en.item)
                   setExpenseModalOpen(true)
@@ -588,15 +601,17 @@ export default function MCostsTab({ planner, shell }: MTabScreenProps) {
 }
 
 /** Expense details, total and editing actions in one ledger row. */
-function ExpenseRow({ item, ctx, base, locale, t, canEdit, splitting, onEdit, onDelete, onTogglePaid, onPreviewReceipts }: {
+function ExpenseRow({ item, ctx, base, locale, t, canEdit, splitting, tracksPaid, onEdit, onDelete, onTogglePaid, onPreviewReceipts }: {
   item: BudgetItem
   ctx: CostsCtx
   base: string
   locale: string
   t: TFn
   canEdit: boolean
-  /** False with nothing to split (#2689): hide the open status and member shares. */
+  /** False with nothing to split (#2689): hide the member shares. */
   splitting: boolean
+  /** A trip of one, which still marks what is to be paid (#3474). */
+  tracksPaid: boolean
   onEdit: () => void
   onDelete: () => void
   onTogglePaid: (userId: number, paid: boolean) => void
@@ -606,7 +621,7 @@ function ExpenseRow({ item, ctx, base, locale, t, canEdit, splitting, onEdit, on
   const Icon = meta.Icon
   const total = baseTotal(item, ctx)
   const line = lineOf(item.total_price || 0, item, ctx, total)
-  const unfinished = splitting && isUnfinished(item, ctx)
+  const unfinished = (splitting || tracksPaid) && isUnfinished(item, ctx)
   const members = splitting ? item.members || [] : []
   const note = readUserNote(item)
 
@@ -667,7 +682,7 @@ function ExpenseRow({ item, ctx, base, locale, t, canEdit, splitting, onEdit, on
           </div>
           <div className="flex-none self-start text-end">
             <span dir="ltr" className="block text-body font-semibold leading-6 tabular-nums text-m-ink">{formatMoney(total, base, locale)}</span>
-            {unfinished && <span className="block text-caption text-m-muted">{t('costs.unfinished')}</span>}
+            {unfinished && <span className="block text-caption text-m-muted">{t(tracksPaid ? 'costs.stillToPay' : 'costs.unfinished')}</span>}
           </div>
         </div>
 

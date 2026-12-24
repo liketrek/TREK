@@ -31,7 +31,7 @@ import { draftStore } from '../../../../tests/helpers/fakeTourDraftRepo';
 import { validDraft } from './tourPlannerDraft';
 import { useTourPlanner } from './useTourPlanner';
 
-// FE-TOUR-STAGES-001 to FE-TOUR-STAGES-010 (MDT-01)
+// FE-TOUR-STAGES-001 to FE-TOUR-STAGES-010 (MDT-01), FE-TOUR-STAGES-011 and 012 (MDT-03)
 
 const POINTS: Array<[number, number]> = [
   [48, 11],
@@ -80,6 +80,25 @@ const withPortage = (legs: LegAsked[]) =>
     const geometry = [at(0), at(0.3), at(0.4), at(1)];
     return { status: 'ok', geometry, segments, distance_m: 3000, snapped_m: { from: 0, to: 0 } };
   });
+
+/** A router answer through every point asked, a vertex every 100 m or so; longer once stops are added. */
+function denseRoute(points: Array<{ lat: number; lng: number }>) {
+  const coordinates: Array<[number, number]> = [];
+  points.forEach((point, index) => {
+    const next = points[index + 1];
+    if (!next) {
+      coordinates.push([point.lat, point.lng]);
+      return;
+    }
+    const steps = Math.max(1, Math.round(Math.abs(next.lat - point.lat) * 1112));
+    for (let step = 0; step < steps; step++) {
+      const t = step / steps;
+      coordinates.push([point.lat + (next.lat - point.lat) * t, point.lng + (next.lng - point.lng) * t]);
+    }
+  });
+  const distanceMeters = points.length > 2 ? 12_600 : 11_100;
+  return { coordinates, parts: [{ coordinates, free: false }], distanceMeters, durationSeconds: 9000 };
+}
 
 async function settle() {
   await act(async () => {
@@ -297,5 +316,75 @@ describe('useTourPlanner, multi-day tours (MDT-01)', () => {
     expect(stages.map((stage) => stage.minutes)).toEqual(
       stages.map((stage) => runMinutesAtPace(stage.distanceKm ?? 0, 360))
     );
+  });
+  it('FE-TOUR-STAGES-011: MDT-03 a suggestion sets its new stops and stage ends in one step, and the route is planned once', async () => {
+    routeWalkingTour.mockImplementation(async (points: Array<{ lat: number; lng: number }>) => denseRoute(points));
+    enrichTourElevations.mockImplementation(async (coordinates: Array<[number, number]>) =>
+      coordinates.map(([lat, lng]) => [lat, lng, 500])
+    );
+    const { result } = renderHook(() => useTourPlanner({ tripId: 72 }));
+    act(() => {
+      result.current.setName('Along the river');
+      result.current.addWaypoint(48, 11);
+      result.current.addWaypoint(48.1, 11);
+    });
+    await settle();
+    expect(result.current.canSave).toBe(true);
+    routeWalkingTour.mockClear();
+
+    // About 11 km, at most 4 km a stage: three stages, ending at two new stops.
+    const preview = result.current.stages.preview({ measure: 'distance', perStage: 4000 });
+    if (preview.kind !== 'staged') throw new Error(preview.kind);
+    expect(preview.added).toBe(2);
+    expect(result.current.waypoints).toHaveLength(2);
+
+    act(() => {
+      result.current.stages.suggest(preview);
+    });
+    // The stops are in with their stage ends, and the tour cannot be saved before its route is planned.
+    expect(result.current.waypoints.filter((point) => point.stageEnd)).toHaveLength(2);
+    expect(result.current.canSave).toBe(false);
+
+    await settle();
+    await settle();
+    expect(routeWalkingTour).toHaveBeenCalledTimes(1);
+    expect(result.current.waypoints.filter((point) => point.stageEnd).map((point) => point.id)).toEqual(
+      preview.points.filter((point) => point.stageEnd).map((point) => point.id)
+    );
+    expect(result.current.stages.stages).toHaveLength(3);
+    expect(result.current.stages.suggestion.outcome).toEqual({
+      kind: 'measured',
+      stages: 3,
+      added: 2,
+      extraM: 1500,
+      noticeable: true,
+    });
+    expect(result.current.canSave).toBe(true);
+
+    // One step: undo takes the stops and the stage ends back together.
+    act(() => result.current.undo());
+    expect(result.current.waypoints).toHaveLength(2);
+    expect(result.current.waypoints.some((point) => point.stageEnd)).toBe(false);
+    expect(result.current.stages.suggestion.outcome).toBeNull();
+  });
+
+  it('FE-TOUR-STAGES-012: MDT-03 a stage end taken off after the same suggestion was applied twice stays off', async () => {
+    const { result } = await plannedHike(73);
+    const suggestOnce = () => {
+      const preview = result.current.stages.preview({ measure: 'distance', perStage: 1500 });
+      if (preview.kind !== 'staged') throw new Error(preview.kind);
+      act(() => {
+        result.current.stages.suggest(preview);
+      });
+    };
+    suggestOnce();
+    await settle();
+    await settle();
+    suggestOnce();
+    const ends = result.current.waypoints.filter((point) => point.stageEnd).map((point) => point.id);
+    act(() => result.current.stages.toggleStageEnd(ends[0]));
+    await settle();
+    await settle();
+    expect(result.current.waypoints.filter((point) => point.stageEnd).map((point) => point.id)).toEqual(ends.slice(1));
   });
 });

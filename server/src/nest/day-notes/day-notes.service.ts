@@ -3,7 +3,7 @@ import { Days } from '../../db/entities/Days.entity';
 import type { DayNotesRepository } from '../../db/repositories/DayNotes.repository';
 import type { DaysRepository } from '../../db/repositories/Days.repository';
 import type { TripAccess } from '../../db/repositories/Trips.repository';
-import type { DayNote, User } from '../../types';
+import type { User } from '../../types';
 import { toRowId, withRowId } from '../common/row-id';
 import { PermissionsService } from '../permissions/permissions.service';
 import { RealtimeService } from '../realtime/realtime.service';
@@ -112,15 +112,14 @@ export class DayNotesService {
 
   async update(
     id: string | number,
-    current: DayNote,
     fields: { text?: string; time?: string | null; icon?: string | null; sort_order?: number; color?: string | null },
   ) {
     return this.dayNotes.updateNote(id, {
-      text: fields.text !== undefined ? fields.text.trim() : current.text,
-      time: fields.time !== undefined ? fields.time : current.time,
-      icon: fields.icon !== undefined ? fields.icon : current.icon,
-      sort_order: fields.sort_order !== undefined ? fields.sort_order : current.sort_order,
-      color: fields.color !== undefined ? normalizeNoteColor(fields.color) : (current.color ?? null),
+      ...(fields.text !== undefined ? { text: fields.text.trim() } : {}),
+      ...(fields.time !== undefined ? { time: fields.time } : {}),
+      ...(fields.icon !== undefined ? { icon: fields.icon } : {}),
+      ...(fields.sort_order !== undefined ? { sort_order: fields.sort_order } : {}),
+      ...(fields.color !== undefined ? { color: normalizeNoteColor(fields.color) } : {}),
     });
   }
 

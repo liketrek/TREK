@@ -89,6 +89,8 @@ const budget: TranslationStrings = {
   'costs.emptyText': 'Zatím žádné výdaje. Přidejte první.',
   'costs.spent': 'Utraceno {amount}',
   'costs.noDate': 'Bez data',
+  'costs.stillToPay': 'Zbývá zaplatit',
+  'costs.stillToPaySub': 'Dosud nezaplacené výdaje',
   'costs.noOnePaid': 'Zatím nikdo nezaplatil',
   'costs.youLent': 'půjčili jste {amount}',
   'costs.youBorrowed': 'vypůjčili jste si {amount}',

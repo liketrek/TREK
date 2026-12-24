@@ -8,10 +8,7 @@ export function tripReminderOptions(t: T) {
   return [
     ...REMINDER_PRESETS.map((value) => ({
       value: String(value),
-      label:
-        value === 0
-          ? t('trips.reminderNone')
-          : `${value} ${t(value === 1 ? 'trips.reminderDay' : 'trips.reminderDays')}`,
+      label: value === 0 ? t('trips.reminderNone') : t('trips.reminderDays', { count: value }),
     })),
     { value: 'custom', label: t('trips.reminderCustom') },
   ];

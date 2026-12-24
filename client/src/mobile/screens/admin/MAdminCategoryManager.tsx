@@ -55,7 +55,7 @@ export default function MAdminCategoryManager() {
 
       <div>
         <div className="mb-[6px] text-[0.75rem] font-semibold text-m-ink">{t('categories.color')}</div>
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="relative flex flex-wrap items-center gap-2">
           {PRESET_COLORS.map(color => (
             <button key={color} type="button" onClick={() => setForm(prev => ({ ...prev, color }))}
               className={`h-7 w-7 rounded-full transition-transform hover:scale-110 ${

@@ -1,5 +1,5 @@
 /**
- * FE-AI-MODEL-001 to FE-AI-MODEL-012
+ * FE-AI-MODEL-001 to FE-AI-MODEL-013
  *
  * The pure half of the assistant's views: how a stored message reaches
  * @assistant-ui, what each error offers, how a reading tool is named while it
@@ -65,6 +65,20 @@ describe('toThreadMessage', () => {
     const base: AssistantMessage = { id: 'm', role: 'assistant', parts: [], status: 'aborted', createdAt: AT };
     expect(toThreadMessage(base).status).toEqual({ type: 'incomplete', reason: 'cancelled' });
     expect(toThreadMessage({ ...base, status: 'error' }).status).toEqual({ type: 'incomplete', reason: 'error' });
+  });
+
+  it('FE-AI-MODEL-013: an answer stored with ChatGPT references reaches the runtime, and so Copy, without them (#3442)', () => {
+    const message: AssistantMessage = {
+      id: 'm',
+      role: 'assistant',
+      status: 'complete',
+      createdAt: AT,
+      parts: [
+        { type: 'text', text: 'The Louvre opens at nine.citeturn0search5 See entity["museum","Louvre"].' },
+        { type: 'text', text: 'citeturn0search1' },
+      ],
+    };
+    expect(toThreadMessage(message).content).toEqual([{ type: 'text', text: 'The Louvre opens at nine. See Louvre.' }]);
   });
 });
 

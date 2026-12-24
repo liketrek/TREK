@@ -48,7 +48,7 @@ const updateRouteForDay = vi.fn(async (_dayId: number | null) => {})
 vi.mock('../../hooks/useRouteCalculation', () => ({
   useRouteCalculation: () => ({
     route: null,
-    routeSegments: [],
+    routeSegments: [], routeLegs: [],
     routeVias: [],
     routeInfo: null,
     setRoute: vi.fn(),
@@ -1259,7 +1259,7 @@ describe('useTripPlanner — place CRUD', () => {
 
     await act(async () => { await result.current.undo() })
     expect(actions.addPlace).toHaveBeenCalledWith(42, expect.objectContaining({ route_geometry: '[[1,2]]', route_color: '#ff0000' }))
-    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 7, 900, 2)
+    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 7, 900, 2, { onRoute: true })
   })
 
   it('preserves legacy deletion behavior for a dormant Tour and forgets only its stale assignment undo', async () => {
@@ -1424,7 +1424,7 @@ describe('useTripPlanner — place CRUD', () => {
 
     await act(async () => { await result.current.undo() })
     expect(actions.addPlace).toHaveBeenCalledTimes(2)
-    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 7, 900, 0)
+    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 7, 900, 0, { onRoute: true })
   })
 
   it('FE-TP-HOOK-134: bringing a deleted place back skips a day deleted since, and still restores the rest', async () => {
@@ -1447,7 +1447,7 @@ describe('useTripPlanner — place CRUD', () => {
 
     expect(actions.addPlace).toHaveBeenCalledTimes(1)
     expect(actions.assignPlaceToDay).toHaveBeenCalledTimes(1)
-    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 8, 900, 3)
+    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 8, 900, 3, { onRoute: true })
     expect(toasts).toContainEqual(expect.objectContaining({ type: 'info', message: 'Undone: Place deleted' }))
   })
 
@@ -1698,7 +1698,7 @@ describe('useTripPlanner — day plan CRUD', () => {
     actions.assignPlaceToDay.mockResolvedValueOnce({ id: 777 })
     await act(async () => { await result.current.undo() })
     await waitFor(() => expect(result.current.tours).toEqual([planned]))
-    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 7, 1, 1)
+    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 7, 1, 1, { onRoute: true })
     expect(actions.assignPlaceToDay.mock.invocationCallOrder[0]).toBeLessThan(listTours.mock.invocationCallOrder[0])
   })
 
@@ -1780,7 +1780,7 @@ describe('useTripPlanner — day plan CRUD', () => {
     expect(useTripStore.getState().assignments['8'][0].id).toBe(11)
 
     await act(async () => { await result.current.undo() })
-    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 7, 1, 4)
+    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 7, 1, 4, { onRoute: true })
   })
 
   it('FE-TP-HOOK-067: a failing removal toasts and registers no undo', async () => {

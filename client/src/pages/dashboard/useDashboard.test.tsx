@@ -17,6 +17,11 @@ import type { DashboardTrip } from './dashboardModel';
 // unregisters, so they outlive the test and can fire, and log, while the
 // file's worker shuts down. Nothing here is about sync.
 vi.mock('../../sync/syncTriggers', () => ({ registerSyncTriggers: vi.fn(), unregisterSyncTriggers: vi.fn() }));
+// It also starts the offline trip download, which would outlive the test the same way.
+vi.mock('../../sync/tripSyncManager', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../sync/tripSyncManager')>();
+  return { ...actual, tripSyncManager: { ...actual.tripSyncManager, syncAll: vi.fn(async () => ({ status: 'done', trips: 0 })) } };
+});
 
 // FE-HOOK-DASH-001 onwards
 

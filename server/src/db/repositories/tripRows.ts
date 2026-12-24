@@ -27,6 +27,7 @@ export interface TripDatabaseRow {
   updated_at: string | null;
   reminder_sent_for: string | null;
   costs_mode: TTripsCostsMode;
+  route_excluded_by_default: number;
 }
 
 const _tripRawRowKeys: AssertRowKeys<TripDatabaseRow, Trips> = true;
@@ -51,3 +52,18 @@ export function encodeTags(tags: string[] | undefined): { tags_json?: string | n
   const unique = uniqueTripTags(tags);
   return { tags_json: unique.length ? JSON.stringify(unique) : null };
 }
+
+/** The columns an update of a trip may write. */
+export type TripRowPatch = Partial<
+  Pick<
+    TripRawRow,
+    | 'title'
+    | 'description'
+    | 'start_date'
+    | 'end_date'
+    | 'is_archived'
+    | 'cover_image'
+    | 'costs_mode'
+    | 'route_excluded_by_default'
+  > & { currency: string; reminder_days: number; tags: string[] }
+>;

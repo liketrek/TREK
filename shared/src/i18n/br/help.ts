@@ -5528,6 +5528,8 @@ const help: TranslationStrings = {
     'Em Dias, clique em “Vários dias”. Uma nota mostra onde fica o fim da primeira etapa.',
   'help.guide.tour-multi-day.tip.4':
     'As etapas são salvas quando você clica em Salvar. Quando uma mudança remove uma etapa que está em um dia da viagem, um aviso informa que salvar a tira desse dia.',
+  'help.guide.tour-multi-day.tip.5':
+    'Em uma rota longa, “Sugerir etapas” em “Vários dias” define todos os fins de etapa de uma vez: digite o máximo de um dia, clique em “Sugerir”, confira as etapas e clique em “Aplicar”. Depois, você ainda pode mover cada fim de etapa à mão.',
   'help.guide.tour-stages-on-days.step.5':
     'Cada etapa mostra o dia em que está. Clique no dia para mover a etapa para outro dia, ou escolha “Sem dia” para tirá-la.',
   'help.ctx.trip-tour-hike.summary':
@@ -7053,6 +7055,8 @@ const help: TranslationStrings = {
     'Mesmo sem nenhum passeio aberto, o interruptor das pistas está lá, para você explorar uma área de esqui antes de planejar. Em uma caminhada, a pílula oferece “Vias ferratas” no lugar, com o número de rotas visíveis.',
   'help.ctx.trip-tour-stages.bullet.5':
     'O mais na linha de um passeio, “Adicionar ao dia”, coloca as etapas na viagem, uma por dia, a partir do dia escolhido, ou o passeio inteiro nesse único dia.',
+  'help.ctx.trip-tour-stages.bullet.6':
+    '“Sugerir etapas”, em “Vários dias”, divide a rota por distância ou por subida, cada etapa com no máximo o valor digitado. “Sugerir” mostra as etapas primeiro e não muda nada; “Aplicar” as define. Uma etapa termina em uma parada que o passeio já tem, se houver uma perto, senão em uma nova parada. Novas paradas fazem a rota ser planejada de novo, e um aviso diz depois quanto ela mudou. A subida só aparece quando a rota tem dados de altitude. “Desfazer” desfaz a sugestão inteira em um passo.',
   'help.guide.tour-multi-day.step.6':
     'Para voltar a um passeio de um dia, clique em “Um dia” e confirme “Transformar em passeio de um dia?” com “Remover fins de etapa”. A rota continua como está.',
   'help.guide.tour-stages-on-days.step.1':
@@ -7475,7 +7479,7 @@ const help: TranslationStrings = {
   'help.guide.tour-walk-check-off.tip.1':
     'As marcações ficam salvas por dia: abra a caminhada pelo dia dela no plano, não pela lista de passeios.',
   'help.ctx.trip-tour-bike.bullet.3':
-    'O cartão “Piso e vias”, abaixo de “Pontos de caminho”, mostra o chão da rota: os pisos, os tipos de via e a parte que com certeza não é pavimentada. Clique em uma linha para destacar os trechos dela no mapa.',
+    'O cartão “Piso e vias”, abaixo de “Pontos de caminho”, mostra o chão da rota: os pisos, os tipos de via e a parte que com certeza não é pavimentada. Clique em uma linha para destacar os trechos dela no mapa. Em Rotas cicláveis sinalizadas, mostra quanto da rota segue uma delas.',
   'help.guide.tour-bike-profile.step.5':
     'Veja o “Tempo pedalando” no “Resumo do passeio”, à direita. Passe o mouse sobre o pontinho de informação para ver como ele é calculado.',
   'help.guide.tour-bike-surfaces.title': 'Ver os pisos de um passeio de bicicleta',

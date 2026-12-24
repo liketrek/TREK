@@ -12,7 +12,7 @@ import { tickHaptic } from '../../native/haptics';
  * anywhere closes an open row, and opening one closes the one open before.
  *
  * The gesture claims only a clearly sideways drag, so the list still scrolls,
- * and none that starts at the screen's left edge, which goes back (MEdgeBack).
+ * and none that starts at the screen's leading edge, which goes back (MEdgeBack).
  * Every action here is a second way to something the row already offers, so
  * nothing is lost to a screen reader or a mouse: the buttons are hidden from
  * both until the row is open.
@@ -118,7 +118,8 @@ export default function MSwipeRow({
       start = null;
       if (e.touches.length !== 1) return;
       const t = e.touches[0];
-      if (t.clientX < EDGE_PX) return;
+      const edgeDistance = rtl() ? window.innerWidth - t.clientX : t.clientX;
+      if (edgeDistance < EDGE_PX) return;
       start = { x: t.clientX, y: t.clientY };
       base = offset;
       beyond = false;

@@ -19,7 +19,7 @@ import type { ExtractedFeature } from './paddle-extract';
 import { boxOfBoundary } from './paddle-geo';
 import { MikroORM } from '@mikro-orm/core';
 import { InjectRepository } from '@mikro-orm/nestjs';
-import { Inject, Injectable, type OnApplicationShutdown } from '@nestjs/common';
+import { Inject, Injectable, type BeforeApplicationShutdown } from '@nestjs/common';
 import type { PaddleRegion, PaddleRegionCatalogEntry } from '@trek/shared';
 
 import { mkdir, rm, unlink } from 'node:fs/promises';
@@ -30,8 +30,11 @@ const CATALOG_LIMIT = 25;
 export const REGION_UNKNOWN_MESSAGE = 'Geofabrik has no extract by that id';
 export const CATALOG_UNAVAILABLE_MESSAGE = 'The list of regions cannot be fetched right now';
 export const REGION_NOT_FOUND_MESSAGE = 'Region not found';
+export const INTERRUPTED_TWICE_MESSAGE = 'The server stopped twice during this import; a smaller region may fit.';
 const REMOVED_WHILE_READ = 'removed while it was read; nothing kept';
 const STOPPED_AT_SHUTDOWN = 'stopped by the shutdown; read again on the next start';
+/** The signals an operator's stop or update sends; a fatal error closes the app with another reason. */
+const ORDERLY_STOPS = new Set(['SIGTERM', 'SIGINT']);
 
 /** What the region being read is doing, for the admin list; held in memory, as one process reads. */
 type ReadProgress = NonNullable<PaddleRegion['progress']>;
@@ -101,11 +104,17 @@ function messageOf(err: unknown): string {
  * calls the read off.
  */
 @Injectable()
-export class PaddleRegionsService implements OnApplicationShutdown {
+export class PaddleRegionsService implements BeforeApplicationShutdown {
   private running: Promise<void> | null = null;
   /** A region was queued after the running reads last looked at the queue. */
   private again = false;
-  private current: { id: string; abort: AbortController; progress: ReadProgress } | null = null;
+  private current: {
+    id: string;
+    abort: AbortController;
+    progress: ReadProgress;
+    /** Settles once the start is counted; a stop is written after it. */
+    started: Promise<void>;
+  } | null = null;
   private stopping = false;
 
   constructor(
@@ -172,7 +181,7 @@ export class PaddleRegionsService implements OnApplicationShutdown {
         },
         origin,
       );
-      await this.regions.updateRegion(id, { status: 'queued', error: null });
+      await this.regions.updateRegion(id, { status: 'queued', error: null, import_attempts: 0 });
     });
     this.kick();
     const row = await this.regions.findById(id);
@@ -185,7 +194,7 @@ export class PaddleRegionsService implements OnApplicationShutdown {
     const row = await this.regions.findById(id);
     if (!row) throw new DomainError(404, REGION_NOT_FOUND_MESSAGE);
     if (row.status === 'queued' || row.status === 'importing') return toRegion(row, this.progressOf(id));
-    await this.regions.updateRegion(id, { status: 'queued', error: null });
+    await this.regions.updateRegion(id, { status: 'queued', error: null, import_attempts: 0 });
     this.kick();
     return toRegion({ ...row, status: 'queued', error: null });
   }
@@ -196,15 +205,28 @@ export class PaddleRegionsService implements OnApplicationShutdown {
     if (this.current?.id === id) this.current.abort.abort(REMOVED_WHILE_READ);
   }
 
-  /** A read under way stops with the process; the boot after it queues the region again. */
-  onApplicationShutdown(): void {
+  /**
+   * A read under way stops with the process and the next boot reads the region
+   * again. An orderly stop goes back to the queue here, while the database is
+   * still open, and does not count as a read that took the server down.
+   */
+  async beforeApplicationShutdown(signal?: string): Promise<void> {
     this.stopping = true;
-    this.current?.abort.abort(STOPPED_AT_SHUTDOWN);
+    const reading = this.current;
+    if (!reading) return;
+    reading.abort.abort(STOPPED_AT_SHUTDOWN);
+    if (!signal || !ORDERLY_STOPS.has(signal)) return;
+    try {
+      await reading.started;
+      await withRequestContext(this.orm, () => this.regions.requeueStopped(reading.id));
+    } catch (err) {
+      logError(`[Paddle] ${reading.id}: could not go back to the queue: ${messageOf(err)}`);
+    }
   }
 
   /** Every region with data queued again, for the monthly refresh; the reads follow in the background. */
   async queueRefresh(): Promise<number> {
-    const queued = await this.regions.queueReady();
+    const queued = await this.regions.queueReady(INTERRUPTED_TWICE_MESSAGE);
     if (queued > 0) this.kick();
     return queued;
   }
@@ -214,7 +236,7 @@ export class PaddleRegionsService implements OnApplicationShutdown {
    * was reading is cleared away, and the queue starts.
    */
   async resumeAfterRestart(): Promise<void> {
-    await this.regions.requeueInterrupted();
+    await this.regions.requeueInterrupted(INTERRUPTED_TWICE_MESSAGE);
     await rm(this.downloadDir(), { recursive: true, force: true });
     this.kick();
   }
@@ -283,17 +305,24 @@ export class PaddleRegionsService implements OnApplicationShutdown {
   private async drain(): Promise<void> {
     if (this.stopping) return;
     const next = await this.regions.nextQueued();
-    if (!next) return;
+    // The shutdown may have come while the queue was read: it saw no read to stop.
+    if (!next || this.stopping) return;
     await this.importRegion(next);
     await this.drain();
   }
 
   /** @txIndependent the download and the read sit between the status writes; only the swap of rows is one transaction. */
   private async importRegion(region: PaddleRegionRow): Promise<void> {
-    await this.regions.updateRegion(region.id, { status: 'importing', error: null });
     const abort = new AbortController();
-    const current = { id: region.id, abort, progress: { phase: 'download', fraction: null } as ReadProgress };
+    const started = this.regions.startImport(region.id);
+    const current = { id: region.id, abort, progress: { phase: 'download', fraction: null } as ReadProgress, started };
     this.current = current;
+    try {
+      await started;
+    } catch (err) {
+      this.current = null;
+      throw err;
+    }
     const dir = this.downloadDir();
     // Some of Geofabrik's ids are nested (`us/texas`); the file stays in the one folder.
     const file = join(dir, `${region.id.replaceAll('/', '_')}-${Date.now()}.osm.pbf`);
@@ -301,6 +330,7 @@ export class PaddleRegionsService implements OnApplicationShutdown {
     let graphFile: string | null = null;
     try {
       const known = (await this.geofabrik.regions()).get(region.id);
+      abort.signal.throwIfAborted();
       if (!known) throw new Error(REGION_UNKNOWN_MESSAGE);
       await mkdir(dir, { recursive: true });
       const started = Date.now();
@@ -327,6 +357,7 @@ export class PaddleRegionsService implements OnApplicationShutdown {
           source_timestamp: timestamp === null ? null : new Date(timestamp * 1000).toISOString(),
           imported_at: dbNow(),
           error: null,
+          import_attempts: 0,
           // Without a boundary the region covers what its objects span, so the map can still tell it is covered.
           ...(known.boundary ? {} : extentOf(features)),
         });

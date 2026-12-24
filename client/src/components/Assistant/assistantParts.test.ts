@@ -92,6 +92,20 @@ describe('messageBlocks', () => {
     });
   });
 
+  it('FE-AI-PARTS-001b: an answer stored with ChatGPT references shows without them, an entity as its name (#3442)', () => {
+    const blocks = messageBlocks(
+      message([
+        {
+          type: 'text',
+          text: 'Ride tram 28.citeturn661260search5turn661260search7 Eat at entity["restaurant","Time Out Market","food hall"].',
+        },
+        { type: 'text', text: 'citeturn661260search0' },
+      ]),
+      false
+    );
+    expect(blocks).toEqual([{ kind: 'text', key: 'text-0', text: 'Ride tram 28. Eat at Time Out Market.' }]);
+  });
+
   it('FE-AI-PARTS-002: a step without its result runs only while the answer is being written', () => {
     const parts = [read('r1')];
     expect(messageBlocks(message(parts), true)[0]).toMatchObject({ steps: [{ running: true }] });

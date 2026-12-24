@@ -37,7 +37,7 @@ export default function TrackColorPicker({ value, inheritedColor, onChange }: Tr
   }, [])
 
   return (
-    <div className="flex flex-wrap items-center gap-2">
+    <div className="relative flex flex-wrap items-center gap-2">
       <button
         type="button"
         onClick={() => onChange(null)}

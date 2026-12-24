@@ -1,5 +1,5 @@
 /**
- * FE-AI-FOLLOW-001 to FE-AI-FOLLOW-007
+ * FE-AI-FOLLOW-001 to FE-AI-FOLLOW-009
  *
  * The follow-ups a card offers under an answer that ends on it: the ones that
  * ask for a change only for someone who may make it, the answer's own when
@@ -120,6 +120,11 @@ describe('the questions an answer offers', () => {
     const offered = of([...asked.parts, { type: 'data-trek-follow-ups', data: { questions: ['Yes, plan it'] } }]);
     expect(followUpsFor(offered, true).map((f) => f.text)).toEqual(['Yes, plan it']);
     expect(followUpsFor(of([{ type: 'text', text: 'Here it is.' }]), true).map((f) => f.id)).toEqual(['more', 'next']);
+  });
+
+  it('FE-AI-FOLLOW-009: a question an older ChatGPT answer ends on behind a citation still waits for the answer (#3442)', () => {
+    const cited = of([{ type: 'text', text: 'Should I book the Louvre?citeturn0search5' }]);
+    expect(followUpsFor(cited, true)).toEqual([]);
   });
 
   it('FE-AI-FOLLOW-008: the answer to an attached file offers what the server chose, also under its booking cards', () => {

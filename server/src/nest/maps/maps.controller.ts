@@ -3,7 +3,7 @@ import { CurrentUser } from '../auth-core/current-user.decorator';
 import { JwtAuthGuard } from '../auth-core/jwt-auth.guard';
 import { StorageService } from '../storage/storage.service';
 import { isClientAbortError } from '../storage/storage.types';
-import { MapsSearchDto, MapsNearbyDto, MapsAutocompleteDto, MapsResolveUrlDto } from './maps.dto';
+import { MapsSearchDto, MapsNearbyDto, MapsAutocompleteDto, MapsResolveUrlDto, MapsLangQueryDto } from './maps.dto';
 import { MapsService } from './maps.service';
 import { Body, Controller, Get, HttpCode, HttpException, Param, Post, Query, Res, UseGuards } from '@nestjs/common';
 import type {
@@ -63,7 +63,7 @@ export class MapsController {
   async search(
     @CurrentUser() user: User,
     @Body() body: MapsSearchDto,
-    @Query('lang') lang?: string,
+    @Query() { lang }: MapsLangQueryDto = {},
   ): Promise<MapsSearchResult> {
     try {
       return await this.maps.search(user.id, body.query, lang, body.locationBias, body.provider);
@@ -79,7 +79,7 @@ export class MapsController {
   async nearby(
     @CurrentUser() user: User,
     @Body() body: MapsNearbyDto,
-    @Query('lang') lang?: string,
+    @Query() { lang }: MapsLangQueryDto = {},
   ): Promise<MapsSearchResult> {
     try {
       return await this.maps.nearbyPlaces(user.id, body.lat, body.lng, {
@@ -100,7 +100,7 @@ export class MapsController {
     @Query('west') west?: string,
     @Query('north') north?: string,
     @Query('east') east?: string,
-    @Query('lang') lang?: string,
+    @Query() { lang }: MapsLangQueryDto = {},
   ) {
     if (!category) throw new HttpException({ error: 'A category is required' }, 400);
     const bbox = { south: Number(south), west: Number(west), north: Number(north), east: Number(east) };
@@ -167,7 +167,7 @@ export class MapsController {
     @CurrentUser() user: User,
     @Param('placeId') placeId: string,
     @Query('expand') expand?: string,
-    @Query('lang') lang?: string,
+    @Query() { lang }: MapsLangQueryDto = {},
     @Query('refresh') refresh?: string,
     // Closes the autocomplete session this lookup came from. Only forwarded when
     // it matches Google's shape, so a junk value bills per request instead of
@@ -300,7 +300,7 @@ export class MapsController {
   async reverse(
     @Query('lat') lat?: string,
     @Query('lng') lng?: string,
-    @Query('lang') lang?: string,
+    @Query() { lang }: MapsLangQueryDto = {},
   ): Promise<MapsReverseResult> {
     if (!lat || !lng) {
       throw new HttpException({ error: 'lat and lng required' }, 400);

@@ -123,6 +123,24 @@ interface AuthState {
 // Sequence counter to prevent stale loadUser responses from overwriting fresh auth state
 let authSequence = 0
 let logoutInFlight: Promise<void> | null = null
+// The authSequence the offline download last started for, so a session runs it once.
+let syncedSequence = -1
+
+/** Whether this user was signed in before the server confirmed it. */
+function isSignedInAs(state: Pick<AuthState, 'isAuthenticated' | 'user'>, userId: number): boolean {
+  return state.isAuthenticated && state.user?.id === userId
+}
+
+/** `restored`: the session was already there when the app started, nobody signed in just now. */
+function syncTripsOnce(restored = false): void {
+  if (syncedSequence === authSequence) return
+  syncedSequence = authSequence
+  // Flush first: syncAll re-seeds Dexie and would drop edits made offline before the app closed.
+  mutationQueue
+    .flush()
+    .catch(console.error)
+    .finally(() => tripSyncManager.syncAll({ skipRecent: restored }).catch(console.error))
+}
 
 /**
  * Mark the session authenticated and point the offline DB at this user's scoped
@@ -276,7 +294,7 @@ export const useAuthStore = create<AuthState>()(
       })
       await onAuthSuccess(data.user.id)
       connect()
-      tripSyncManager.syncAll().catch(console.error)
+      syncTripsOnce()
       if (!data.user?.must_change_password) {
         useSystemNoticeStore.getState().fetch()
       }
@@ -303,7 +321,7 @@ export const useAuthStore = create<AuthState>()(
       })
       await onAuthSuccess(data.user.id)
       connect()
-      tripSyncManager.syncAll().catch(console.error)
+      syncTripsOnce()
       if (!data.user?.must_change_password) {
         useSystemNoticeStore.getState().fetch()
       }
@@ -330,7 +348,7 @@ export const useAuthStore = create<AuthState>()(
       })
       await onAuthSuccess(data.user.id)
       connect()
-      tripSyncManager.syncAll().catch(console.error)
+      syncTripsOnce()
       useSystemNoticeStore.getState().fetch()
       return data
     } catch (err: unknown) {
@@ -355,6 +373,7 @@ export const useAuthStore = create<AuthState>()(
     try {
       const data = await authApi.me()
       if (seq !== authSequence) return // stale response — a login/register happened meanwhile
+      const restored = isSignedInAs(get(), data.user.id)
       set({
         user: data.user,
         isAuthenticated: true,
@@ -364,6 +383,7 @@ export const useAuthStore = create<AuthState>()(
       })
       await onAuthSuccess(data.user.id)
       connect()
+      syncTripsOnce(restored)
     } catch (err: unknown) {
       if (seq !== authSequence) return // stale response — ignore
       const status = err && typeof err === 'object' && 'response' in err
@@ -378,8 +398,8 @@ export const useAuthStore = create<AuthState>()(
           isLoading: false,
           authCheckFailed: false,
         })
-      } else if (status === undefined && typeof navigator !== 'undefined' && !navigator.onLine) {
-        // Genuinely offline — keep the persisted session so the PWA serves cached
+      } else if (status === undefined && isEffectivelyOffline()) {
+        // Offline, or working offline by choice: keep the persisted session so the PWA serves cached
         // data without a scary error. This is the offline-first happy path.
         set({ isLoading: false })
         // ...but the session still has to be marked live. onAuthSuccess is the
@@ -502,6 +522,7 @@ export const useAuthStore = create<AuthState>()(
       })
       await onAuthSuccess(data.user.id)
       connect()
+      syncTripsOnce()
       return data
     } catch (err: unknown) {
       const error = getApiErrorMessage(err, 'Demo login failed')

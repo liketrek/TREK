@@ -84,6 +84,8 @@ export const UNRESET_STORES: Record<string, string> = {
   useOpenTourStore: 'the saved tour open in the Tours tab, set by its stage; the tests that read it set it themselves',
   usePluginStore: NOT_YET,
   useRoadtripPreferencesStore: NOT_YET,
+  useRouteLegFocusStore:
+    'the leg of the day looked at on the map and in the plan; the tests that read it reset it in their own beforeEach',
   useSaveToCollectionStore: NOT_YET,
   useServerVersionStore: NOT_YET,
   useStudioStore: NOT_YET,

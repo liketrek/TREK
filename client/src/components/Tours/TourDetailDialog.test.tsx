@@ -2,13 +2,15 @@ import { useState } from 'react'
 import { fireEvent, render, screen, waitFor } from '../../../tests/helpers/render'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { TourListItem } from '@trek/shared'
-import { buildAssignment, buildDay, buildPlace } from '../../../tests/helpers/factories'
+import { buildAssignment, buildDay, buildPlace, buildTrip, buildTripFile, buildUser } from '../../../tests/helpers/factories'
+import userEvent from '@testing-library/user-event'
 import { paddleBench } from '../../../tests/helpers/paddleCheck'
 import { resetAllStores, seedStore } from '../../../tests/helpers/store'
 import { useSettingsStore } from '../../store/settingsStore'
 import { useTourActivityCompareStore } from '../../store/tourActivityCompareStore'
 import TourDetailDialog from './TourDetailDialog'
 import { useTripStore } from '../../store/tripStore'
+import { useAuthStore } from '../../store/authStore'
 import { tourRepo } from '../../repo/tourRepo'
 
 vi.mock('../../../../server/src/config', () => { throw new Error('Config initialization is forbidden in client tests') })
@@ -101,6 +103,39 @@ describe('TourDetailDialog', () => {
     expect(document.activeElement).toBe(opener)
     view.unmount()
     document.body.removeChild(opener)
+  })
+
+  it('folds to its head over the map like the card of a place, and the next tour opens in full', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    const { container, rerender } = render(<TourDetailDialog {...defaultProps} desktopNonModal onClose={onClose} />)
+
+    await user.click(screen.getByRole('button', { name: 'Collapse' }))
+    expect(screen.getByRole('heading', { name: 'Ridge walk' })).toBeInTheDocument()
+    // Hidden, not unmounted: what was typed or unfolded in the card is still there afterwards.
+    expect(screen.getByTestId('tour-detail')).toHaveClass('hidden')
+    expect(container.querySelector('footer')).toHaveClass('hidden')
+    expect(screen.queryByRole('button', { name: 'Track color' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Expand' })).toHaveAttribute('aria-expanded', 'false')
+    expect(onClose).not.toHaveBeenCalled()
+
+    await user.click(screen.getByRole('button', { name: 'Expand' }))
+    expect(screen.getByTestId('tour-detail')).toHaveClass('flex')
+    expect(screen.getByRole('button', { name: 'Track color' })).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'Collapse' }))
+    rerender(<TourDetailDialog {...defaultProps} desktopNonModal tour={{ ...tour, place_id: 43 }} place={{ ...place, id: 43 }} />)
+    expect(screen.getByTestId('tour-detail')).toHaveClass('flex')
+  })
+
+  it('holds the hidden file input by its button, so an upload never scrolls the head out of the card (#3479)', () => {
+    const { container } = render(<TourDetailDialog {...defaultProps} onFileUpload={vi.fn()} />)
+    expect(container.querySelector('input[type="file"]')?.parentElement).toHaveClass('relative')
+  })
+
+  it('offers no folding outside the map, where the card is a sheet', () => {
+    render(<TourDetailDialog {...defaultProps} />)
+    expect(screen.queryByRole('button', { name: 'Collapse' })).toBeNull()
   })
 
   it('shows only curated tour content and uses live geometry instead of cached tour metrics', () => {
@@ -430,8 +465,28 @@ describe('TourDetailDialog', () => {
     expect(open).toHaveBeenCalledWith(expect.stringContaining('&travelmode=bicycling'), '_blank', 'noopener,noreferrer')
   })
 
+  it('a long file name cut to one line shows in full in a tooltip on hover', async () => {
+    const user = userEvent.setup()
+    const name = `track-${'a'.repeat(64)}.gpx`
+    render(<TourDetailDialog {...defaultProps} files={[buildTripFile({ id: 7, place_id: place.id, original_name: name })]} />)
+    fireEvent.click(screen.getByRole('button', { name: '1 file' }))
+    await user.hover(screen.getByText(name))
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(name)
+  })
+
   it('#2812: a paddle tour is not handed to a map app, which would route it by road', () => {
     render(<TourDetailDialog {...defaultProps} tour={{ ...tour, tour_type: 'kayak', paddle_check: paddleBench() }} />)
     expect(screen.queryByRole('button', { name: 'Open the route in a map app' })).not.toBeInTheDocument()
+  })
+
+  it('#3480: a tour file can be removed by who may edit the tour, and by nobody else', () => {
+    seedStore(useTripStore, { trip: buildTrip({ id: place.trip_id, user_id: 1 }) })
+    seedStore(useAuthStore, { user: buildUser({ id: 1 }), isAuthenticated: true })
+    const files = [buildTripFile({ id: 7, place_id: place.id, original_name: 'hut.pdf' })]
+    const { rerender } = render(<TourDetailDialog {...defaultProps} canEdit files={files} />)
+    fireEvent.click(screen.getByRole('button', { name: '1 file' }))
+    expect(screen.getByRole('button', { name: 'Delete: hut.pdf' })).toBeInTheDocument()
+    rerender(<TourDetailDialog {...defaultProps} canEdit readOnly files={files} />)
+    expect(screen.queryByRole('button', { name: 'Delete: hut.pdf' })).not.toBeInTheDocument()
   })
 })

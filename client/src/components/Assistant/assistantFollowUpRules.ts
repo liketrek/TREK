@@ -3,6 +3,7 @@ import type { AssistantMessage, TrekCard, TrekCardKind } from '@trek/shared';
 import { messageBlocks } from './assistantParts';
 import { CARD_LOOKS } from './cards/cardLooks';
 import type { CardEntry, CardFollowUp, CardLook } from './cards/cardTypes';
+import { withoutChatgptMarkers } from './chatgptMarkers';
 
 /**
  * The next questions an answer suggests, as one tap each. The model offers
@@ -108,7 +109,8 @@ function changeFollowUps(message: AssistantMessage, canEdit: boolean): readonly 
 
 /** Whether the answer's last words ask the user something. */
 function endsWithQuestion(message: AssistantMessage): boolean {
-  const texts = message.parts.flatMap((part) => (part.type === 'text' ? [part.text] : []));
+  // An answer stored before the server took ChatGPT's references out may end on one after the question mark.
+  const texts = message.parts.flatMap((part) => (part.type === 'text' ? [withoutChatgptMarkers(part.text)] : []));
   return /[?？]\s*$/.test(texts[texts.length - 1] ?? '');
 }
 

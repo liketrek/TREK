@@ -47,7 +47,7 @@ An expanded day lists its places, bookings, transports, tours and notes in one m
 
 A place row shows:
 
-- **The photo** of the place, or its category tile. Click it to lock the place (*Keep position during route optimization*): a lock covers the picture and the row takes a faint red tint. Click again to unlock. See [Route Optimization](Route-Optimization#optimize-route).
+- **The photo** of the place, or its category tile, with the number its pin wears on the map in the corner. Click it to lock the place (*Keep position during route optimization*): a lock covers the picture and the row takes a faint red tint. Click again to unlock. See [Route Optimization](Route-Optimization#optimize-route).
 - **The category icon and the name.** A stop left out of the route carries an **Off route** pill next to its name, see [Leaving a stop out of the route](#leaving-a-stop-out-of-the-route). Under them the time as a white badge (a start, or a start and an end) and the description or the address.
 - **Notes for this day**, when the stop has a note of its own, after a small note icon.
 - **Bookings pinned to this stop** as white badges: the type icon with the status (*Reservation confirmed* or *Reservation pending*), the time, and the carrier such as the airline and flight number. A booking with a start and an end point has a route button that draws it on the map (*Show booking routes*), and members who can edit days get a pencil that opens the editor. The place inspector shows the same bookings as cards that open their detail.
@@ -111,6 +111,8 @@ To take every place off a day at once, right click the day's head band and choos
 ### Leaving a stop out of the route
 
 **Leave out of route** in a place's **…** menu keeps the place on the day and on the map, but the day's route skips it and runs from the stop before it straight to the one after. Use it for a place you only visit on foot from somewhere nearby, or one that is just a point of interest. The row then carries an **Off route** pill, and **Add back to route** in the same menu undoes it. On a phone, the route icon on the day's chip in the place sheet does the same. The setting belongs to that one visit, so the same place on another day is still routed.
+
+With **Leave places out of route by default** switched on in **Edit Trip**, a place put on a day starts out of the route, and **Add back to route** is what puts it on; see [Creating-a-Trip](Creating-a-Trip#leave-places-out-of-route-by-default).
 
 ## Multi-day reservations
 

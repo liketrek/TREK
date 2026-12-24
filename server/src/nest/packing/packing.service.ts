@@ -7,6 +7,7 @@ import { RealtimeService } from '../realtime/realtime.service';
 import { PermissionsService } from '../permissions/permissions.service';
 import { avatarUrl } from '../common/avatarUrl';
 import type { UpdateConflict } from '../common/conflictResult';
+import { storeOrder } from '../common/store-order';
 import type { User } from '../../types';
 import type { TripAccess } from '../../db/repositories/Trips.repository';
 import { NotificationsService } from '../notifications/notifications.service';
@@ -842,9 +843,8 @@ export class PackingService {
 
   async reorderItems(tripId: string | number, orderedIds: number[]): Promise<void> {
     await this.uow.transactional(async () => {
-      for (const [index, id] of orderedIds.entries()) {
-        await this.itemsRepo.setSortOrder(id, tripId, index);
-      }
+      const current = await this.itemsRepo.listForTrip(tripId);
+      await storeOrder(orderedIds, current, (id, index) => this.itemsRepo.setSortOrder(id, tripId, index));
     });
   }
 

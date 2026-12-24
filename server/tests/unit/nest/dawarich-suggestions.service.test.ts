@@ -1272,6 +1272,25 @@ describe('DawarichSuggestionsService — the Atlas hand-off', () => {
     expect(atlasStub.stats).toHaveBeenCalledWith(user.id);
   });
 
+  it('DAWARICH-SUG-070: atlasSuggestions codes official long country names (#3394)', async () => {
+    const { user } = createUser(testDb);
+    atlasStub.stats.mockResolvedValue({ countries: [] });
+    clientStub.listVisitedCities.mockResolvedValue([
+      { country: 'United States of America', cities: [] },
+      { country: 'Russian Federation', cities: [] },
+      { country: 'Republic of Korea', cities: [] },
+      { country: 'Viet Nam', cities: [] },
+      { country: 'Czechia', cities: [] },
+      { country: 'Türkiye', cities: [] },
+      { country: 'Absurdistan', cities: [] },
+    ]);
+
+    const suggestions = await svc.atlasSuggestions(user.id, new Date('2026-08-01'), new Date('2026-09-01'));
+
+    expect(suggestions.countries.map((c) => c.countryCode)).toEqual(['US', 'RU', 'KR', 'VN', 'CZ', 'TR']);
+    expect(suggestions.unresolved).toEqual(['Absurdistan']);
+  });
+
   it('DAWARICH-SUG-063: a country the Atlas already paints from a past trip is not offered as new, hand mark or not', async () => {
     // The map derives Japan from the places on a finished trip and needs no
     // visited_countries row to do so. Offering it back, preselected, would

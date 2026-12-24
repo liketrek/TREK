@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 // Build server/assets/airlines-icao.json, the IATA airline code -> ICAO callsign prefix table the
 // live flight status uses to turn a booked flight number ("LH 716") into the callsign an aircraft
-// transmits ("DLH716").
+// transmits ("DLH716"), and server/assets/airlines-icao-names.json, the name of each airline in it
+// (ICAO -> name), which tells an operator's code in the airline field from a brand name.
 //
 // Source: VRS standing data (github.com/vradarserver/standing-data, CC0): airlines/schema-01 for
 // the codes and the file list of routes/schema-01 for which airline still flies.
@@ -19,6 +20,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const OUT = path.join(__dirname, '..', 'assets', 'airlines-icao.json');
+const NAMES_OUT = path.join(__dirname, '..', 'assets', 'airlines-icao-names.json');
 const AIRLINES = 'https://raw.githubusercontent.com/vradarserver/standing-data/main/airlines/schema-01/airlines.csv';
 const TREE = 'https://api.github.com/repos/vradarserver/standing-data/git/trees/main?recursive=1';
 
@@ -77,7 +79,10 @@ const rows = csv.split(/\r?\n/);
 const header = parseLine(rows[0]);
 const ICAO = header.indexOf('ICAO');
 const IATA = header.indexOf('IATA');
+const NAME = header.indexOf('Name');
 const candidates = new Map();
+// The name of each (IATA, ICAO) pair, the first row naming it.
+const pairNames = new Map();
 for (const line of rows.slice(1)) {
   if (!line.trim()) continue;
   const fields = parseLine(line);
@@ -87,6 +92,8 @@ for (const line of rows.slice(1)) {
   const list = candidates.get(iata) ?? [];
   if (!list.includes(icao)) list.push(icao);
   candidates.set(iata, list);
+  const name = fields[NAME]?.trim();
+  if (name && !pairNames.has(`${iata}|${icao}`)) pairNames.set(`${iata}|${icao}`, name);
 }
 
 const table = {};
@@ -110,6 +117,17 @@ for (const iata of [...candidates.keys()].sort()) {
 }
 
 fs.writeFileSync(OUT, JSON.stringify(table));
+
+// One name per ICAO airline the table maps to, from the first IATA code (in sorted order) it wins.
+const names = {};
+for (const [iata, icao] of Object.entries(table)) {
+  const name = pairNames.get(`${iata}|${icao}`);
+  if (name && !(icao in names)) names[icao] = name;
+}
+fs.writeFileSync(
+  NAMES_OUT,
+  JSON.stringify(Object.fromEntries(Object.entries(names).sort(([a], [b]) => a.localeCompare(b)))),
+);
 console.log(
   `Wrote ${Object.keys(table).length} airline codes to ${OUT}; ${shared} shared IATA codes resolved by route data, ${dropped} left out without any`,
 );

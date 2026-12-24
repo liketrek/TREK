@@ -5,6 +5,7 @@ import remarkGfm from 'remark-gfm'
 import remarkBreaks from 'remark-breaks'
 import { markdownLinkComponents } from '../shared/markdownLink'
 import { BlurredCode } from '../shared/BookingCode'
+import { Tooltip } from '../shared/Tooltip'
 import { DialogButton, DialogFooter, DialogSection, DialogShell, FooterSpacer, PILL } from '../shared/DialogShell'
 import { useTripStore } from '../../store/tripStore'
 import { formatTime, splitReservationDateTime } from '../../utils/formatters'
@@ -153,7 +154,9 @@ function TransportDetailDialog({ res, setTransportDetail, onNavigateToFiles, onE
               <button key={f.id} type="button" onClick={() => { close(); onNavigateToFiles?.() }}
                 className={`${BOX} flex items-center gap-2.5 px-3.5 py-2.5 text-start hover:bg-surface-hover`}>
                 <FileText size={14} strokeWidth={2} className="flex-none text-content-muted" />
-                <span className="min-w-0 flex-1 truncate font-medium text-content" style={fs(13, 'body')}>{f.original_name}</span>
+                <Tooltip label={f.original_name}>
+                  <span className="min-w-0 flex-1 truncate font-medium text-content" style={fs(13, 'body')}>{f.original_name}</span>
+                </Tooltip>
                 <ExternalLink size={12} strokeWidth={2} className="flex-none text-content-faint" />
               </button>
             ))}

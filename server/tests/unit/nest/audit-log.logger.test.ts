@@ -133,6 +133,22 @@ describe('severity threshold (frozen at import)', () => {
     }
   });
 
+  it('AUDIT-LOG-010: a debug message given as a function is built only when debug lines are written', async () => {
+    const build = vi.fn(() => 'built');
+    logDebug(build);
+    expect(build).not.toHaveBeenCalled();
+    const fresh = await freshLogger('debug');
+    try {
+      vi.spyOn(console, 'log').mockImplementation(() => {});
+      fresh.logDebug(build);
+      expect(build).toHaveBeenCalledTimes(1);
+      expect(sink.lines[0]).toMatch(/^\[DEBUG\] .* built$/);
+    } finally {
+      vi.unstubAllEnvs();
+      vi.resetModules();
+    }
+  });
+
   it('AUDIT-LOG-008: an unknown LOG_LEVEL falls back to info rather than silencing or flooding the log', async () => {
     const fresh = await freshLogger('verbose');
     try {

@@ -5592,6 +5592,8 @@ const help: TranslationStrings = {
     'En «Días», haz clic en «Varios días». Una nota indica dónde se coloca el primer final de etapa.',
   'help.guide.tour-multi-day.tip.4':
     'Las etapas se guardan al hacer clic en Guardar. Si un cambio elimina una etapa que está en un día del viaje, un aviso indica que al guardar se quitará de ese día.',
+  'help.guide.tour-multi-day.tip.5':
+    'En una ruta larga, «Sugerir etapas» en «Varios días» marca todos los finales de etapa a la vez: escribe lo máximo que debe abarcar un día, haz clic en «Sugerir», revisa las etapas y haz clic en «Aplicar». Después puedes seguir moviendo cada final de etapa a mano.',
   'help.guide.tour-stages-on-days.step.5':
     'Cada etapa muestra el día en que está. Haz clic en su día para pasar la etapa a otro, o elige «Sin día» para quitarla.',
   'help.ctx.trip-tour-hike.summary':
@@ -7137,6 +7139,8 @@ const help: TranslationStrings = {
     'El interruptor de pistas también está disponible sin ninguna excursión abierta, para que puedas ver una estación de esquí antes de planificar nada. En una caminata, la píldora ofrece en su lugar «Vías ferratas», con el número de rutas visibles.',
   'help.ctx.trip-tour-stages.bullet.5':
     'El más de la fila de una excursión, «Añadir al día», pone en el viaje una etapa por día a partir del día que elijas, o toda la excursión en ese único día.',
+  'help.ctx.trip-tour-stages.bullet.6':
+    '«Sugerir etapas», en «Varios días», divide la ruta por distancia o por desnivel, cada etapa como mucho el valor que escribas. «Sugerir» muestra primero las etapas y no cambia nada; «Aplicar» las marca. Una etapa termina en una parada que la ruta ya tiene si hay una cerca, y si no, en una parada nueva. Las paradas nuevas hacen que la ruta se planifique de nuevo, y luego un aviso dice cuánto cambió. El desnivel solo se ofrece si la ruta tiene datos de altitud. «Deshacer» revierte toda la sugerencia en un paso.',
   'help.guide.tour-multi-day.step.6':
     'Para que vuelva a ser de un día, haz clic en «Un día» y confirma «¿Convertirla en una ruta de un día?» con «Quitar finales de etapa». La ruta no cambia.',
   'help.guide.tour-stages-on-days.step.1':
@@ -7564,7 +7568,7 @@ const help: TranslationStrings = {
   'help.guide.tour-walk-check-off.tip.1':
     'Las marcas se guardan por día: abre el paseo desde su día en el plan, no desde la lista de excursiones.',
   'help.ctx.trip-tour-bike.bullet.3':
-    'La tarjeta «Firme y vías», bajo «Puntos de ruta», muestra por dónde va la ruta: los tipos de firme, los tipos de vía y la parte que se sabe sin asfaltar. Haz clic en una fila para resaltar sus tramos en el mapa.',
+    'La tarjeta «Firme y vías», bajo «Puntos de ruta», muestra por dónde va la ruta: los tipos de firme, los tipos de vía y la parte que se sabe sin asfaltar. Haz clic en una fila para resaltar sus tramos en el mapa. En Rutas ciclistas señalizadas muestra qué parte de la ruta sigue alguna de ellas.',
   'help.guide.tour-bike-profile.step.5':
     'Consulta el «Tiempo en bici» en el «Resumen de la excursión», a la derecha. Pasa el cursor por su punto de información para ver cómo se calcula.',
   'help.guide.tour-bike-surfaces.title': 'Ver los tipos de firme de una ruta en bici',

@@ -725,6 +725,64 @@ describe('listOAuthSessions + revokeSession', () => {
     expect(result.success).toBe(true);
     expect(await listOAuthSessions(user.id)).toHaveLength(0);
   });
+
+  it("revokeSession withdraws this user's consent for the client and leaves other users' consent alone (#3404)", async () => {
+    const { user } = createUser(testDb);
+    const { user: other } = createUser(testDb);
+    const created = await makeClient(user.id);
+    const clientId = created.client?.client_id as string;
+    await saveConsent(clientId, user.id, ['trips:read']);
+    await saveConsent(clientId, other.id, ['trips:read']);
+    await issueTokens(clientId, user.id, ['trips:read']);
+    const [session] = await listOAuthSessions(user.id);
+
+    expect((await revokeSession(user.id, session.id as number)).success).toBe(true);
+
+    expect(await getConsent(clientId, user.id)).toBeNull();
+    expect(await getConsent(clientId, other.id)).toEqual(['trips:read']);
+    expect(await findRow(t, OauthClients, { client_id: clientId })).not.toBeNull();
+  });
+
+  it.each(['user', 'admin'] as const)(
+    'revoking a session by an id from before a refresh ends the rotated token too, not another session of the client (%s)',
+    async (by) => {
+      const { user } = createUser(testDb);
+      const created = await makeClient(user.id);
+      const clientId = created.client?.client_id as string;
+      const rawSecret = created.client?.client_secret as string;
+      const first = await issueTokens(clientId, user.id, ['trips:read']);
+      const [listed] = await listOAuthSessions(user.id);
+      const other = await issueTokens(clientId, user.id, ['trips:read']);
+
+      const second = await refreshTokens(first.refresh_token, clientId, rawSecret);
+      const third = await refreshTokens(second.tokens?.refresh_token ?? '', clientId, rawSecret);
+      const live = third.tokens;
+      if (!live) throw new Error('the token was not refreshed');
+      expect(await getUserByAccessToken(live.access_token)).not.toBeNull();
+
+      if (by === 'user') expect((await revokeSession(user.id, listed.id as number)).success).toBe(true);
+      else await svc.adminRevokeOAuthSession(String(listed.id));
+
+      expect(await getUserByAccessToken(live.access_token)).toBeNull();
+      expect((await refreshTokens(live.refresh_token, clientId, rawSecret)).error).toBe('invalid_grant');
+      // Nor does the revoke reopen the grace a concurrent refresh gets.
+      expect((await refreshTokens(first.refresh_token, clientId, rawSecret)).error).toBe('invalid_grant');
+      expect(await getUserByAccessToken(other.access_token)).not.toBeNull();
+    },
+  );
+
+  it("revokeSession keeps the consent when the session is not the caller's", async () => {
+    const { user } = createUser(testDb);
+    const { user: other } = createUser(testDb);
+    const created = await makeClient(user.id);
+    const clientId = created.client?.client_id as string;
+    await saveConsent(clientId, user.id, ['trips:read']);
+    await issueTokens(clientId, user.id, ['trips:read']);
+    const [session] = await listOAuthSessions(user.id);
+
+    expect((await revokeSession(other.id, session.id as number)).status).toBe(404);
+    expect(await getConsent(clientId, user.id)).toEqual(['trips:read']);
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -1618,6 +1676,25 @@ describe('Client ID Metadata Documents', () => {
     expect(await getConsent(CIMD_ID, user.id)).toEqual(['trips:read', 'trips:write']);
   });
 
+  it('CIMD-006b: revoking the session withdraws the consent, so connecting again shows the consent screen (#3404)', async () => {
+    resolveCimd.mockResolvedValue(cimdClient());
+    const { user } = createUser(testDb);
+    await saveConsent(CIMD_ID, user.id, ['trips:read']);
+    await issueTokens(CIMD_ID, user.id, ['trips:read']);
+    expect((await validateAuthorizeRequest(authorizeParams(), user.id)).consentRequired).toBe(false);
+
+    const [session] = await listOAuthSessions(user.id);
+    expect((await revokeSession(user.id, session.id as number)).success).toBe(true);
+
+    expect(await validateAuthorizeRequest(authorizeParams(), user.id)).toMatchObject({
+      valid: true,
+      consentRequired: true,
+      scopeSelectable: true,
+    });
+    // The shared registration stays: other users may hold consent for it.
+    expect(await findRows(t, OauthClients, { client_id: CIMD_ID })).toHaveLength(1);
+  });
+
   it('CIMD-007: consent for a document that no longer resolves is refused and stores nothing', async () => {
     const { user } = createUser(testDb);
     const err = await saveConsent(CIMD_ID, user.id, ['trips:read']).catch((e: unknown) => e);
@@ -1715,6 +1792,20 @@ describe('admin OAuth sessions', () => {
     const [session] = await listOAuthSessions(user.id);
     expect(session.scopes).toEqual([]);
     expect((await getUserByAccessToken(tokens.access_token))?.scopes).toEqual([]);
+  });
+
+  it("adminRevokeOAuthSession withdraws the session owner's consent for the client (#3404)", async () => {
+    const { user } = createUser(testDb);
+    const created = await makeClient(user.id);
+    const clientId = created.client?.client_id as string;
+    await saveConsent(clientId, user.id, ['trips:read']);
+    await issueTokens(clientId, user.id, ['trips:read']);
+    const [session] = await listOAuthSessions(user.id);
+
+    await svc.adminRevokeOAuthSession(String(session.id));
+
+    expect(await listOAuthSessions(user.id)).toHaveLength(0);
+    expect(await getConsent(clientId, user.id)).toBeNull();
   });
 
   it('a malformed consent row counts as consent to nothing, and a new grant replaces it', async () => {

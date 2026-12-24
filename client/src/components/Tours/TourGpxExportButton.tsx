@@ -1,7 +1,7 @@
 import { Download, Loader2, Share } from 'lucide-react';
 import { useTranslation } from '../../i18n';
 import { BarButton } from '../Planner/planParts';
-import { DialogButton } from '../shared/DialogShell';
+import { DialogButton, DialogIconButton } from '../shared/DialogShell';
 import { Tooltip } from '../shared/Tooltip';
 import { useTourGpxExport, type TourGpxExportTarget } from './useTourGpxExport';
 
@@ -31,19 +31,13 @@ export function TourGpxExportButton({ target }: { target: TourGpxExportTarget })
           </DialogButton>
         </span>
       </Tooltip>
-      <Tooltip label={shareLabel}>
-        <span className="inline-flex">
-          <DialogButton
-            onClick={() => void shareGpx(target)}
-            disabled={exporting}
-            aria-label={shareLabel}
-            data-testid="tour-gpx-share"
-            icon={<Share size={14} strokeWidth={2} />}
-          >
-            <span className="max-sm:hidden">{t('tours.gpxExport.shareShort')}</span>
-          </DialogButton>
-        </span>
-      </Tooltip>
+      <DialogIconButton
+        label={shareLabel}
+        onClick={() => void shareGpx(target)}
+        disabled={exporting}
+        data-testid="tour-gpx-share"
+        icon={<Share size={15} strokeWidth={2} />}
+      />
     </>
   );
 }

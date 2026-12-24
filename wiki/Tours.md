@@ -49,7 +49,9 @@ Putting a tour on a day needs the right to change the trip's days. Without it th
 
 ## Tour times in the day plan
 
-In the days column, a tour is a row like any stop. Open **More options** (the three dots) on it and choose **Edit** to give it a **Start** and, if you like, an **End**.
+In the days column, a tour is a row like any stop. Beside its time, distance and ascent it says **Out and back** when it returns the way it came and **Loop** when it comes back another way. On the map the day draws it with its direction and its turn, see [Route lines](Map-Features#route-lines).
+
+Open **More options** (the three dots) on it and choose **Edit** to give it a **Start** and, if you like, an **End**.
 
 - With a start and no end, TREK works the end out: the start plus the tour's time. The form says so under the fields, and the row shows *start → end* with the worked-out end lighter.
 - `≈` marks an estimate, `≥` an end that is at least that late because a stay along the way has no time yet, and `+1` an end past midnight. Point at the end to see how it was worked out.
@@ -106,7 +108,7 @@ A tour opens a card of its own over the map on the **Plan** tab, the counterpart
 - click the tour's row inside a day,
 - click the tour's line or pin on the map.
 
-The map stays usable while the card is open, and **Escape** or the **X** in the head closes it.
+The map stays usable while the card is open, and **Escape** or the **X** in the head closes it. The chevron (**Collapse**) folds the card to a slim bar with the tour's tile and name, so the tour stays selected while you look at the map; **Expand** unfolds it again, and the next tour you pick opens in full.
 
 ![Tour card of the Via ferrata Ivano Dibona open over the map: type, time, distance, ascent and descent pills in the head, Trip days with Day 9, the measures, the elevation profile and the footer buttons](assets/TourCard.png)
 
@@ -126,7 +128,7 @@ The body holds, as far as they apply:
 | Origin | Where the tour came from. |
 | Files | The files kept with the tour. |
 
-The footer holds **Add to Day** or **Remove from Day** (only while a day is open), **Navigation**, the tour's web page, **GPX**, **Share** (only where the device can share files), **Collection** (only with the Collections addon on) and **Copy**.
+The footer holds **Add to Day** or **Remove from Day** (only while a day is open), **Navigation**, the tour's web page, **GPX**, **Share** (only where the device can share files), **Collection** (only with the Collections addon on) and **Copy**. Share, Collection and Copy are icons; hover over one to see what it does.
 
 The card does not edit the route and has no delete. Both are in the **Tours** tab: open it and click the tour under **Tours of this trip**. On a phone the Tours tab is not offered and the card opens as a sheet for reading and taking the tour along.
 
@@ -381,7 +383,18 @@ Then choose:
 
 Either way the result opens in the editor and is stored only when you click **Save**.
 
-A paddle or ski import is joined with straight lines between its points instead of being routed. A horse ride has no editable version. A track too short to plan from, or one the router cannot follow, says so and offers **Retry**.
+A paddle or ski import is joined with straight lines between its points instead of being routed. A horse ride has no editable version. A track too short to plan from, or one the router cannot follow, says so and offers **Retry** and **Discard**.
+
+### Planning several imports as one tour
+
+If the trip holds other imports of the same kind, the card also offers **Plan together with other tracks**. Hikes, city walks, bike tours and runs can be combined; a bike tour or a run only with others of its profile. Paddle and ski tours cannot.
+
+- **Add** puts an import after the last one and turns it round if its end is the nearer one. Each track can be moved up or down, reversed or taken out; the import you opened always stays in.
+- The router closes the gap between two tracks. Each gap shows its length, and one over 1 km is flagged, because the way the router finds there can be a long detour.
+- All tracks share the control points one tour can have (25), so the longer the tracks, the coarser each one is followed. When no further track fits, the card says so.
+- Hikes are routed with the hardest grade among them.
+
+The result only opens as a new tour, named after its tracks. The imports stay as they are.
 
 ## Going back to the recorded track
 
@@ -479,6 +492,8 @@ Limits: 3D needs a connection and a browser with WebGL. The heights come from th
 A multi-day tour is one route cut into stages, one for each day you are on the move: a hut to hut trek, a long distance trail, a bike tour with nights on the way. It stays a single tour with a single line on the map. The stages are a view of that line, never copies of it, so moving a stop or bending a leg changes the stage it lies in and nothing else has to be kept in step.
 
 **Making a tour multi-day.** Open the tour in the editor on the **Tours** tab (click it under **Tours of this trip**, or start one with **Plan new tour**). Under **Days**, choose **Multi-day tour**. Nothing changes yet; a note says where the first stage end goes. Then open **More actions** (the three dots) on the stop where the first day ends and choose **End stage here**. **End stage here** also works straight from a day tour: the tour turns into a multi-day tour by itself.
+
+**Suggesting the stages.** Under **Multi-day tour**, **Suggest stages** splits the whole route evenly, by distance or by climb, with each stage at most the value you type (60 km for a bike tour and 20 km for a hike to start with, in your distance unit). **Climb** is offered only when the route has elevation data. **Suggest** shows the stages it would make, each with its distance, ascent and time, and changes nothing yet; **Apply** sets them, **Cancel** closes the preview. A stage ends at a stop the tour already has when one lies close to where its share runs out. Otherwise a new stop goes on the line there, never inside a fixed or hand-drawn leg. Where such a leg is longer than the value, or the tour would need more than 60 stages, some stages come out longer and the preview says so. The new stops go in together with all the stage ends, so the route is planned again once. A note then says how much the route changed, when it changed noticeably. The stage ends you had before are replaced, and one **Undo** takes the whole suggestion back. Afterwards every stage end can be moved by hand as usual.
 
 **What can end a stage.** Any stop between the start and the end. The first and the last stop cannot, and neither can a shaping point, since it only bends the line. A tour holds up to 60 stages.
 
@@ -721,9 +736,10 @@ While a bike tour is open in the editor and its route is calculated, the **Surfa
 - **The badge in the header** gives the share of the route known to be unpaved (compacted, gravel or natural ground).
 - **Surface**: a bar of the shares, then one row per surface with its length and share: **Asphalt**, **Rough paving**, **Compacted**, **Gravel**, **Natural ground** and **Not in the data**.
 - **Kind of way**: **Cycle path**, **Cycle lane beside traffic**, **Quiet street**, **Road with traffic**, **Farm or forest track**, **Path**, **Ferry** and **Other**.
+- **Signed cycle routes**: how much of the route runs on a cycle route mapped in OpenStreetMap, whether national, regional, local or for mountain bikes, and how much does not. The rows keep this order. The section is left out when the router says nothing about cycle routes.
 - **On the Road profile** a warning above the bars says how far is known to be unpaved, and **Show on the map** marks those stretches.
 
-Click a row and its stretches light up on the map. Click the row again, or another row, to let them go. Only the classes the route actually has get a row, the largest first.
+Click a row and its stretches light up on the map. Click the row again, or another row, to let them go. Only the classes the route actually has get a row, for the surface and the kind of way the largest first.
 
 "Not in the data" means OpenStreetMap records no surface there. That is unknown, not fine. Reading the ways needs a connection: offline the card says "Surfaces and trail grades need a connection.", and when the reading fails the route itself is unaffected. The card folds from its header and stays folded in this browser after a reload.
 

@@ -27,6 +27,11 @@ vi.mock('@simplewebauthn/browser', () => ({ startRegistration: vi.fn() }));
 // here unregisters, so they outlive the test and can fire, and log, while the
 // file's worker shuts down. Nothing here is about sync.
 vi.mock('../../../../src/sync/syncTriggers', () => ({ registerSyncTriggers: vi.fn(), unregisterSyncTriggers: vi.fn() }));
+// It also starts the offline trip download, which would outlive the test the same way.
+vi.mock('../../../../src/sync/tripSyncManager', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('../../../../src/sync/tripSyncManager')>();
+  return { ...actual, tripSyncManager: { ...actual.tripSyncManager, syncAll: vi.fn(async () => ({ status: 'done', trips: 0 })) } };
+});
 
 const webauthn = startRegistration as unknown as ReturnType<typeof vi.fn>;
 

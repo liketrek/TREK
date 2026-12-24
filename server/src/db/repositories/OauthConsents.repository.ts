@@ -100,4 +100,25 @@ export class OauthConsentsRepository extends TrekRepository<OauthConsents> {
       .onConflict((oc) => oc.columns(['client_id', 'user_id']).doUpdateSet({ scopes, updated_at: now }))
       .execute();
   }
+
+  // ---------------------------------------------------------------------
+  // Consent withdrawal
+  // ---------------------------------------------------------------------
+
+  /**
+   * `DELETE FROM oauth_consents WHERE client_id = ? AND user_id = ?`
+   * **security-sensitive**: drops one user's grant for one client, so the
+   * next authorize request of that client shows the consent screen again.
+   * Other users' grants for the same client stay, and so does the shared
+   * `oauth_clients` row a metadata-document client is registered under.
+   * Written with Kysely for the same reason as `upsertGrant`: the client goes
+   * in as the `client_id` column value, not through the `client` relation.
+   */
+  async removeGrant(clientId: string, userId: number): Promise<void> {
+    await this.kysely<Pick<DB, 'oauth_consents'>>()
+      .deleteFrom('oauth_consents')
+      .where('client_id', '=', clientId)
+      .where('user_id', '=', userId)
+      .execute();
+  }
 }

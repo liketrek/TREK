@@ -25,11 +25,10 @@ export interface TourMetrics {
 const ELEVATION_NOISE_M = 5;
 
 /**
- * Ascent and descent over a run of heights, in metres, with the noise above
- * filtered out. The server's stored tour figures and the client's live analysis
- * both count with this, so a tour reads the same in the list and in its detail.
+ * The climb over a run of heights with the noise above filtered out, telling
+ * `visit` the ascent so far at every height.
  */
-export function elevationGainLoss(heights: readonly number[]): { gain: number; loss: number } {
+function climbOf(heights: readonly number[], visit?: (gainSoFar: number) => void): { gain: number; loss: number } {
   let gain = 0;
   let loss = 0;
   let [ref] = heights;
@@ -38,10 +37,30 @@ export function elevationGainLoss(heights: readonly number[]): { gain: number; l
     const delta = height - ref;
     if (delta >= ELEVATION_NOISE_M) gain += delta;
     else if (delta <= -ELEVATION_NOISE_M) loss -= delta;
-    else continue;
-    ref = height;
+    if (Math.abs(delta) >= ELEVATION_NOISE_M) ref = height;
+    visit?.(gain);
   }
   return { gain, loss };
+}
+
+/**
+ * Ascent and descent over a run of heights, in metres, with the noise above
+ * filtered out. The server's stored tour figures and the client's live analysis
+ * both count with this, so a tour reads the same in the list and in its detail.
+ */
+export function elevationGainLoss(heights: readonly number[]): { gain: number; loss: number } {
+  return climbOf(heights);
+}
+
+/**
+ * The ascent so far at every height of the run, counted as {@link elevationGainLoss}
+ * counts it, so a point along a route can be found by how much has been climbed
+ * to reach it (MDT-03).
+ */
+export function elevationGainAlong(heights: readonly number[]): number[] {
+  const along: number[] = [];
+  climbOf(heights, (gain) => along.push(gain));
+  return along;
 }
 
 /**

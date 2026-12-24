@@ -20,6 +20,7 @@ export class PaddleRegions {
   error?: string | null;
   created_at?: string | null;
   origin: TPaddleRegionsOrigin & Opt = PaddleRegionsOrigin.ADMIN;
+  import_attempts: number & Opt = 0;
   paddle_features_collection = new Collection<PaddleFeatures>(this);
   paddle_water_graphs: Ref<PaddleWaterGraphs> | null = null;
 }
@@ -58,6 +59,7 @@ export const PaddleRegionsSchema = defineEntity({
     error: p.text().nullable(),
     created_at: p.type(DbTimestampType).nullable().defaultRaw(`CURRENT_TIMESTAMP`),
     origin: p.enum(() => PaddleRegionsOrigin).default('admin'),
+    import_attempts: p.integer().default(0),
     paddle_features_collection: () => p.oneToMany(PaddleFeatures).mappedBy('region').hidden(),
     paddle_water_graphs: () => p.oneToOne(PaddleWaterGraphs).ref().mappedBy('region').hidden(),
   },

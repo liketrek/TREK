@@ -59,9 +59,9 @@ export class DayNotesRpc {
     const noteId = rowIdParam(params.noteId, 'noteId');
     const actor = this.guards.requireActor(ctx, 'day note');
     await this.guards.requireTripEdit(tripId, actor, DAY_NOTE_EDIT_ACTION);
-    const current = await this.dayNotes.getNote(noteId, dayId, tripId);
-    if (!current) throw new ForbiddenResource(`no note ${noteId} on day ${dayId}`);
-    const note = await this.dayNotes.update(noteId, current as never, asPayload(params.input) as DayNoteInput);
+    if (!(await this.dayNotes.getNote(noteId, dayId, tripId)))
+      throw new ForbiddenResource(`no note ${noteId} on day ${dayId}`);
+    const note = await this.dayNotes.update(noteId, asPayload(params.input) as DayNoteInput);
     this.realtime.broadcast(tripId, 'dayNote:updated', { dayId, note }, undefined);
     return note;
   }

@@ -23,6 +23,7 @@ describe('build options', () => {
         parser: { syntax: 'typescript', decorators: true },
         target: 'es2022',
         transform: { legacyDecorator: true, decoratorMetadata: true, useDefineForClassFields: true },
+        preserveAllComments: true,
       },
       module: { type: 'commonjs' },
     });
@@ -58,5 +59,11 @@ describe('build options', () => {
 
   it('BUILD-005: a tsconfig that cannot be read stops the build', () => {
     expect(() => readTsconfig(join(serverRoot, 'does-not-exist.json'))).toThrow();
+  });
+
+  it('BUILD-006: keeps comments the way tsc does, and drops them only when the tsconfig says so', () => {
+    const source = `/**\n * Legacy migration step 7 (\`db/migrations.ts\`).\n */\nexport class M {}`;
+    expect(transformSync(source, swcOptionsFrom(buildConfig().options)).code).toContain('Legacy migration step 7');
+    expect(swcOptionsFrom({ ...base, removeComments: true }).jsc.preserveAllComments).toBe(false);
   });
 });

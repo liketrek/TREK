@@ -442,6 +442,20 @@ describe('Tool: get_place_details', () => {
       expect(MapsService.prototype.getPlaceDetailsExpanded).not.toHaveBeenCalled();
     });
   });
+
+  it('refuses a lang over 35 characters, as the REST route does', async () => {
+    const { user } = await makeUser(orm);
+    vi.mocked(MapsService.prototype.getPlaceDetails).mockClear();
+
+    await withHarness(user.id, async (h) => {
+      const result = await h.client.callTool({
+        name: 'get_place_details',
+        arguments: { placeId: 'ChIJD7fiBh9u5kcRYJSMaMOCCwQ', lang: 'a'.repeat(36) },
+      });
+      expect(result.isError).toBe(true);
+      expect(MapsService.prototype.getPlaceDetails).not.toHaveBeenCalled();
+    });
+  });
 });
 
 // ---------------------------------------------------------------------------
@@ -699,6 +713,20 @@ describe('Tool: reverse_geocode', () => {
       const data = parseToolResult(result) as any;
       expect(data.name).toBe('Paris');
       expect(data.address).toBe('France');
+    });
+  });
+
+  it('refuses a lang over 35 characters, as the REST route does', async () => {
+    const { user } = await makeUser(orm);
+    vi.mocked(MapsService.prototype.reverseGeocode).mockClear();
+
+    await withHarness(user.id, async (h) => {
+      const result = await h.client.callTool({
+        name: 'reverse_geocode',
+        arguments: { lat: 48.8566, lng: 2.3522, lang: 'a'.repeat(36) },
+      });
+      expect(result.isError).toBe(true);
+      expect(MapsService.prototype.reverseGeocode).not.toHaveBeenCalled();
     });
   });
 });

@@ -120,7 +120,7 @@ describe('MFileLinkSheet', () => {
     vi.mocked(filesApi.getLinks).mockResolvedValue({ links: [{ id: 99, place_id: '12' }] })
     renderSheet(file({ place_id: 11, linked_place_ids: [12] }))
     fireEvent.click(screen.getByRole('button', { name: 'Nara Park' }))
-    await waitFor(() => expect(filesApi.removeLink).toHaveBeenCalledWith(1, 7, 99))
+    await waitFor(() => expect(filesApi.removeLink).toHaveBeenCalledWith(1, 7, 99, 'place_id'))
     expect(filesApi.update).not.toHaveBeenCalled()
   })
 
@@ -155,7 +155,7 @@ describe('MFileLinkSheet', () => {
     vi.mocked(filesApi.getLinks).mockResolvedValue({ links: [{ id: 77, reservation_id: 22 }] })
     renderSheet(file({ reservation_id: 21, linked_reservation_ids: [22] }))
     fireEvent.click(screen.getByRole('button', { name: 'Shinkansen Nozomi 21' }))
-    await waitFor(() => expect(filesApi.removeLink).toHaveBeenCalledWith(1, 7, 77))
+    await waitFor(() => expect(filesApi.removeLink).toHaveBeenCalledWith(1, 7, 77, 'reservation_id'))
   })
 
   it('FE-MOB-FLINK-014: a failing toggle surfaces the assign error for both sections', async () => {

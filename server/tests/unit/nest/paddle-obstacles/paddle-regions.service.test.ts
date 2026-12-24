@@ -16,6 +16,7 @@ import { GeofabrikClient, type GeofabrikRegion } from '../../../../src/nest/padd
 import { PaddleObstaclesModule } from '../../../../src/nest/paddle-obstacles/paddle-obstacles.module';
 import {
   CATALOG_UNAVAILABLE_MESSAGE,
+  INTERRUPTED_TWICE_MESSAGE,
   PaddleRegionsService,
   REGION_NOT_FOUND_MESSAGE,
   REGION_UNKNOWN_MESSAGE,
@@ -113,6 +114,11 @@ beforeEach(async () => {
   download.mockReset();
   download.mockImplementation((_url, target) => writeFile(target, extract));
   await t?.close();
+  await boot();
+});
+
+/** The server started on the test db; again after a close, as a restart does. */
+async function boot(): Promise<void> {
   t = await createTestModule({
     db,
     imports: [AppConfigModule, DemoModule, PaddleObstaclesModule],
@@ -122,7 +128,13 @@ beforeEach(async () => {
     ],
   });
   service = t.get(PaddleRegionsService);
-});
+}
+
+/** Nest's close as index.ts calls it: with what the server stops for. */
+async function stop(reason: string): Promise<void> {
+  const app = t?.moduleRef as { close(signal?: string): Promise<void> } | undefined;
+  await app?.close(reason);
+}
 
 afterEach(async () => {
   // A case that failed before letting its download go must not hold the next one up.
@@ -356,20 +368,20 @@ describe('PaddleRegionsService: the queue', () => {
 });
 
 describe('PaddleRegionsService: restart and shutdown', () => {
-  it('PREG-015: a shutdown stops the read under way, leaves it marked as being read and starts no other', async () => {
+  it('PREG-015: a shutdown stops the read under way, puts it back in the queue and starts no other', async () => {
     const held = heldDownload();
     await service.add('oberpfalz');
     await service.add('mecklenburg-vorpommern');
     await vi.waitFor(() => expect(download).toHaveBeenCalledTimes(1));
 
-    service.onApplicationShutdown();
+    await service.beforeApplicationShutdown('SIGTERM');
     await service.idle();
 
     expect(held.signal()?.aborted).toBe(true);
     expect(download).toHaveBeenCalledTimes(1);
     expect((await service.list()).map((entry) => [entry.id, entry.status])).toEqual([
       ['mecklenburg-vorpommern', 'queued'],
-      ['oberpfalz', 'importing'],
+      ['oberpfalz', 'queued'],
     ]);
     expect(log.logInfo).toHaveBeenCalledWith(
       '[Paddle] oberpfalz: stopped by the shutdown; read again on the next start',
@@ -388,6 +400,120 @@ describe('PaddleRegionsService: restart and shutdown', () => {
 
     expect((await service.list())[0]?.status).toBe('ready');
     expect(await readdir(join(dir, 'paddle'))).toEqual([]);
+  });
+
+  it('PREG-020: a read cut off once is read again; one cut off twice fails instead of taking every boot down', async () => {
+    await service.add('oberpfalz');
+    await service.idle();
+    expect(await findRow(orm(), PaddleRegions, { id: 'oberpfalz' })).toMatchObject({ import_attempts: 0 });
+
+    // One start that never finished: a restart, an update. The boot reads it again.
+    await updateRows(orm(), PaddleRegions, { id: 'oberpfalz' }, { status: 'importing', import_attempts: 1 });
+    await service.resumeAfterRestart();
+    await service.idle();
+    expect(download).toHaveBeenCalledTimes(2);
+    expect(await findRow(orm(), PaddleRegions, { id: 'oberpfalz' })).toMatchObject({
+      status: 'ready',
+      import_attempts: 0,
+    });
+
+    // Two starts that never finished: the read is what took the server down.
+    await updateRows(orm(), PaddleRegions, { id: 'oberpfalz' }, { status: 'importing', import_attempts: 2 });
+    await service.resumeAfterRestart();
+    await service.idle();
+    expect(download).toHaveBeenCalledTimes(2);
+    expect((await service.list())[0]).toMatchObject({ status: 'failed', error: INTERRUPTED_TWICE_MESSAGE });
+
+    // A retry starts the count again and reads it.
+    expect((await service.refresh('oberpfalz')).status).toBe('queued');
+    await service.idle();
+    expect(download).toHaveBeenCalledTimes(3);
+    expect(await findRow(orm(), PaddleRegions, { id: 'oberpfalz' })).toMatchObject({
+      status: 'ready',
+      import_attempts: 0,
+    });
+  });
+
+  /** A start whose read of oberpfalz is under way when the server stops for `reason`. */
+  async function stopDuringRead(reason: string): Promise<void> {
+    heldDownload();
+    const reads = download.mock.calls.length;
+    await service.resumeAfterRestart();
+    await vi.waitFor(() => expect(download).toHaveBeenCalledTimes(reads + 1));
+    await stop(reason);
+    await boot();
+  }
+
+  it('PREG-021: orderly restarts during a read never count, however many there are', async () => {
+    await service.add('oberpfalz');
+    await service.idle();
+    await updateRows(orm(), PaddleRegions, { id: 'oberpfalz' }, { status: 'queued' });
+
+    await stopDuringRead('SIGTERM');
+    await stopDuringRead('SIGINT');
+    await stopDuringRead('SIGTERM');
+    expect(await findRow(orm(), PaddleRegions, { id: 'oberpfalz' })).toMatchObject({
+      status: 'queued',
+      import_attempts: 0,
+    });
+
+    await service.resumeAfterRestart();
+    await service.idle();
+    expect((await service.list())[0]).toMatchObject({ status: 'ready', error: null });
+  });
+
+  it('PREG-022: a fatal error during a read counts, and the second one stops the reads, orderly stops between or not', async () => {
+    await service.add('oberpfalz');
+    await service.idle();
+    await updateRows(orm(), PaddleRegions, { id: 'oberpfalz' }, { status: 'queued' });
+
+    await stopDuringRead('Uncaught exception');
+    expect(await findRow(orm(), PaddleRegions, { id: 'oberpfalz' })).toMatchObject({
+      status: 'importing',
+      import_attempts: 1,
+    });
+    await stopDuringRead('SIGTERM');
+    await stopDuringRead('Uncaught exception');
+
+    await service.resumeAfterRestart();
+    await service.idle();
+    expect((await service.list())[0]).toMatchObject({ status: 'failed', error: INTERRUPTED_TWICE_MESSAGE });
+  });
+
+  it('PREG-023: a stop while the start of a read is being written still takes it back', async () => {
+    const repository = t?.get<PaddleRegionsRepository>(getRepositoryToken(PaddleRegions));
+    if (!repository) throw new Error('No repository');
+    const startImport = repository.startImport.bind(repository);
+    let write: () => void = () => {};
+    const start = vi.spyOn(repository, 'startImport').mockImplementationOnce(async (id) => {
+      await new Promise<void>((resolve) => (write = resolve));
+      await startImport(id);
+    });
+    await service.add('oberpfalz');
+    await vi.waitFor(() => expect(start).toHaveBeenCalledTimes(1));
+
+    const stopped = service.beforeApplicationShutdown('SIGTERM');
+    write();
+    await stopped;
+    await service.idle();
+
+    expect(download).not.toHaveBeenCalled();
+    expect(await findRow(orm(), PaddleRegions, { id: 'oberpfalz' })).toMatchObject({
+      status: 'queued',
+      import_attempts: 0,
+    });
+  });
+
+  it('PREG-024: a stop that cannot be written is logged and does not hold the shutdown up', async () => {
+    const repository = t?.get<PaddleRegionsRepository>(getRepositoryToken(PaddleRegions));
+    if (!repository) throw new Error('No repository');
+    vi.spyOn(repository, 'requeueStopped').mockRejectedValueOnce(new Error('database is locked'));
+    heldDownload();
+    await service.add('oberpfalz');
+    await vi.waitFor(() => expect(download).toHaveBeenCalledTimes(1));
+
+    await expect(service.beforeApplicationShutdown('SIGTERM')).resolves.toBeUndefined();
+    expect(log.logError).toHaveBeenCalledWith('[Paddle] oberpfalz: could not go back to the queue: database is locked');
   });
 
   it('PREG-017: a nested Geofabrik id reads into a file in the one folder', async () => {

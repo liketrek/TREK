@@ -4,8 +4,10 @@
  *
  * Trigger matrix:
  *   window 'online'          → flush mutations + full syncAll (network truly back)
+ *   work-offline lifted      → the same
  *   visibilitychange visible → flush mutations only (avoid hammering server on tab switch)
  *   periodic 30s             → flush mutations only
+ *   a flush sent writes      → read those open trips again, unless more of their writes wait
  *   WS reconnect             → flush mutations only (no syncAll — avoids rate-limiter
  *                              on server restart / socket timeout while already online)
  *
@@ -14,7 +16,7 @@
  */
 import { mutationQueue } from './mutationQueue'
 import { tripSyncManager } from './tripSyncManager'
-import { isEffectivelyOnline, onNetworkModeChange } from './networkMode'
+import { isEffectivelyOnline, isForcedOffline, onNetworkModeChange } from './networkMode'
 import { setPreReconnectHook, setRefetchCallback, getActiveTrips, reconnectNow } from '../api/websocket'
 import { useTripStore } from '../store/tripStore'
 import { reloadTourVisits } from '../store/tourVisitStore'
@@ -26,7 +28,7 @@ const PERIODIC_MS = 30_000
 
 let _intervalId: ReturnType<typeof setInterval> | null = null
 let _unsubscribeNetworkMode: (() => void) | null = null
-let _wasEffectivelyOnline = isEffectivelyOnline()
+let _wasForcedOffline = isForcedOffline()
 let _registered = false
 
 /**
@@ -43,16 +45,41 @@ function ensureSettingsLoaded() {
   useSettingsStore.getState().loadSettings().catch(console.error)
 }
 
+// Open trips whose store has to be read from the server again.
+const _due = new Set<string>()
+
 /**
- * Pull the latest server state for every open trip into the Zustand store,
- * and the visits of its city walks, now that the queued marks were sent.
+ * Pull the latest server state of the open trips that are due into the Zustand
+ * store, and the visits of their city walks. A trip that still holds queued
+ * writes stays due: the server's lists would take those off the screen.
  */
-function rehydrateActiveTrips() {
-  const store = useTripStore.getState()
-  for (const tripId of getActiveTrips()) {
-    store.hydrateActiveTrip(tripId).catch(console.error)
+async function refreshDueTrips(): Promise<void> {
+  for (const tripId of [..._due]) {
+    if (!getActiveTrips().includes(tripId)) {
+      _due.delete(tripId)
+      continue
+    }
+    if (await mutationQueue.hasWaitingWrites(Number(tripId))) continue
+    // Another call may have taken it while this one was waiting.
+    if (!_due.delete(tripId)) continue
+    useTripStore.getState().hydrateActiveTrip(tripId).catch(console.error)
     reloadTourVisits(tripId)
   }
+}
+
+function refreshTrips(tripIds: (number | string)[]): void {
+  tripIds.forEach(id => _due.add(String(id)))
+  refreshDueTrips().catch(console.error)
+}
+
+/** Drain the queue, then catch up on the trips that were waiting for that. */
+function flushAndCatchUp(): void {
+  mutationQueue.flush()
+    .catch(console.error)
+    .finally(() => {
+      refreshTrips([])
+      tripSyncManager.syncLeftOut().catch(console.error)
+    })
 }
 
 /**
@@ -64,7 +91,7 @@ function onOnline() {
   // A real browser reconnect must NOT override a user-forced offline session:
   // syncAll would re-seed Dexie from the server and wipe un-flushed optimistic
   // edits from the cache/UI. Stay put until the user lifts the switch (which
-  // routes through onNetworkMode → here with the force flag already cleared).
+  // routes through onNetworkMode to here with the force flag already cleared).
   if (!isEffectivelyOnline()) return
   ensureSettingsLoaded()
   reconnectNow()
@@ -72,7 +99,7 @@ function onOnline() {
     .catch(console.error)
     .finally(() => {
       tripSyncManager.syncAll().catch(console.error)
-      rehydrateActiveTrips()
+      refreshTrips(getActiveTrips())
     })
 }
 
@@ -81,7 +108,7 @@ function onVisibility() {
   if (!document.hidden && isEffectivelyOnline()) {
     ensureSettingsLoaded()
     reconnectNow()
-    mutationQueue.flush().catch(console.error)
+    flushAndCatchUp()
   }
 }
 
@@ -89,20 +116,19 @@ function onVisibility() {
 function onPeriodic() {
   if (isEffectivelyOnline()) {
     ensureSettingsLoaded()
-    mutationQueue.flush().catch(console.error)
+    flushAndCatchUp()
   }
 }
 
 /**
- * The force-offline toggle (or a browser online/offline event) changed the
- * effective network mode. Coming back online — whether the network returned or
- * the user lifted the force-offline switch — behaves like a real reconnection:
- * flush queued writes, then re-seed and re-hydrate.
+ * Lifting the force-offline switch behaves like a real reconnection: flush
+ * queued writes, then re-seed and re-hydrate. The browser's own online event
+ * notifies here too, but has its listener on window, so it is left to that one.
  */
 function onNetworkMode() {
-  const nowOnline = isEffectivelyOnline()
-  if (nowOnline && !_wasEffectivelyOnline) onOnline()
-  _wasEffectivelyOnline = nowOnline
+  const forced = isForcedOffline()
+  if (_wasForcedOffline && !forced) onOnline()
+  _wasForcedOffline = forced
 }
 
 export function registerSyncTriggers(): void {
@@ -117,16 +143,19 @@ export function registerSyncTriggers(): void {
   // the walk visits, so a mark the replay dropped or failed leaves the day plan,
   // and the trip's addons, whose change pushed while the socket was down is lost.
   setRefetchCallback(tripId => {
-    useTripStore.getState().hydrateActiveTrip(tripId).catch(console.error)
-    reloadTourVisits(tripId)
+    refreshTrips([tripId])
     void useTripAddonsStore.getState().load(Number(tripId))
   })
 
+  // A write sent later than its reconnect brings back a real id, or takes a
+  // refused row away, and the server does not echo it to this tab.
+  mutationQueue.setSentHook(refreshTrips)
+
   window.addEventListener('online', onOnline)
   document.addEventListener('visibilitychange', onVisibility)
-  // React to the force-offline toggle (and browser online/offline) so lifting
-  // the switch immediately flushes + re-seeds like a real reconnection.
-  _wasEffectivelyOnline = isEffectivelyOnline()
+  // React to the force-offline toggle, so lifting the switch immediately
+  // flushes + re-seeds like a real reconnection.
+  _wasForcedOffline = isForcedOffline()
   _unsubscribeNetworkMode = onNetworkModeChange(onNetworkMode)
   _intervalId = setInterval(onPeriodic, PERIODIC_MS)
 }
@@ -137,6 +166,8 @@ export function unregisterSyncTriggers(): void {
 
   setPreReconnectHook(null)
   setRefetchCallback(null)
+  mutationQueue.setSentHook(null)
+  _due.clear()
   window.removeEventListener('online', onOnline)
   document.removeEventListener('visibilitychange', onVisibility)
   if (_unsubscribeNetworkMode) {

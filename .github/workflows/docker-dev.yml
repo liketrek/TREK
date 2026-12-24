@@ -69,8 +69,8 @@ jobs:
           # Capture the exact commit we're building so build/merge jobs are pinned to it
           echo "SHA=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-          # Get latest stable tag (exclude prerelease tags)
-          STABLE_TAG=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' | grep -v '\-pre\.' | sort -V | tail -1)
+          # Get latest stable tag: only a plain vX.Y.Z, neither a prerelease nor a TestFlight tag (v5.3.0-tf.3)
+          STABLE_TAG=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
           STABLE="${STABLE_TAG#v}"
           STABLE="${STABLE:-0.0.0}"
           echo "Latest stable: $STABLE"
@@ -193,6 +193,12 @@ jobs:
           context: .
           platforms: ${{ matrix.platform }}
           outputs: type=image,name=mauriceboe/trek,push-by-digest=true,name-canonical=true,push=true
+          # Attach an SBOM (from the image's package records) and full SLSA
+          # provenance to each platform image. Provenance was already added by
+          # the action's default; stating it keeps the level from changing with
+          # that default. imagetools create carries both into the index.
+          sbom: true
+          provenance: mode=max
           no-cache: true
           build-args: |
             APP_VERSION=${{ needs.version-bump.outputs.version }}

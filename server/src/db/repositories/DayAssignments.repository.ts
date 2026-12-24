@@ -270,8 +270,11 @@ export class DayAssignmentsRepository extends TrekRepository<DayAssignments> {
     tour_stage_key?: string | null;
     /** #3092: the visit's own stay; absent or null reads the place's. */
     stay_minutes?: number | null;
+    /** #2532: 1 starts the stop out of the day's route; absent routes it. */
+    route_excluded?: number;
   }): Promise<number> {
     return await this.insert({
+      ...(input.route_excluded !== undefined ? { route_excluded: input.route_excluded } : {}),
       day: input.day_id,
       place: input.place_id,
       order_index: input.order_index,
@@ -559,6 +562,8 @@ export class DayAssignmentsRepository extends TrekRepository<DayAssignments> {
     tour_stage_key?: string | null;
     /** #3092: the visit's own stay goes with it. */
     stay_minutes?: number | null;
+    /** A visit left out of its day's route stays out of it in the copy. */
+    route_excluded?: number;
   }): Promise<number> {
     return await this.insert({
       day: input.day_id,
@@ -573,6 +578,7 @@ export class DayAssignmentsRepository extends TrekRepository<DayAssignments> {
       end_day: input.end_day,
       tour_stage_key: input.tour_stage_key ?? null,
       stay_minutes: input.stay_minutes ?? null,
+      route_excluded: input.route_excluded ?? 0,
     });
   }
 

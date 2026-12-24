@@ -3,7 +3,18 @@
  * page and its detail blocks can share them and a test can drive them
  * without rendering.
  */
-import { parseTimeToMinutes } from '../../utils/dayMerge'
+import { getSpanPhase, parseTimeToMinutes, type MergedItem } from '../../utils/dayMerge'
+
+/**
+ * A day's list with the rental cars it is between the pickup and the return of moved
+ * to its head, the rest in the order it came. The planner shows such a rental in the
+ * day head rather than among the stops (#3441).
+ */
+export function activeRentalsFirst(items: readonly MergedItem[], dayId: number): MergedItem[] {
+  const active = (item: MergedItem) =>
+    item.type === 'transport' && item.data?.type === 'car' && !item.data.__leg && getSpanPhase(item.data, dayId) === 'middle'
+  return [...items.filter(active), ...items.filter(item => !active(item))]
+}
 
 /**
  * Whether a string is a link the page may render as one.

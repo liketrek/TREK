@@ -12,6 +12,7 @@ import {
   clearVectorCache,
 } from '../../../src/sync/glPrefetcher';
 import { buildPlace } from '../../helpers/factories';
+import { setForcedOffline } from '../../../src/sync/networkMode';
 
 const STYLE_URL = 'https://tiles.openfreemap.org/styles/positron';
 const TILE_TEMPLATE = 'https://tiles.openfreemap.org/planet/20260101_001001055/{z}/{x}/{y}.pbf';
@@ -174,19 +175,28 @@ describe('prefetchVectorForPlaces', () => {
 
   it('FE-SYNC-GLPF-008: does nothing offline', async () => {
     Object.defineProperty(navigator, 'onLine', { value: false, writable: true, configurable: true });
-    await expect(prefetchVectorForPlaces(places, STYLE_URL)).resolves.toEqual({ tiles: 0, template: null });
+    await expect(prefetchVectorForPlaces(places, STYLE_URL)).resolves.toEqual({ tiles: 0, template: null, complete: false });
+    expect(requested).toHaveLength(0);
+  });
+
+  it('FE-SYNC-GLPF-008b: does nothing while the user works offline by choice (#3511)', async () => {
+    setForcedOffline(true);
+    const result = await prefetchVectorForPlaces(places, STYLE_URL);
+    setForcedOffline(false);
+    expect(result).toEqual({ tiles: 0, template: null, complete: false });
     expect(requested).toHaveLength(0);
   });
 
   it('FE-SYNC-GLPF-009: does nothing when no place has coordinates', async () => {
     const result = await prefetchVectorForPlaces([buildPlace({ lat: null, lng: null })], STYLE_URL);
-    expect(result).toEqual({ tiles: 0, template: null });
+    expect(result).toEqual({ tiles: 0, template: null, complete: false });
   });
 
   it('FE-SYNC-GLPF-010: abandons the queue when cancelled', async () => {
     const result = await prefetchVectorForPlaces(places, STYLE_URL, () => true);
     // The style assets are already paid for at that point; the tiles are not.
     expect(result.tiles).toBe(0);
+    expect(result.complete).toBe(false);
     expect([...cache.store.keys()].some(u => u.endsWith('.pbf') && u.includes('/planet/'))).toBe(false);
   });
 
@@ -198,6 +208,35 @@ describe('prefetchVectorForPlaces', () => {
     const again = await prefetchVectorForPlaces(places, STYLE_URL);
     expect(again.tiles).toBe(0);
     expect(requested.length).toBeLessThan(first);
+    expect(again.complete).toBe(true);
+  });
+
+  it('FE-SYNC-GLPF-017: a run with a refused tile, sprite or TileJSON is not complete', async () => {
+    const answer = (part: string, status: number) =>
+      vi.stubGlobal('fetch', vi.fn((url: string) =>
+        Promise.resolve(url.includes(part) ? { ok: false, status, clone: () => ({}) } : respond(url))));
+
+    answer('/14/', 503);
+    expect((await prefetchVectorForPlaces(places, STYLE_URL)).complete).toBe(false);
+    // The next run gets what was missing.
+    answer('none', 503);
+    expect((await prefetchVectorForPlaces(places, STYLE_URL)).complete).toBe(true);
+
+    cache.store.clear();
+    answer('@2x.png', 503);
+    expect((await prefetchVectorForPlaces(places, STYLE_URL)).complete).toBe(false);
+    await expect(prefetchStyleAssets(STYLE_URL)).resolves.toBeNull();
+
+    cache.store.clear();
+    vi.stubGlobal('fetch', vi.fn((url: string) =>
+      Promise.resolve(url.endsWith('/planet') ? { ok: false, status: 503 } : respond(url))));
+    expect((await prefetchVectorForPlaces(places, STYLE_URL)).complete).toBe(false);
+  });
+
+  it('FE-SYNC-GLPF-018: a file the server does not have leaves nothing to come back for', async () => {
+    vi.stubGlobal('fetch', vi.fn((url: string) =>
+      Promise.resolve(url.includes('/14/') ? { ok: false, status: 404 } : respond(url))));
+    expect((await prefetchVectorForPlaces(places, STYLE_URL)).complete).toBe(true);
   });
 });
 

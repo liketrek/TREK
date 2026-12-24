@@ -8,6 +8,7 @@ import { Bike, Bus, CableCar, Car, CarTaxiFront, Plane, Route, Sailboat, Ship, T
 import type { Reservation, ReservationEndpoint } from '../../types';
 import { haversineKm } from '../../utils/geo';
 import { frameLine, frameLng, type LngFrame } from '../../utils/lngFrame';
+import { zonedInstant } from '../../utils/zonedTime';
 import { geodesicArcs } from './flightGeodesy';
 
 export type TransportType =
@@ -53,43 +54,6 @@ export const TRANSPORT_META: Record<TransportType, { icon: typeof Plane; geodesi
   transport_other: { icon: Route, geodesic: false },
 };
 
-function parseInTz(isoLocal: string, tz: string): number {
-  const [datePart, timePart] = isoLocal.split('T');
-  const [y, mo, d] = datePart.split('-').map(Number);
-  const [h, mi] = (timePart || '00:00').split(':').map(Number);
-  const guess = Date.UTC(y, mo - 1, d, h, mi);
-  // A malformed date/time (e.g. an imported booking whose time is missing its
-  // minutes) makes Date.UTC NaN; bail before formatToParts, which throws on a
-  // non-finite date and would blank the whole trip. computeDuration's finiteness
-  // check then drops the duration cleanly.
-  if (!Number.isFinite(guess)) return Number.NaN;
-  const fmt = new Intl.DateTimeFormat('en-US', {
-    timeZone: tz,
-    hour12: false,
-    year: 'numeric',
-    month: '2-digit',
-    day: '2-digit',
-    hour: '2-digit',
-    minute: '2-digit',
-    second: '2-digit',
-  });
-  const parts = Object.fromEntries(
-    fmt
-      .formatToParts(new Date(guess))
-      .filter((p) => p.type !== 'literal')
-      .map((p) => [p.type, p.value])
-  );
-  const asUtc = Date.UTC(
-    Number(parts.year),
-    Number(parts.month) - 1,
-    Number(parts.day),
-    Number(parts.hour) % 24,
-    Number(parts.minute),
-    Number(parts.second)
-  );
-  return guess - (asUtc - guess);
-}
-
 /** "2h 5m" between the two ends, read in their own time zones; null when it cannot be told. */
 function computeDuration(
   from: ReservationEndpoint,
@@ -110,8 +74,10 @@ function computeDuration(
 
   let startMs: number, endMs: number;
   if (fromTz && toTz) {
-    startMs = parseInTz(start, fromTz);
-    endMs = parseInTz(end, toTz);
+    // Null for a malformed time (an imported booking missing its minutes) or an
+    // unknown zone; the finiteness check below then leaves the duration out.
+    startMs = zonedInstant(start, fromTz) ?? Number.NaN;
+    endMs = zonedInstant(end, toTz) ?? Number.NaN;
   } else {
     startMs = new Date(start).getTime();
     endMs = new Date(end).getTime();

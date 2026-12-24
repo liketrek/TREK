@@ -16,7 +16,6 @@ import {
 import { addonGate } from '../addons/addon-gate';
 import { AddonsService } from '../addons/addons.service';
 import { UserLookupService } from '../auth-core/user-lookup.service';
-import { catchDomainError, DomainError } from '../common/domain-error';
 import { VacayService } from './vacay.service';
 import {
   vacayAddHolidayCalendarRequestSchema,
@@ -730,27 +729,22 @@ export class VacayMcp {
   @ResourceTemplate({
     name: 'vacay-holidays',
     uriTemplate: 'trek://vacay/holidays/{year}',
-    description: "Cached public holidays for the plan's configured region and year",
+    description: "Public holidays the plan's holiday calendars mark in a calendar year",
     mimeType: 'application/json',
     when: vacayAddonOn,
     access: { group: 'vacay', mode: 'read' },
   })
   async vacayHolidaysResource(uri: URL, { year }: { year: string | string[] }, ctx: McpContext) {
     const plan = await this.vacay.getActivePlan(ctx.userId);
-    const json = (data: unknown) => ({
+    const holidays = await this.vacay.getPlanHolidays(plan, Array.isArray(year) ? year[0] : year);
+    return {
       contents: [
         {
           uri: uri.href,
           mimeType: 'application/json',
-          text: JSON.stringify(data, null, 2),
+          text: JSON.stringify(holidays, null, 2),
         },
       ],
-    });
-    const region = plan.holidays_region;
-    if (!plan.holidays_enabled || !region) return json([]);
-    const yearStr = Array.isArray(year) ? year[0] : year;
-    // A failed fetch reads as no holidays here, as it always has.
-    const result = await catchDomainError(() => this.vacay.getHolidays(yearStr, region));
-    return json(result instanceof DomainError ? [] : (result.data ?? []));
+    };
   }
 }

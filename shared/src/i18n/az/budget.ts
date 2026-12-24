@@ -99,6 +99,8 @@ const budget: TranslationStrings = {
   'costs.emptyText': 'Hələ xərc yoxdur. İlk xərci əlavə edin.',
   'costs.spent': '{amount} xərclənib',
   'costs.noDate': 'Tarix yoxdur',
+  'costs.stillToPay': 'Ödəniləcək',
+  'costs.stillToPaySub': 'Hələ ödənilməmiş xərclər',
   'costs.noOnePaid': 'Hələ heç kim ödəməyib',
   'costs.youLent': '{amount} borc verdiniz',
   'costs.youBorrowed': '{amount} borc aldınız',

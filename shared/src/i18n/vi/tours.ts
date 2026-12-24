@@ -90,6 +90,9 @@ const tours: TranslationStrings = {
   'tours.detail.minAltitude': 'Độ cao thấp nhất',
   'tours.detail.maxAltitude': 'Độ cao cao nhất',
   'tours.detail.ascent': 'Tổng độ cao leo lên',
+  'tours.shape.outAndBack': 'Đi và về',
+  'tours.shape.loop': 'Đường vòng',
+  'tours.shape.turn': 'Điểm quay đầu',
   'tours.detail.descent': 'Tổng độ cao đi xuống',
   'tours.detail.navigationHint': 'Chỉ đường sẽ mở điểm bắt đầu đường mòn, không hướng dẫn đi dọc theo tuyến đường.',
   'tours.detail.openRoute': 'Mở lộ trình trong ứng dụng bản đồ',
@@ -571,6 +574,12 @@ const tours: TranslationStrings = {
   'tours.bike.ways.way.path': 'Lối mòn',
   'tours.bike.ways.way.ferry': 'Phà',
   'tours.bike.ways.way.other': 'Khác',
+  'tours.bike.ways.network': 'Tuyến xe đạp có biển báo',
+  'tours.bike.ways.network.signed': 'Trên tuyến có biển báo',
+  'tours.bike.ways.network.none': 'Không thuộc tuyến có biển báo',
+  'tours.bike.ways.network.unknown': 'Không có trong dữ liệu',
+  'tours.bike.ways.network.infoLabel': 'Thế nào là tuyến xe đạp có biển báo',
+  'tours.bike.ways.network.info': 'Các tuyến xe đạp như người vẽ bản đồ đã ghi vào OpenStreetMap.',
   'tours.bike.ways.loading': 'Đang đọc các đoạn đường dọc lộ trình…',
   'tours.bike.ways.offline': 'Mặt đường và cấp độ đường mòn cần có kết nối.',
   'tours.bike.ways.failed': 'Không đọc được các đoạn đường dọc lộ trình. Bản thân lộ trình không đổi.',
@@ -677,7 +686,6 @@ const tours: TranslationStrings = {
   'tours.gpxExport.noRoute': 'Chuyến đi bộ này không có tuyến đường đã lưu để xuất.',
   'tours.gpxExport.failed': 'Không thể tạo tệp GPX.',
   'tours.gpxExport.share': 'Chia sẻ GPX',
-  'tours.gpxExport.shareShort': 'Chia sẻ',
   'tours.gpxExport.shareSaveFirst': 'Hãy lưu chuyến đi trước để chia sẻ dưới dạng GPX',
   'tours.gpxExport.shareReady': 'Tệp GPX đã sẵn sàng. Chạm Chia sẻ thêm một lần để mở bảng chia sẻ.',
   'tours.gpxExport.shareFailed': 'Không chia sẻ được. Bạn vẫn có thể tải tệp GPX xuống.',
@@ -1487,5 +1495,46 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'Danh sách hiển thị khung nhìn bạn đã tìm. Hãy tìm lại cho khung nhìn này.',
   'tours.horse.dialog.adoptGapHint':
     'Hãy nối khoảng trống bằng một đoạn thủ công trước, hoặc chọn đoạn bắt đầu ở nơi chuyến đi của bạn kết thúc.',
+  'tours.conversion.mergeTitle': 'Lên kế hoạch cùng các vệt hành trình khác',
+  'tours.conversion.mergeHint':
+    'Thêm các vệt hành trình đã nhập khác của chuyến đi này. Chúng được lên kế hoạch thành một chuyến tham quan, và bộ định tuyến nối các khoảng trống giữa chúng.',
+  'tours.conversion.mergeAddTrack': 'Thêm {name}',
+  'tours.conversion.mergeUp': 'Di chuyển vệt lên trên',
+  'tours.conversion.mergeDown': 'Di chuyển vệt xuống dưới',
+  'tours.conversion.mergeRemove': 'Gỡ vệt',
+  'tours.conversion.mergePieces': 'Vệt hành trình',
+  'tours.conversion.mergeGaps': 'Khoảng trống đã nối',
+  'tours.conversion.adoptHintMerged':
+    'Lên kế hoạch một chuyến tham quan mới qua tất cả các vệt; các bản nhập vẫn giữ nguyên.',
+  'tours.conversion.mergeGap': 'Khoảng trống {distance} trước vệt này',
+  'tours.conversion.mergeGapLarge':
+    'Khoảng trống dài {distance} giữa {from} và {to}. Bộ định tuyến lấp nó bằng những con đường tìm được, có thể thành một đoạn đi vòng xa. Hãy kiểm tra đoạn đó trên bản đồ trước khi nhận chuyến tham quan.',
+  'tours.conversion.mergeFull':
+    'Không thể thêm vệt nữa: một chuyến tham quan không thể lên kế hoạch qua nhiều điểm kiểm soát hơn.',
+  'tours.stages.suggest.title': 'Gợi ý chặng',
+  'tours.stages.suggest.by': 'Chia theo',
+  'tours.stages.suggest.byDistance': 'Quãng đường',
+  'tours.stages.suggest.byGain': 'Độ cao leo',
+  'tours.stages.suggest.perStage': 'Tối đa mỗi chặng',
+  'tours.stages.suggest.action': 'Gợi ý',
+  'tours.stages.suggest.hint': 'Chia lộ trình đều nhau. Bạn sẽ thấy bản xem trước trước tiên.',
+  'tours.stages.suggest.noRoute': 'Có thể gợi ý chặng khi lộ trình đã được lên kế hoạch.',
+  'tours.stages.suggest.tooShort': 'Toàn bộ chuyến đi nằm gọn trong một chặng.',
+  'tours.stages.suggest.noPlace':
+    'Không chặng nào có thể kết thúc trên lộ trình này vì các đoạn là cố định hoặc vẽ tay. Hãy thêm điểm dừng ở nơi một chặng có thể kết thúc.',
+  'tours.stages.suggest.over':
+    'Một số chặng dài hơn mức đó. Chặng không thể kết thúc trên đoạn cố định hoặc vẽ tay, và một chuyến đi có tối đa {max} chặng.',
+  'tours.stages.suggest.preview': 'Các chặng được gợi ý',
+  'tours.stages.suggest.newStop': 'Điểm dừng mới',
+  'tours.stages.suggest.newStopsNote':
+    'Nơi không có điểm dừng nào gần cuối một chặng, một điểm dừng mới sẽ được đặt ở đó. Sau đó lộ trình được lập lại qua các điểm dừng mới và có thể thay đổi một chút.',
+  'tours.stages.suggest.atStops': 'Mọi chặng đều kết thúc tại điểm dừng mà chuyến đi đã có. Lộ trình giữ nguyên.',
+  'tours.stages.suggest.apply': 'Áp dụng',
+  'tours.stages.suggest.outcome.measuring': 'Các chặng đã được đặt. Lộ trình đang được lập lại qua các điểm dừng mới.',
+  'tours.stages.suggest.outcome.set': 'Các chặng đã được đặt.',
+  'tours.stages.suggest.outcome.measured': 'Các chặng đã được đặt. Các điểm dừng mới thay đổi lộ trình:',
+  'tours.stages.suggest.outcome.unchanged': 'Các chặng đã được đặt. Các điểm dừng mới gần như không thay đổi lộ trình.',
+  'tours.stages.suggest.outcome.unmeasured':
+    'Các chặng đã được đặt. Không tính được các điểm dừng mới thay đổi lộ trình bao nhiêu.',
 };
 export default tours;

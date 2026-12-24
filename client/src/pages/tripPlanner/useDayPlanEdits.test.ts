@@ -194,7 +194,7 @@ describe('useDayPlanEdits', () => {
     expect(fixed.pushUndo).toHaveBeenCalledWith('undo.removeAssignment', expect.any(Function), [10], [2])
 
     await act(async () => { await lastUndo()() })
-    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 10, 2, 1)
+    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 10, 2, 1, { onRoute: true })
   })
 
   it('FE-TP-DAYPLAN-006b: a stop taken off its day comes back with its times, note, travellers and legs', async () => {
@@ -208,7 +208,7 @@ describe('useDayPlanEdits', () => {
     await act(async () => { await result.current.handleRemoveAssignment(10, 104) })
     await act(async () => { await lastUndo()() })
 
-    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 10, 4, 1)
+    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 10, 4, 1, { onRoute: true })
     expect(actions.setAssignmentTimes).toHaveBeenCalledWith(42, 10, 555, { place_time: '10:00', end_time: null })
     expect(actions.setAssignmentNotes).toHaveBeenCalledWith(42, 10, 555, 'Tickets')
     expect(actions.setAssignmentParticipants).toHaveBeenCalledWith(42, 10, 555, [4])
@@ -223,7 +223,7 @@ describe('useDayPlanEdits', () => {
     await act(async () => { await result.current.handleRemoveAssignment(11, 111) })
     expect(fixed.reloadTourPlaceIds).toHaveBeenCalledTimes(1)
     await act(async () => { await lastUndo()() })
-    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 11, 3, 0)
+    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 11, 3, 0, { onRoute: true })
     expect(fixed.reloadTourPlaceIds).toHaveBeenCalledTimes(2)
 
     vi.mocked(fixed.pushUndo).mockClear()

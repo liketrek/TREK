@@ -46,7 +46,7 @@ export class AssignmentsMcp {
   @Tool({
     name: 'assign_place_to_day',
     description:
-      'Assign a place to a specific day in a trip. Use place_time and end_time for the visit schedule. For a multi-day tour, pass tourStageKey to put one of its stages on the day instead of the whole tour: the key of the stop the stage starts at, from the stage_stops list_tours gives (every stop but the last starts a stage). A stage is on one day at most, and a day holds a tour, or one of its stages, once.',
+      'Assign a place to a specific day in a trip. Use place_time and end_time for the visit schedule. For a multi-day tour, pass tourStageKey to put one of its stages on the day instead of the whole tour: the key of the stop the stage starts at, from the stage_stops list_tours gives (every stop but the last starts a stage). A stage is on one day at most, and a day holds a tour, or one of its stages, once. On a trip with route_excluded_by_default on, the visit starts out of the day route; set_assignment_route_excluded puts it on.',
     inputSchema: {
       tripId: idSchema,
       dayId: idSchema,
@@ -317,7 +317,7 @@ export class AssignmentsMcp {
   @Tool({
     name: 'set_assignment_route_excluded',
     description:
-      'Keep a place on its day but leave it out of that day route, or put it back. An excluded stop still shows in the day plan and on the map, and the route runs from the stop before it straight to the one after. Use it for a place only visited on foot from somewhere nearby, or one that is just a point of interest.',
+      'Keep a place on its day but leave it out of that day route, or put it back. An excluded stop still shows in the day plan and on the map, and the route runs from the stop before it straight to the one after. Use it for a place only visited on foot from somewhere nearby, or one that is just a point of interest. On a trip with route_excluded_by_default on (update_trip), a place put on a day starts out excluded, and false puts it on the route.',
     inputSchema: {
       tripId: idSchema,
       assignmentId: idSchema,

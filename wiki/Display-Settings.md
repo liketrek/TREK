@@ -51,7 +51,7 @@ The parameter takes the planner's internal tab ids, which are historic German na
 | Costs | `finanzplan` |
 | Files | `dateien` |
 | Collab | `collab` |
-| A trip-page plugin | `plugin:<plugin-id>` |
+| A plugin's planner tab | `plugin:<plugin-id>` |
 
 The parameter is consumed on arrival and disappears from the address bar; switching tabs afterwards works normally, and a reload keeps whatever tab you were last on.
 

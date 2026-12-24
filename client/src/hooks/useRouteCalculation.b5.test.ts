@@ -72,6 +72,8 @@ describe('B5 useRouteCalculation', () => {
     let release: (answer: { coordinates: number[][]; legs: never[] }) => void = () => {}
     mocks.route.mockImplementationOnce(() => new Promise(resolve => { release = resolve }))
     const { result } = renderHook(() => useRouteCalculation(useTripStore(), 1, true, 'walking'))
+    // The kept routes are read first, so the first request goes out a moment later.
+    await waitFor(() => expect(mocks.route).toHaveBeenCalled())
     const oldSignal = mocks.route.mock.calls[0][1].signal as AbortSignal
     act(() => useTripStore.setState({ places: places.map(place => place.id === 2
       ? { ...place, route_geometry: '[[48.2,11.2],[48.35,11.35]]' } : place) }))

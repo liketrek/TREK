@@ -113,7 +113,7 @@ function TripPlannerPageDesktop(): React.ReactElement | null {
     isMobile, isTouch,
     expandedDayIds, setExpandedDayIds, mapPlaces,
     mapLocked, toggleMapLocked,
-    route, routeWalking, routeSegments, routeInfo, setRoute, setRouteInfo, updateRouteForDay,
+    route, routeWalking, dayMapLines, routeSegments, routeInfo, setRoute, setRouteInfo, updateRouteForDay,
     handleSelectDay, handlePlaceClick, handleMarkerClick, handleMapClick, handleMapContextMenu, handlePoiClick,
     handleSavePlace, openPlaceEditor, handleDeletePlace, confirmDeletePlace, confirmDeletePlaces, confirmChangeCategory,
     handleAssignToDay, handleMoveToDay, handleRemoveAssignment, handleReorder, handleReorderDays, handleAddDay, dayAdd,
@@ -265,7 +265,7 @@ function TripPlannerPageDesktop(): React.ReactElement | null {
               tripId={tripId} trip={trip} can={can} days={days} places={places} reservations={reservations} isMobile={isMobile}
               selectedDayId={selectedDayId} selectedPlaceId={selectedPlaceId} selectedPlace={selectedPlace} showDayDetail={showDayDetail} handleSelectDay={handleSelectDay}
               mapPlaces={mapPlaces} dayPlaces={dayPlaces} dayOrderMap={dayOrderMap} mapTileUrl={mapTileUrl} fitKey={fitKey} mapLocked={mapLocked} toggleMapLocked={toggleMapLocked} mapFocusPoints={mapFocusPoints}
-              route={route} routeWalking={routeWalking} routeSegments={routeSegments} routeVias={routeVias} transitRoutesShown={transitRoutesShown}
+              route={route} routeWalking={routeWalking} dayMapLines={dayMapLines} routeSegments={routeSegments} routeVias={routeVias} transitRoutesShown={transitRoutesShown}
               handleMarkerClick={handleMarkerClick} handleMapClick={handleMapClick} handleMapContextMenu={handleMapContextMenu} handlePoiClick={handlePoiClick}
               visibleConnections={visibleConnections} setMapTransportDetail={setMapTransportDetail} openBookingDetail={openBookingDetail} assistantMap={assistantMap}
               roadtripActive={roadtripActive} roadtripMapPlaces={roadtripMapPlaces} roadtripMapLines={roadtripMapLines} roadtripLineColors={roadtripLineColors} roadtripMapVias={roadtripMapVias}
@@ -324,8 +324,8 @@ function TripPlannerPageDesktop(): React.ReactElement | null {
                       refuel={refuel}
                       onAskRefuel={askRefuel}
                       onAcceptRefuel={can('day_edit', trip) ? acceptRefuel : undefined}
-                      collapsedDayIds={collapsedRoadtripDays}
-                      onToggleDay={toggleRoadtripDay}
+                      collapsedDayIds={collapsedRoadtripDays} onToggleDay={toggleRoadtripDay}
+                      selectedDayId={selectedDayId} onSelectDay={handleSelectDay}
                     />
                   </LazyPanel>
                 ) : (

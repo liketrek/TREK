@@ -28,6 +28,8 @@ export function reservationShapeRules(): string[] {
     'Extract EVERY flight/segment in the document, including return legs — a round trip has TWO OR MORE flights, and each row of a flight table is a separate reservation. Do NOT stop after the first.',
     "Each flight shares the booking's reservationNumber. Use the date shown for that specific flight as its departureTime; if a flight lists only one date (no separate arrival time), leave arrivalTime null — never reuse another flight's date.",
     'A total for the whole booking belongs on exactly one reservation, the first leg or segment to depart; never repeat it on each leg. Keep prices that the document states separately for each leg.',
+    'Travellers on the same flight or segment share its one reservation: never write a reservation per passenger. Put all their seats in its "seat", e.g. "40A, 40B".',
+    'A receipt for extras bought for a booking (seat selection, baggage, an upgrade, a meal) lists each leg it names once, with its seats. The fee of an extra is not the fare: leave "price" out.',
   ];
 }
 

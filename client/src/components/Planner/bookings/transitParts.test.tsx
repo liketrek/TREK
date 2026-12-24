@@ -3,6 +3,7 @@ import { describe, it, expect } from 'vitest';
 import { render, screen } from '../../../../tests/helpers/render';
 import type { TransitLegDisplay } from '../transitDisplay';
 import { TransitLegs, transitSummary } from './transitParts';
+import { expectInlineStyle } from '../../../../tests/helpers/css';
 
 const ride: TransitLegDisplay = {
   mode: 'SUBWAY',
@@ -71,7 +72,7 @@ describe('TransitLegs', () => {
 
   it('FE-PLANNER-BKTRANSIT-007: a line without its own colour and a leg without times or name', () => {
     render(<TransitLegs legs={[{ mode: 'BUS', from: { name: 'A' }, to: { name: 'B' } }, { mode: 'WALK' }]} compact />);
-    expect(screen.getByText('BUS').parentElement).toHaveStyle({ background: 'var(--bg-tertiary)' });
+    expectInlineStyle(screen.getByText('BUS').parentElement, { background: 'var(--bg-tertiary)' });
     expect(screen.getByText('Walk to')).toBeInTheDocument();
     expect(screen.queryByText(/min$/)).toBeNull();
   });

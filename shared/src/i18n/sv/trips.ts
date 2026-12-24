@@ -7,11 +7,15 @@ const trips: TranslationStrings = {
   'trips.memberAddError': 'Det gick inte att lägga till',
   'trips.reminder': 'Påminnelse',
   'trips.reminderNone': 'Ingen',
-  'trips.reminderDay': 'dag',
-  'trips.reminderDays': 'dagar',
+  'trips.reminderDays': '{count} dagar',
+  'trips.reminderDays.one': '{count} dag',
   'trips.reminderCustom': 'Anpassad',
   'trips.reminderDaysBefore': 'dagar innan avresa',
+  'trips.reminderDaysBefore.one': 'dag innan avresa',
   'trips.reminderDisabledHint':
     'Resepåminnelser är inaktiverade. Aktivera dem under Admin > Meddelanden > Påminnelser inför resan.',
+  'trips.routeExcludedByDefault': 'Uteslut platser från rutten som standard',
+  'trips.routeExcludedByDefaultHint':
+    'En plats som läggs till en dag från och med nu börjar utanför rutten; använd Lägg tillbaka i rutten för platserna som körningen går förbi. Redan planerade platser behåller sin inställning.',
 };
 export default trips;

@@ -6,6 +6,7 @@ import { RealtimeService } from '../realtime/realtime.service';
 import { PermissionsService } from '../permissions/permissions.service';
 import { avatarUrl } from '../common/avatarUrl';
 import { byCodeUnit } from '../common/compare';
+import { storeOrder } from '../common/store-order';
 import type { User, BudgetItem, BudgetItemMember, BudgetItemPayer, BudgetItemReceipt } from '../../types';
 import { ExchangeRatesService } from './exchange-rates.service';
 import { UnitOfWork } from '../database/unit-of-work';
@@ -851,20 +852,30 @@ export class BudgetService {
     await this.syncReservationPrice(String(tripId), reservationId, total, socketId, allInTripCurrency ? null : codeOf(linked[0].currency) || null);
   }
 
-  /** The counterpart to syncReservationPrice: take the mirrored total back off the booking. Non-fatal, like the writer. */
+  /** The counterpart to syncReservationPrice: take the mirrored total back off the booking. */
   private async clearReservationPrice(tripId: string | number, reservationId: number): Promise<void> {
-    try {
-      const reservation = await this.reservationsRepo.getIdAndMetadata(reservationId, tripId);
-      if (!reservation?.metadata) return;
-      const meta = decodeJson(RESERVATION_METADATA, reservation.metadata, `reservation ${reservation.id}`);
-      if (meta.price === undefined) return;
+    await this.changeReservationMetadata(tripId, reservationId, undefined, meta => {
+      if (meta.price === undefined) return false;
       delete meta.price;
       delete meta.priceCurrency;
-      await this.reservationsRepo.setMetadata(reservation.id, encodeJson(RESERVATION_METADATA, meta));
-      const updatedRes = await this.reservationsRepo.getFull(reservation.id);
-      this.realtime.broadcast(String(tripId), 'reservation:updated', { reservation: updatedRes }, undefined);
+      return true;
+    });
+  }
+
+  /** Reads and writes a booking's metadata under one lock, so a concurrent edit of it is kept (#3504). Non-fatal. */
+  private async changeReservationMetadata(tripId: string | number, reservationId: number, socketId: string | undefined, change: (meta: Record<string, unknown>) => boolean): Promise<void> {
+    try {
+      const reservation = await this.uow.transactional(async () => {
+        const row = await this.reservationsRepo.getIdAndMetadata(reservationId, tripId);
+        if (!row) return undefined;
+        const meta = decodeJson(RESERVATION_METADATA, row.metadata, `reservation ${row.id}`);
+        if (!change(meta)) return undefined;
+        await this.reservationsRepo.setMetadata(row.id, encodeJson(RESERVATION_METADATA, meta));
+        return await this.reservationsRepo.getFull(row.id);
+      });
+      if (reservation) this.realtime.broadcast(String(tripId), 'reservation:updated', { reservation }, socketId);
     } catch (err) {
-      console.error('[budget] Failed to clear the mirrored price from the reservation:', err);
+      console.error('[budget] Failed to mirror the price onto the reservation:', err);
     }
   }
 
@@ -1516,17 +1527,16 @@ export class BudgetService {
 
   async reorderItems(tripId: string, orderedIds: number[]): Promise<void> {
     await this.uow.transactional(async () => {
-      for (let index = 0; index < orderedIds.length; index++) {
-        await this.budgetItemsRepo.setSortOrder(orderedIds[index], tripId, index);
-      }
+      const current = await this.budgetItemsRepo.listWithCategoryOrder(tripId);
+      await storeOrder(orderedIds, current, (id, index) => this.budgetItemsRepo.setSortOrder(id, tripId, index));
     });
   }
 
   async reorderCategories(tripId: string, orderedCategories: string[]): Promise<void> {
     await this.uow.transactional(async () => {
-      for (let index = 0; index < orderedCategories.length; index++) {
-        await this.budgetCategoryOrderRepo.upsertSortOrder(tripId, orderedCategories[index], index);
-      }
+      const stored = await this.budgetCategoryOrderRepo.listForTrip(tripId);
+      const order = new Set([...orderedCategories, ...stored.map((row) => row.category)]);
+      for (const [i, name] of [...order].entries()) await this.budgetCategoryOrderRepo.upsertSortOrder(tripId, name, i);
     });
   }
 
@@ -1536,25 +1546,15 @@ export class BudgetService {
    * reservation:updated. Non-fatal — a failure here never breaks the budget update.
    */
   async syncReservationPrice(tripId: string, reservationId: number, totalPrice: number, socketId: string | undefined, currency?: string | null): Promise<void> {
-    try {
-      const reservation = await this.reservationsRepo.getIdAndMetadata(reservationId, tripId);
-      if (!reservation) return;
-      const meta = decodeJson(RESERVATION_METADATA, reservation.metadata, `reservation ${reservation.id}`);
-      // Cent-clean, so a booking never inherits float noise from the expense
-      // it is linked to — and so a row stamped before #1964 heals on the next
-      // edit. The panels print this string as it stands.
+    await this.changeReservationMetadata(tripId, reservationId, socketId, meta => {
+      // Cent-clean, so a booking never inherits float noise from its expense, and a row
+      // stamped before #1964 heals on the next edit. The panels print this string as it stands.
       meta.price = String(Math.round(totalPrice * 100) / 100);
       // The card names the currency beside the figure (#2084). An expense in the
       // trip's own currency carries none, and neither does its mirror then.
-      if (currency !== undefined) {
-        if (currency) meta.priceCurrency = currency.toUpperCase();
-        else delete meta.priceCurrency;
-      }
-      await this.reservationsRepo.setMetadata(reservation.id, encodeJson(RESERVATION_METADATA, meta));
-      const updatedRes = await this.reservationsRepo.getFull(reservation.id);
-      this.realtime.broadcast(tripId, 'reservation:updated', { reservation: updatedRes }, socketId);
-    } catch (err) {
-      console.error('[budget] Failed to sync price to reservation:', err);
-    }
+      if (currency) meta.priceCurrency = currency.toUpperCase();
+      else if (currency !== undefined) delete meta.priceCurrency;
+      return true;
+    });
   }
 }

@@ -78,7 +78,7 @@ export function useDayClear(options: DayClearOptions): DayClear {
       // with the times, note and travellers it had.
       for (const [position, visit] of visits.entries()) {
         const store = useTripStore.getState()
-        const restored = await store.assignPlaceToDay(tripId, dayId, visit.placeId, position)
+        const restored = await store.assignPlaceToDay(tripId, dayId, visit.placeId, position, { onRoute: !visit.routeExcluded })
         if (restored?.id) await restoreVisit(tripId, store, visit, restored.id)
       }
       await onToursChanged?.()

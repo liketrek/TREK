@@ -1,7 +1,39 @@
-import { calculateRouteWithLegs, RoutingRefusedError } from './RouteCalculator';
+import type { RouteWithLegs, Waypoint } from '../../types';
+import {
+  calculateRouteWithLegs,
+  keptRouteWithLegs,
+  RoutingRefusedError,
+  type RouteProfileKey,
+} from './RouteCalculator';
 
 // The profile a caller hands in, so a hook routing through here needs nothing else from Map/.
 export type { RouteProfileKey } from './RouteCalculator';
+
+/**
+ * The road this tab or the device already holds for the waypoints, or null (#3228).
+ * Kept roads only save a request, so a leg that cannot be read back is routed as usual.
+ */
+export function keptRouteOrNull(
+  waypoints: Waypoint[],
+  options: { profile: RouteProfileKey; tripId: number | null; dayId: number | null }
+): Promise<RouteWithLegs | null> {
+  return keptRouteWithLegs(waypoints, options).catch(() => {
+    // Nothing to report: the round asks the router for this leg instead.
+    return null;
+  });
+}
+
+/** The kept road of every chunk of every run of a day, read all at once (#3228). */
+export function keptChunkRoutes(
+  runs: { waypoints: Waypoint[]; mode: RouteProfileKey }[][],
+  { tripId, dayId }: { tripId: number | null; dayId: number | null }
+): Promise<(RouteWithLegs | null)[][]> {
+  return Promise.all(
+    runs.map((chunks) =>
+      Promise.all(chunks.map(({ waypoints, mode }) => keptRouteOrNull(waypoints, { profile: mode, tripId, dayId })))
+    )
+  );
+}
 
 /** How often a rate-limited route is asked for again, and how long after. */
 export const ROUTE_RETRY_DELAYS_MS = [1500, 4000];

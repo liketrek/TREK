@@ -25,6 +25,7 @@ import { Tags } from '../../../src/db/entities/Tags.entity';
 import { TrekPhotos } from '../../../src/db/entities/TrekPhotos.entity';
 import { TripMembers } from '../../../src/db/entities/TripMembers.entity';
 import { TripPhotos } from '../../../src/db/entities/TripPhotos.entity';
+import { Trips } from '../../../src/db/entities/Trips.entity';
 import { Users } from '../../../src/db/entities/Users.entity';
 import type { BudgetItemsRepository } from '../../../src/db/repositories/BudgetItems.repository';
 import type { BudgetSettlementsRepository } from '../../../src/db/repositories/BudgetSettlements.repository';
@@ -332,6 +333,24 @@ describe('deleteUserCompletely', () => {
     expect((await findRow(orm, Tags, { id: tripTag.id }))?.user_id).toBe(owner.id);
     expect(await findRow(orm, Tags, { id: personal.id })).toBeNull();
     expect(await countRows(orm, Tags, { place_tags_inverse: place.id })).toBe(1);
+  });
+
+  it('USER-CLEANUP-014: deleting a trip owner takes the trip and every tag on it, and their tags on another trip pass to its owner', async () => {
+    const { user: owner } = createUser(testDb);
+    const { user: member } = createUser(testDb, { username: 'tagger' });
+    const trip = createTrip(testDb, owner.id);
+    const membersTrip = createTrip(testDb, member.id);
+    await insertRow(orm, TripMembers, { trip: trip.id, user: member.id });
+    await insertRow(orm, TripMembers, { trip: membersTrip.id, user: owner.id });
+    await makeTag(orm, owner.id, { trip: trip.id, name: 'Beach' });
+    await makeTag(orm, member.id, { trip: trip.id, name: 'Food' });
+    const elsewhere = await makeTag(orm, owner.id, { trip: membersTrip.id, name: 'Museum' });
+
+    await svc.deleteUserCompletely(owner.id);
+
+    expect(await findRow(orm, Trips, { id: trip.id })).toBeNull();
+    expect(await countRows(orm, Tags, { trip: trip.id })).toBe(0);
+    expect((await findRow(orm, Tags, { id: elsewhere.id }))?.user_id).toBe(member.id);
   });
 
   it('USER-CLEANUP-007: deletes their journeys and the entries they authored elsewhere', async () => {

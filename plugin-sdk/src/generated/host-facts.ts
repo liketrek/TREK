@@ -437,6 +437,7 @@ export const PLUGIN_ENTITY_FIELDS = {
     'updated_at',
     'reminder_sent_for',
     'costs_mode',
+    'route_excluded_by_default',
     'day_count',
     'place_count',
     'is_owner',

@@ -25,7 +25,7 @@ type PageState = ReturnType<typeof useTripPlannerPage>
 type StageTrip = Pick<Planner, 'tripId' | 'trip' | 'can' | 'days' | 'places' | 'reservations' | 'isMobile' | 'selectedDayId' | 'selectedPlaceId' | 'selectedPlace' | 'showDayDetail' | 'handleSelectDay'>
 type StageMap = Pick<Planner,
   | 'mapPlaces' | 'dayPlaces' | 'dayOrderMap' | 'mapTileUrl' | 'fitKey' | 'mapLocked' | 'toggleMapLocked' | 'mapFocusPoints'
-  | 'route' | 'routeWalking' | 'routeSegments' | 'routeVias' | 'transitRoutesShown'
+  | 'route' | 'routeWalking' | 'dayMapLines' | 'routeSegments' | 'routeVias' | 'transitRoutesShown'
   | 'handleMarkerClick' | 'handleMapClick' | 'handleMapContextMenu' | 'handlePoiClick'
   | 'visibleConnections' | 'setMapTransportDetail' | 'openBookingDetail' | 'assistantMap'
 >
@@ -69,7 +69,7 @@ export function PlanMapStage({
   tripId, trip, can, days, places, reservations, isMobile,
   selectedDayId, selectedPlaceId, selectedPlace, showDayDetail, handleSelectDay,
   mapPlaces, dayPlaces, dayOrderMap, mapTileUrl, fitKey, mapLocked, toggleMapLocked, mapFocusPoints,
-  route, routeWalking, routeSegments, routeVias, transitRoutesShown,
+  route, routeWalking, dayMapLines, routeSegments, routeVias, transitRoutesShown,
   handleMarkerClick, handleMapClick, handleMapContextMenu, handlePoiClick,
   visibleConnections, setMapTransportDetail, openBookingDetail, assistantMap,
   roadtripActive, roadtripMapPlaces, roadtripMapLines, roadtripLineColors, roadtripMapVias,
@@ -108,6 +108,8 @@ export function PlanMapStage({
         route={roadtripActive ? roadtripMapLines : overviewActive ? tripOverview.lines : compared.route}
         routeColors={roadtripActive ? roadtripLineColors : overviewActive ? tripOverview.lineColors : compared.routeColors}
         routeWalking={roadtripActive || overviewActive ? undefined : compared.routeWalking}
+        // The day leg by leg; the comparison lays its own track into the plain lines instead.
+        {...(roadtripActive || compared.route !== route ? {} : dayMapLines)}
         followSelection={!mapLocked || isMobile}
         onToggleFollow={isMobile ? undefined : toggleMapLocked}
         routeVias={roadtripActive ? roadtripMapVias : routeVias}

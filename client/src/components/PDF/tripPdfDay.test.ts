@@ -1,5 +1,5 @@
 /**
- * FE-PDFDAY-001 to FE-PDFDAY-012: one day of the trip PDF, built piece by piece.
+ * FE-PDFDAY-001 to FE-PDFDAY-013: one day of the trip PDF, built piece by piece.
  * The whole export is covered by TripPDF.test.ts; these pin what each card prints
  * from the data it is given, the trip's full place included.
  */
@@ -90,6 +90,12 @@ const parse = (html: string) => new DOMParser().parseFromString(html, 'text/html
 const texts = (doc: Document, selector: string) =>
   [...doc.querySelectorAll(selector)].map((el) => el.textContent?.replace(/\s+/g, ' ').trim());
 
+/** The duration chip a visit prints, if any, for a place projection with `over` and this stay. */
+const durationChip = (over: Record<string, unknown>, stay: number | null) =>
+  texts(parse(placeItem({ ...assignment(over), stay_minutes: stay }, 1, day, context())), '.facts .chip').filter((t) =>
+    /\d (min|h)\b/.test(t ?? '')
+  )[0];
+
 describe('placeItem', () => {
   it('FE-PDFDAY-001: prints the stop with its number, times, facts, address and coordinates', () => {
     const doc = parse(placeItem(assignment(), 2, day, context()));
@@ -105,6 +111,19 @@ describe('placeItem', () => {
     expect(facts.slice(2)).toEqual(['4.6 (12)', 'Must see']);
     expect(texts(doc, '.info-row .info-text')).toEqual(['1 Chome-294 Kiyomizu, Kyoto', '34.99486, 135.78505']);
     expect(doc.querySelector('.coords')).not.toBeNull();
+  });
+
+  it("FE-PDFDAY-012: the duration chip is the visit's own stay, not the place default", () => {
+    const chip = (stay: number | null) => durationChip({ end_time: null, duration_minutes: 90 }, stay);
+    expect(chip(170)).toBe('2 h 50 min');
+    expect(chip(0)).toBeUndefined();
+    expect(chip(null)).toBe('1 h 30 min');
+  });
+
+  it('FE-PDFDAY-013: a visit with an end prints the window it is planned for, not a stay it does not keep', () => {
+    expect(durationChip({ place_time: '09:30', end_time: '11:00', duration_minutes: 60 }, 170)).toBe('1 h 30 min');
+    expect(durationChip({ place_time: '22:30', end_time: '01:00', duration_minutes: 60 }, null)).toBe('2 h 30 min');
+    expect(durationChip({ place_time: null, end_time: '11:00', duration_minutes: 60 }, 170)).toBeUndefined();
   });
 
   it('FE-PDFDAY-002: reads the rating, e-mail, hours and reservation note off the trip place', () => {

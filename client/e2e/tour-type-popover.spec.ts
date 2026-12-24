@@ -16,6 +16,8 @@ async function createTourTrip(page: Page): Promise<number> {
 async function expectInside(element: Locator, boundary: Locator) {
   await expect
     .poll(async () => {
+      // A menu still growing into place measures smaller than it ends up.
+      if (await element.evaluate((el) => el.getAnimations().some((a) => a.playState === 'running'))) return false;
       const target = await element.boundingBox();
       const rail = await boundary.boundingBox();
       return (

@@ -16,6 +16,7 @@ import MVacaySettingsSheet from './MVacaySettingsSheet'
 import MVacayShareSheet from './MVacayShareSheet'
 import { FALLBACK_PERSON_COLOR, hatchTint } from './vacayDayModel'
 import { VACAY_LEGEND_MARK_TEXT, type VacayLegendMark } from '../../../components/Vacay/vacayLegend'
+import { enabledHolidayCalendars } from '../../../vacay/holidayCalendars'
 import { fmtDays } from '../../../components/Vacay/vacayFormat'
 import { TileHeader } from '../trip/sheets/MTripSheetUi'
 import { useIsWide } from '../../../hooks/sizeClass'
@@ -71,7 +72,7 @@ export default function MVacay() {
   const peopleChoosable = v.users.length > 1 || v.incomingShares.length > 0
   const legendItems: { key: string; swatch: CSSProperties; label: string; mark?: VacayLegendMark }[] = [
     ...(v.companyHolidaysEnabled ? [{ key: 'company', swatch: { background: COMPANY_COLOR }, label: t('mobileVacay.companyLegend') }] : []),
-    ...(v.holidaysEnabled ? (v.plan?.holiday_calendars ?? []).map(cal => ({ key: `cal-${cal.id}`, swatch: { background: cal.color }, label: cal.label || cal.region })) : []),
+    ...enabledHolidayCalendars(v.plan).map(cal => ({ key: `cal-${cal.id}`, swatch: { background: cal.color }, label: cal.label || cal.region })),
     ...v.legendMarks.map(mark => ({ key: mark, swatch: MARK_SWATCH[mark], label: t(VACAY_LEGEND_MARK_TEXT[mark].labelKey), mark })),
   ]
   const monthPages = v.months.map((_, slot) => ({ id: slot }))

@@ -5458,6 +5458,8 @@ const help: TranslationStrings = {
     'Trong “Ngày”, nhấp “Nhiều ngày”. Một ghi chú cho biết điểm cuối chặng đầu tiên được đặt ở đâu.',
   'help.guide.tour-multi-day.tip.4':
     'Các chặng được lưu khi bạn nhấp “Lưu”. Khi một thay đổi xóa chặng đang nằm trong một ngày của chuyến đi, một thông báo cho biết việc lưu sẽ gỡ nó khỏi ngày đó.',
+  'help.guide.tour-multi-day.tip.5':
+    'Với lộ trình dài, “Gợi ý chặng” trong “Nhiều ngày” đặt mọi điểm kết thúc chặng cùng lúc: nhập mức tối đa cho một ngày, bấm “Gợi ý”, kiểm tra các chặng rồi bấm “Áp dụng”. Sau đó bạn vẫn có thể dời từng điểm kết thúc chặng bằng tay.',
   'help.guide.tour-stages-on-days.step.5':
     'Mỗi chặng hiện ngày nó nằm trong. Nhấp vào ngày của chặng để chuyển chặng sang ngày khác, hoặc chọn “Không có ngày” để gỡ nó ra.',
   'help.ctx.trip-tour-hike.summary':
@@ -6969,6 +6971,8 @@ const help: TranslationStrings = {
     'Khi chưa mở chuyến tham quan nào, công tắc đường trượt vẫn có, nên bạn xem được khu trượt tuyết trước khi lên kế hoạch. Với chuyến đi bộ, nút thay vào đó có “Tuyến via ferrata”, kèm số tuyến trong tầm nhìn.',
   'help.ctx.trip-tour-stages.bullet.5':
     'Dấu cộng trên hàng của chuyến tham quan, “Thêm vào ngày”, đặt các chặng vào chuyến đi mỗi ngày một chặng từ ngày bạn chọn, hoặc đặt cả chuyến tham quan vào đúng một ngày.',
+  'help.ctx.trip-tour-stages.bullet.6':
+    '“Gợi ý chặng”, trong “Nhiều ngày”, chia lộ trình theo quãng đường hoặc độ cao leo, mỗi chặng tối đa bằng giá trị bạn nhập. “Gợi ý” cho xem các chặng trước và không thay đổi gì; “Áp dụng” đặt chúng. Một chặng kết thúc tại điểm dừng có sẵn nếu có điểm ở gần, nếu không thì tại một điểm dừng mới. Điểm dừng mới khiến lộ trình được lập lại, rồi một thông báo cho biết lộ trình thay đổi bao nhiêu. Độ cao leo chỉ có khi lộ trình có dữ liệu độ cao. “Hoàn tác” hủy toàn bộ gợi ý trong một bước.',
   'help.guide.tour-multi-day.step.6':
     'Muốn chuyển lại thành chuyến một ngày, bấm “Một ngày” và xác nhận “Chuyển thành tour một ngày?” bằng “Bỏ các điểm cuối chặng”. Lộ trình vẫn giữ nguyên.',
   'help.guide.tour-stages-on-days.step.1':
@@ -7388,7 +7392,7 @@ const help: TranslationStrings = {
   'help.guide.tour-walk-check-off.tip.1':
     'Dấu được lưu theo từng ngày: hãy mở chuyến đi bộ từ ngày của nó trong kế hoạch, không mở từ danh sách chuyến tham quan.',
   'help.ctx.trip-tour-bike.bullet.3':
-    'Thẻ “Mặt đường và loại đường” dưới “Điểm tham chiếu” cho thấy nền đường của lộ trình: các loại mặt đường, các loại đường và tỷ lệ đoạn biết là chưa lát. Bấm vào một hàng để làm nổi bật các đoạn đó trên bản đồ.',
+    'Thẻ “Mặt đường và loại đường” dưới “Điểm tham chiếu” cho thấy nền đường của lộ trình: các loại mặt đường, các loại đường và tỷ lệ đoạn biết là chưa lát. Bấm vào một hàng để làm nổi bật các đoạn đó trên bản đồ. Mục Tuyến xe đạp có biển báo cho biết bao nhiêu phần lộ trình đi theo một tuyến như vậy.',
   'help.guide.tour-bike-profile.step.5':
     'Xem “Thời gian đạp xe” trong “Tóm tắt chuyến tham quan” ở bên phải. Rê chuột lên chấm thông tin của nó để xem cách tính.',
   'help.guide.tour-bike-surfaces.title': 'Xem mặt đường của chuyến đạp xe',

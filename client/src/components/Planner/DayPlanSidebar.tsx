@@ -7,7 +7,7 @@ declare global { interface Window { __dragData: DragDataPayload | null } }
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react'
 import { avatarSrc } from '../../utils/avatarSrc'
 import { safeHttpUrl } from '../../utils/safeUrl'
-import { ChevronDown, ChevronRight, ChevronUp, Compass, RotateCcw, ExternalLink, Pencil, GripVertical, Ticket, Plus, FileText, Trash2, Car, Lock, Hotel, Eraser, Route as RouteIcon, RouteOff, Bookmark, StickyNote, TramFront, Zap, MapPin, Globe } from 'lucide-react'
+import { ChevronDown, ChevronRight, ChevronUp, Compass, RotateCcw, ExternalLink, Pencil, GripVertical, Ticket, Plus, FileText, Trash2, Car, Hotel, Eraser, Route as RouteIcon, RouteOff, Bookmark, StickyNote, TramFront, Zap, MapPin, Globe } from 'lucide-react'
 import type { PlannedTransitLeg } from './transitLeg'
 import { useTransitLegPlanner } from './useTransitLegPlanner'
 import { useDayPlanDragState } from './useDayPlanDragState'
@@ -65,7 +65,7 @@ import { useExchangeRates } from '../../hooks/useExchangeRates'
 import { RES_ICONS, getNoteIcon } from './DayPlanSidebar.constants'
 import { withDayPlanDefaults } from './DayPlanSidebar.defaults'
 import { dayBodyStyle, noteSurface } from './noteSurface'
-import { findTodayDayId } from './today'
+import { scrollDayIntoView, useOpenOnToday } from './useOpenOnToday'
 import { markdownLinkComponents } from '../shared/markdownLink'
 import { RouteConnector, HotelRouteConnector } from './DayPlanSidebarRouteConnector'
 import { resolveLegMode } from './legMode'
@@ -88,8 +88,11 @@ import type { Trip, Day, Place, Category, Assignment, Accommodation, Reservation
 import type { TourPlannedTimes } from '../Tours/tourPresentation'
 import type { TourListItem } from '@trek/shared'
 import { TourDayRowAvatar } from '../Tours/TourDayRowFacts'
+import { LockOverlay } from './LockOverlay'
+import { StopNumber } from './StopNumber'
+import { stopNumbersOfDay } from './stopNumbers'
 import { DayPlanPlaceSubline } from './DayPlanPlaceSubline'
-import { DAY_HEAD_DROP, DAY_HEAD_HOVER, DAY_HEAD_SELECTED, LOCK_OVERLAY, LOCK_OVERLAY_HOVER, LOCKED_ROW, ROUTE_TOOL, ROW_ROUND } from './dayPlanSurfaces'
+import { DAY_HEAD_DROP, DAY_HEAD_HOVER, DAY_HEAD_SELECTED, LOCKED_ROW, ROUTE_TOOL, ROW_ROUND } from './dayPlanSurfaces'
 import { PlanFlightLiveLine } from './flightLive/FlightLiveStrip'
 
 export interface DayPlanSidebarProps {
@@ -272,37 +275,17 @@ function useDayPlanSidebar(props: DayPlanSidebarProps) {
   const scrollContainerRef = useRef<HTMLDivElement | null>(null)
   const dayRefs = useRef<Map<number, HTMLElement>>(new Map())
 
-  /** The day that is today, or null when the trip is not running right now. */
-  const todayDayId = useMemo(() => findTodayDayId(days), [days])
-
   const scrollToDay = useCallback((dayId: number) => {
-    const el = dayRefs.current.get(dayId)
-    const container = scrollContainerRef.current
-    if (!el || !container) return
-    // Positioned against the container, not scrollIntoView: the sidebar sits in
-    // a page that also scrolls, and scrollIntoView would drag the whole layout
-    // around to satisfy a scroll inside one column.
-    container.scrollTo({ top: el.offsetTop - container.offsetTop - 8, behavior: 'smooth' })
+    scrollDayIntoView(scrollContainerRef.current, dayRefs.current.get(dayId))
   }, [])
 
-  const jumpToToday = useCallback(() => {
-    if (todayDayId == null) return
-    onSelectDay(todayDayId, true)
-    setExpandedDays(prev => new Set(prev).add(todayDayId))
+  const jumpToDay = useCallback((dayId: number) => {
+    onSelectDay(dayId, true)
+    setExpandedDays(prev => new Set(prev).add(dayId))
     // After the expand has rendered, or the target is measured at its old height.
-    requestAnimationFrame(() => scrollToDay(todayDayId))
-  }, [todayDayId, onSelectDay, scrollToDay])
-
-  // On opening a trip that is running, land on today rather than on day 1 (#1567).
-  // Once per mount, and only while nothing is selected yet: a deep link into a
-  // specific day, or a day the user picked before switching tabs, must win.
-  const autoJumpedRef = useRef(false)
-  useEffect(() => {
-    if (autoJumpedRef.current || todayDayId == null || selectedDayId != null || days.length === 0) return
-    autoJumpedRef.current = true
-    jumpToToday()
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [todayDayId, days.length])
+    requestAnimationFrame(() => scrollToDay(dayId))
+  }, [onSelectDay, scrollToDay])
+  useOpenOnToday(days, selectedDayId, jumpToDay)
   useLayoutEffect(() => {
     if (scrollContainerRef.current && initialScrollTop) {
       scrollContainerRef.current.scrollTop = initialScrollTop
@@ -1473,6 +1456,7 @@ const DayPlanSidebar = React.memo(function DayPlanSidebar(props: DayPlanSidebarP
           }
           const isExpanded = expandedDays.has(day.id)
           const da = getDayAssignments(day.id)
+          const stopNumbers = stopNumbersOfDay(da)
           const formattedDate = formatDate(day.date, locale)
           const heading = dayHeadingParts(day.title || t('dayplan.dayN', { n: index + 1 }), formattedDate, dateFirst)
           const loc = da.find(a => a.place?.lat && a.place?.lng)
@@ -1949,12 +1933,8 @@ const DayPlanSidebar = React.memo(function DayPlanSidebar(props: DayPlanSidebarP
                               >
                                 {dayRowTour ? <TourDayRowAvatar tour={dayRowTour} size={32} /> : <PlaceAvatar place={place} category={cat} size={32} />}
                                 {/* Hover/locked overlay */}
-                                {(lockHoverId === assignment.id || isLocked) && (
-                                  <span className="absolute inset-0 grid place-items-center rounded-full transition-colors"
-                                    style={{ background: isLocked ? LOCK_OVERLAY : LOCK_OVERLAY_HOVER }}>
-                                    <Lock size={14} strokeWidth={2.5} className="text-accent-text" style={{ color: 'white' }} />
-                                  </span>
-                                )}
+                                {(lockHoverId === assignment.id || isLocked) && <LockOverlay locked={isLocked} />}
+                                <StopNumber value={stopNumbers.get(assignment.id)} />
                               </button>
                             </Tooltip>
                             <div style={{ flex: 1, minWidth: 0 }}>

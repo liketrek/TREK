@@ -367,7 +367,9 @@ export function FileRows({ files }: { files: TripFile[] }) {
             className="flex min-w-0 flex-1 items-center gap-1.5 py-[7px] pe-1 ps-[10px] text-start hover:bg-surface-hover"
           >
             <FileText size={12} strokeWidth={2} className="flex-none text-content-muted" />
-            <span className="truncate font-geist font-semibold text-content-muted" style={fs(11.5)}>{f.original_name}</span>
+            <Tooltip label={f.original_name}>
+              <span className="truncate font-geist font-semibold text-content-muted" style={fs(11.5)}>{f.original_name}</span>
+            </Tooltip>
           </button>
           <Tooltip label={t('files.download')}>
             <button

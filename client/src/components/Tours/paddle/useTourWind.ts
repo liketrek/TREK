@@ -3,6 +3,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { WindOfflineError, windRepo } from '../../../repo/windRepo';
 import { useTripStore } from '../../../store/tripStore';
 import type { Day } from '../../../types';
+import { localIsoDate } from '../../../utils/localDate';
 import { useTourDays, type TourDay } from '../tourDays';
 
 export type TourWindState =
@@ -30,7 +31,7 @@ function firstDayOf(tourDays: readonly TourDay[], today: string): TourDay | null
 export function useTourWind(placeId: number | null, start: { lat: number; lng: number } | null) {
   const days = useTripStore((state) => state.days) ?? NO_DAYS;
   const tourDays = useTourDays(placeId ?? -1, days);
-  const today = new Date().toISOString().slice(0, 10);
+  const today = localIsoDate();
   const [chosenDayId, setChosenDayId] = useState<number | null>(null);
   const day = useMemo(
     () => tourDays.find((entry) => entry.day.id === chosenDayId) ?? firstDayOf(tourDays, today),

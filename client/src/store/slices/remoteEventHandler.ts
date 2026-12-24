@@ -8,6 +8,7 @@ import { mergeAssignmentPlace } from './placesSlice'
 import { withoutDay } from './daysSlice'
 import { orderBudgetByCategories } from './budgetOrder'
 import { keepDayPositions, withTransportPositions } from '../../utils/mergedOrder'
+import { withReceiptsOf } from '../../utils/placeFiles'
 
 type SetState = StoreApi<TripStoreState>['setState']
 type GetState = StoreApi<TripStoreState>['getState']
@@ -84,7 +85,9 @@ function positionsOf(payload: Record<string, unknown>): { id: number; day_plan_p
 }
 
 const putTripFile: DexieWriter = async payload => {
-  await offlineDb.tripFiles.put(payload.file as TripFile)
+  const file = payload.file as TripFile
+  // Not every sender names the file's further links, so the known ones stay.
+  await offlineDb.tripFiles.put({ ...(await offlineDb.tripFiles.get(file.id)), ...file })
 }
 
 /** The key of the day whose plan holds the assignment, if this tab has it. */
@@ -121,6 +124,11 @@ function renamedMember(payload: Record<string, unknown>): { id: number; username
 type NamedPerson = { user_id: number; username: string }
 
 /** Whether a list of people stored on a row names this person. */
+/** An expense event that carries its receipts settles which files still name it. */
+function receiptFiles(state: TripStoreState, item: BudgetItem): Partial<TripStoreState> {
+  return item.receipts ? { files: withReceiptsOf(state.files, item.id, item.receipts) } : {}
+}
+
 function names(people: readonly NamedPerson[] | undefined, id: number): boolean {
   return (people ?? []).some(person => person.user_id === id)
 }
@@ -534,9 +542,11 @@ export const STATE_APPLIERS: Partial<Record<TrekWsTripEventName, StateApplier>> 
   },
   'budget:updated': (payload, state) => ({
     budgetItems: state.budgetItems.map(i => i.id === (payload.item as BudgetItem).id ? payload.item as BudgetItem : i),
+    ...receiptFiles(state, payload.item as BudgetItem),
   }),
   'budget:deleted': (payload, state) => ({
     budgetItems: state.budgetItems.filter(i => i.id !== payload.itemId),
+    files: withReceiptsOf(state.files, Number(payload.itemId), []),
   }),
   'budget:members-updated': (payload, state) => ({
     budgetItems: state.budgetItems.map(i =>
@@ -676,7 +686,7 @@ export const STATE_APPLIERS: Partial<Record<TrekWsTripEventName, StateApplier>> 
     return { files: [payload.file as TripFile, ...state.files] }
   },
   'file:updated': (payload, state) => ({
-    files: state.files.map(f => f.id === (payload.file as TripFile).id ? payload.file as TripFile : f),
+    files: state.files.map(f => f.id === (payload.file as TripFile).id ? { ...f, ...(payload.file as TripFile) } : f),
   }),
   'file:deleted': (payload, state) => ({
     files: state.files.filter(f => f.id !== payload.fileId),

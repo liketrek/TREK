@@ -706,7 +706,7 @@ export class CollectionsService {
         name: body.name, description: body.description ?? null, lat: body.lat ?? null, lng: body.lng ?? null, address: body.address ?? null,
         category_id: body.category_id ?? null, price: body.price ?? null, currency: body.currency ?? null, notes: body.notes ?? null,
         image_url: body.image_url ?? null, google_place_id: body.google_place_id ?? null, google_ftid: body.google_ftid ?? null,
-        osm_id: body.osm_id ?? null, website: body.website ?? null, phone: body.phone ?? null,
+        osm_id: body.osm_id ?? null, website: body.website || null, phone: body.phone ?? null,
         status: body.status ?? 'idea', source_trip_id: source?.tripId ?? null, source_place_id: source?.placeId ?? null,
         links: serializeLinks(body.links), sort_order: await this.nextPlaceOrder(body.collection_id),
       });

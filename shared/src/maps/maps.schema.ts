@@ -53,9 +53,19 @@ export const mapsNearbyRequestSchema = z.object({
 });
 export type MapsNearbyRequest = z.infer<typeof mapsNearbyRequestSchema>;
 
+/**
+ * Language of the answer, as a BCP 47 tag ("de", "pt-BR"). 35 characters holds
+ * every real tag; the cap keeps a caller from filling the per-language caches
+ * behind these routes with arbitrary strings.
+ */
+export const mapsLangSchema = z.string().max(35);
+
+/** The `?lang=` query parameter every /api/maps route that names places reads. */
+export const mapsLangQuerySchema = z.object({ lang: mapsLangSchema.optional() });
+
 export const mapsAutocompleteRequestSchema = z.object({
   input: z.string().min(1).max(200),
-  lang: z.string().optional(),
+  lang: mapsLangSchema.optional(),
   locationBias: z.object({ low: latLng, high: latLng }).optional(),
   /**
    * Ties the keystrokes of one search, and the details call that ends it, into a
@@ -73,7 +83,7 @@ export type MapsAutocompleteRequest = z.infer<typeof mapsAutocompleteRequestSche
 export const mapsReverseQuerySchema = z.object({
   lat: z.string().min(1),
   lng: z.string().min(1),
-  lang: z.string().optional(),
+  lang: mapsLangSchema.optional(),
 });
 export type MapsReverseQuery = z.infer<typeof mapsReverseQuerySchema>;
 
@@ -294,7 +304,7 @@ export const mapsPlaceEnrichmentRequestSchema = z.object({
   lng: z.number(),
   /** Used to resolve a Wikipedia article when the place carries no wiki tag. */
   name: z.string().min(1).max(300),
-  lang: z.string().max(35).optional(),
+  lang: mapsLangSchema.optional(),
   /**
    * The place record the client already holds from picking the search result.
    *

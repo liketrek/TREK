@@ -49,6 +49,10 @@ The cover image is displayed on the trip card and as the background of the Spotl
 
 When **creating** a new trip the cover image field is always visible. When **editing** an existing trip it is only shown if you have the `trip_cover_upload` permission. For a new trip, the image is uploaded immediately after the trip is created.
 
+### Leave places out of route by default
+
+When **editing** a trip, with the `trip_edit` permission, this switch makes every place put on one of the trip's days from then on start out of that day's route, as if **Leave out of route** were chosen for it. Use **Add back to route** on the places the drive goes to. Places already on a day keep their setting. A stop a booked night puts on the day, a stop added in [Road Trip](Road-Trip), and the stops of an imported Google Maps route always start on the route. A copy of the trip keeps the switch and what each place was set to. See [Leaving a stop out of the route](Day-Plans-and-Notes#leaving-a-stop-out-of-the-route).
+
 ### Reminder
 
 A notification sent before the trip departs, on the channels you receive notifications on. The **Reminder** field shows a set of preset options:

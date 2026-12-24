@@ -40,6 +40,10 @@ function stagesOf(overrides: Partial<TourStagesController> = {}): TourStagesCont
     setMultiDay: vi.fn(),
     toggleStageEnd: vi.fn(),
     canEnd: vi.fn(() => true),
+    suggest: vi.fn(() => false),
+    suggestable: { route: false, gain: false },
+    preview: vi.fn(() => ({ kind: 'no-route' as const })),
+    suggestion: { outcome: null, dismiss: vi.fn(), undoable: false },
     ...overrides,
   };
 }

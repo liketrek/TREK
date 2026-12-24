@@ -1,4 +1,5 @@
 import { ValidationError } from '../common/domain-errors';
+import { inOrder } from '../common/in-order';
 import {
   addIsoDays,
   MAX_TRIP_DAYS,
@@ -39,6 +40,26 @@ export function patchTripTags(current: string[], add: string[] = [], remove: str
 }
 
 /**
+ * Writes each tag again through `makeTag` and answers the new id of every old
+ * one. A name stands once per trip whatever its case, so two tags of the same
+ * name end up on the first one's copy.
+ */
+export async function copyTagsByName(
+  tags: { id: number; name: string; color: string | null }[],
+  makeTag: (name: string, color: string | null) => Promise<number>,
+): Promise<Map<number, number>> {
+  const idByName = new Map<string, number>();
+  const copies = new Map<number, number>();
+  await inOrder(tags, async ({ id, name, color }) => {
+    const key = tripTagKey(name);
+    const copyId = idByName.get(key) ?? (await makeTag(name.trim(), color));
+    idByName.set(key, copyId);
+    copies.set(id, copyId);
+  });
+  return copies;
+}
+
+/**
  * The date range is refused, not cut short: generateDays used to clip the day
  * rows at the limit while the trip kept its full end date, so everything past
  * the cut-off had dates but no day to go on (#2403). An inverted range is
@@ -75,6 +96,7 @@ const TRIP_EDIT_FIELDS = [
   'currency',
   'reminder_days',
   'day_count',
+  'route_excluded_by_default',
 ];
 
 /**

@@ -93,6 +93,9 @@ const tours: TranslationStrings = {
   'tours.detail.minAltitude': 'Altitude mínima',
   'tours.detail.maxAltitude': 'Altitude máxima',
   'tours.detail.ascent': 'Ganho de elevação',
+  'tours.shape.outAndBack': 'Ida e volta',
+  'tours.shape.loop': 'Circular',
+  'tours.shape.turn': 'Ponto de retorno',
   'tours.detail.descent': 'Perda de elevação',
   'tours.detail.navigationHint': 'A navegação abre o início da trilha; ela não orienta ao longo da rota.',
   'tours.detail.openRoute': 'Digeriñ an hent en un arload kartennoù',
@@ -581,6 +584,12 @@ const tours: TranslationStrings = {
   'tours.bike.ways.way.path': 'Trilha',
   'tours.bike.ways.way.ferry': 'Balsa',
   'tours.bike.ways.way.other': 'Outros',
+  'tours.bike.ways.network': 'Rotas cicláveis sinalizadas',
+  'tours.bike.ways.network.signed': 'Em uma rota sinalizada',
+  'tours.bike.ways.network.none': 'Fora de rotas sinalizadas',
+  'tours.bike.ways.network.unknown': 'Fora dos dados',
+  'tours.bike.ways.network.infoLabel': 'O que conta como rota ciclável sinalizada',
+  'tours.bike.ways.network.info': 'Rotas cicláveis como os colaboradores as registraram no OpenStreetMap.',
   'tours.bike.ways.loading': 'Lendo as vias ao longo da rota…',
   'tours.bike.ways.offline': 'Pisos e graus de trilha precisam de conexão.',
   'tours.bike.ways.failed': 'Não foi possível ler as vias da rota. A rota em si não muda.',
@@ -688,7 +697,6 @@ const tours: TranslationStrings = {
   'tours.gpxExport.noRoute': 'Este passeio não tem uma rota salva para exportar.',
   'tours.gpxExport.failed': 'Não foi possível criar o arquivo GPX.',
   'tours.gpxExport.share': 'Compartilhar GPX',
-  'tours.gpxExport.shareShort': 'Compartilhar',
   'tours.gpxExport.shareSaveFirst': 'Salve o passeio primeiro para compartilhá-lo como GPX',
   'tours.gpxExport.shareReady':
     'O arquivo GPX está pronto. Toque em Compartilhar mais uma vez para abrir o menu de compartilhamento.',
@@ -1530,5 +1538,49 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': 'A lista mostra a vista que procurou. Procure de novo nesta.',
   'tours.horse.dialog.adoptGapHint':
     'Una primeiro a lacuna com uma seção manual, ou escolha uma seção que comece onde seu passeio termina.',
+  'tours.conversion.mergeTitle': 'Planejar junto com outros traçados',
+  'tours.conversion.mergeHint':
+    'Adicione mais traçados importados desta viagem. Eles são planejados como um único passeio, e o roteador fecha as lacunas entre eles.',
+  'tours.conversion.mergeAddTrack': 'Adicionar {name}',
+  'tours.conversion.mergeUp': 'Mover traçado para cima',
+  'tours.conversion.mergeDown': 'Mover traçado para baixo',
+  'tours.conversion.mergeRemove': 'Remover traçado',
+  'tours.conversion.mergePieces': 'Traçados',
+  'tours.conversion.mergeGaps': 'Lacunas fechadas',
+  'tours.conversion.adoptHintMerged':
+    'Planeja um novo passeio por todos os traçados; as importações continuam como estão.',
+  'tours.conversion.mergeGap': 'Lacuna de {distance} antes deste traçado',
+  'tours.conversion.mergeGapLarge':
+    'Lacuna longa de {distance} entre {from} e {to}. O roteador a preenche pelos caminhos que encontrar, o que pode ser um grande desvio. Confira esse trecho no mapa antes de adotar o passeio.',
+  'tours.conversion.mergeFull':
+    'Não cabem mais traçados: um passeio não pode ser planejado com mais pontos de controle.',
+  'tours.stages.suggest.title': 'Sugerir etapas',
+  'tours.stages.suggest.by': 'Dividir por',
+  'tours.stages.suggest.byDistance': 'Distância',
+  'tours.stages.suggest.byGain': 'Subida',
+  'tours.stages.suggest.perStage': 'No máximo por etapa',
+  'tours.stages.suggest.action': 'Sugerir',
+  'tours.stages.suggest.hint': 'Divide a rota de forma uniforme. Você vê uma prévia primeiro.',
+  'tours.stages.suggest.noRoute': 'As etapas podem ser sugeridas quando a rota estiver planejada.',
+  'tours.stages.suggest.tooShort': 'O passeio inteiro cabe em uma etapa.',
+  'tours.stages.suggest.noPlace':
+    'Nenhuma etapa pode terminar nesta rota, porque os trechos são fixos ou desenhados à mão. Adicione uma parada onde uma etapa possa terminar.',
+  'tours.stages.suggest.over':
+    'Algumas etapas ficam mais longas que isso. Nenhuma etapa pode terminar em um trecho fixo ou desenhado à mão, e um passeio tem no máximo {max} etapas.',
+  'tours.stages.suggest.preview': 'Etapas sugeridas',
+  'tours.stages.suggest.newStop': 'Nova parada',
+  'tours.stages.suggest.newStopsNote':
+    'Onde nenhuma parada fica perto do fim de uma etapa, uma nova parada é colocada ali. Depois a rota é planejada de novo pelas novas paradas e pode mudar um pouco.',
+  'tours.stages.suggest.atStops':
+    'Todas as etapas terminam em paradas que o passeio já tem. A rota continua como está.',
+  'tours.stages.suggest.apply': 'Aplicar',
+  'tours.stages.suggest.outcome.measuring':
+    'As etapas estão definidas. A rota está sendo planejada de novo pelas novas paradas.',
+  'tours.stages.suggest.outcome.set': 'As etapas estão definidas.',
+  'tours.stages.suggest.outcome.measured': 'As etapas estão definidas. As novas paradas mudam a rota em:',
+  'tours.stages.suggest.outcome.unchanged':
+    'As etapas estão definidas. As novas paradas deixam a rota quase como estava.',
+  'tours.stages.suggest.outcome.unmeasured':
+    'As etapas estão definidas. Não foi possível calcular quanto as novas paradas mudam a rota.',
 };
 export default tours;

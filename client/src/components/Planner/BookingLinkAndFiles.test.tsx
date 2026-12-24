@@ -1,4 +1,4 @@
-// FE-PLANNER-LINKFILES-001 to FE-PLANNER-LINKFILES-014
+// FE-PLANNER-LINKFILES-001 to FE-PLANNER-LINKFILES-015
 import { createRef, type ComponentProps } from 'react';
 import { render, screen, fireEvent, waitFor, within } from '../../../tests/helpers/render';
 import userEvent from '@testing-library/user-event';
@@ -233,5 +233,22 @@ describe('BookingLinkAndFiles', () => {
     expect(names).toEqual(['voucher.pdf', 'terms.pdf', 'a.pdf', 'b.pdf']);
     await user.click(within(rowOf('b.pdf')).getByRole('button', { name: 'Delete' }));
     expect(props.onRemovePending).toHaveBeenCalledWith(1);
+  });
+
+  it('FE-PLANNER-LINKFILES-015: the picker, attached and pending rows show the full file name in a tooltip on hover', async () => {
+    const user = userEvent.setup();
+    const suffix = `${'a'.repeat(64)}.pdf`;
+    const attached = buildTripFile({ id: 1, original_name: `attached-${suffix}` });
+    const candidate = buildTripFile({ id: 2, original_name: `candidate-${suffix}` });
+    const pending = new File(['x'], `pending-${suffix}`);
+    setup({ tripFiles: [attached, candidate], attachedFiles: [attached], pendingFiles: [pending] });
+
+    await user.click(screen.getByRole('button', { name: /Link existing file/ }));
+    for (const name of [candidate.original_name, attached.original_name, pending.name]) {
+      const label = screen.getByText(name);
+      await user.hover(label);
+      expect(await screen.findByRole('tooltip')).toHaveTextContent(name);
+      await user.unhover(label);
+    }
   });
 });

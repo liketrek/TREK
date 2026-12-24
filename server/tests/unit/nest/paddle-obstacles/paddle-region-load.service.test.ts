@@ -19,7 +19,10 @@ import { NotificationsService } from '../../../../src/nest/notifications/notific
 import { GeofabrikClient, type GeofabrikRegion } from '../../../../src/nest/paddle-obstacles/geofabrik.client';
 import { PaddleObstaclesModule } from '../../../../src/nest/paddle-obstacles/paddle-obstacles.module';
 import { PaddleRegionLoadService } from '../../../../src/nest/paddle-obstacles/paddle-region-load.service';
-import { PaddleRegionsService } from '../../../../src/nest/paddle-obstacles/paddle-regions.service';
+import {
+  INTERRUPTED_TWICE_MESSAGE,
+  PaddleRegionsService,
+} from '../../../../src/nest/paddle-obstacles/paddle-regions.service';
 import { PaddleRoutingService } from '../../../../src/nest/paddle-routing/paddle-routing.service';
 import type { User } from '../../../../src/types';
 import { createSnapshotTestDb } from '../../../helpers/db-mock';
@@ -238,6 +241,27 @@ describe('PaddleRegionLoadService', () => {
     await updateRows(orm(), PaddleRegions, { id: 'oberpfalz' }, { status: 'ready' });
     vi.spyOn(routing, 'networks').mockResolvedValue(new Map([['oberpfalz', {} as never]]));
     expect((await ask(paddler))[0]).toEqual({ state: 'no_water', region: { id: 'oberpfalz', name: 'Oberpfalz' } });
+  });
+
+  it('PLOAD-018: a retry leaves a region the server stopped twice on failed; only Read again in the admin panel reads it', async () => {
+    const held = { id: 'oberpfalz', name: 'Oberpfalz', min_lat: 48.9, min_lng: 11.5, max_lat: 50, max_lng: 13 };
+    await insertRow(orm(), PaddleRegions, {
+      ...held,
+      status: 'failed',
+      error: INTERRUPTED_TWICE_MESSAGE,
+      import_attempts: 2,
+    });
+
+    expect((await ask(paddler, [REGENSBURG], true))[0]).toEqual({
+      state: 'failed',
+      region: { id: 'oberpfalz', name: 'Oberpfalz' },
+    });
+    expect(await findRow(orm(), PaddleRegions, { id: 'oberpfalz' })).toMatchObject({
+      status: 'failed',
+      error: INTERRUPTED_TWICE_MESSAGE,
+      import_attempts: 2,
+    });
+    expect(download).not.toHaveBeenCalled();
   });
 
   it('PLOAD-010: says where nothing can be had: no extract around the place, or the list out of reach', async () => {

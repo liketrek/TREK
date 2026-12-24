@@ -64,6 +64,23 @@ export const placeWebsiteSchema = z
   .refine((v) => HTTP_URL.test(v), { message: 'must be an http or https URL' });
 
 /**
+ * The website field of a write body, where an empty string means "no website".
+ *
+ * The trip place routes already read '' that way, it is what the edit form sends
+ * for an empty field, and a place saved through them keeps it. Copying such a
+ * place into a list used to fail with a 400 (#3460). Everything that is not
+ * empty goes through placeWebsiteSchema unchanged, so a script link or free
+ * text is still refused with the same message. Plain string checks rather than
+ * a transform, because MCP tools publish this schema as JSON Schema; the
+ * service stores the empty value as null.
+ */
+export const placeWebsiteFieldSchema = z
+  .string()
+  .overwrite((v) => (v === '' || HTTP_URL.test(v) ? v : (normalizePlaceWebsite(v) ?? v)))
+  .max(PLACE_WEBSITE_MAX_LENGTH)
+  .refine((v) => v === '' || HTTP_URL.test(v), { message: 'must be an http or https URL' });
+
+/**
  * Embedded category as returned on a place — a trimmed projection of the
  * categories row (id/name/color/icon), built inline by placeService and
  * getPlaceWithTags. `null` when the place has no category_id.

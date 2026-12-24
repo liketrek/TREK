@@ -2,6 +2,7 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import { viewState } from '../../../tests/helpers/atlasGlobeViews';
+import { expectInlineStyle } from '../../../tests/helpers/css';
 import AtlasGlobeTravellers from './AtlasGlobeTravellers';
 
 function person(id: number, username: string, over: Record<string, unknown> = {}) {
@@ -61,7 +62,7 @@ describe('AtlasGlobeTravellers', () => {
     expect(items).toHaveLength(4);
     const first = within(items[0]).getByRole('button');
     expect(first.querySelector('img')).toHaveAttribute('src', '/a.png');
-    expect(within(first).getByText('1')).toHaveStyle({ color: 'var(--accent)' });
+    expectInlineStyle(within(first).getByText('1'), { color: 'var(--accent)' });
     expect(within(first).getByText('9')).toBeInTheDocument();
     expect(within(first).getByText('13k')).toBeInTheDocument();
     fireEvent.click(first);
@@ -73,7 +74,7 @@ describe('AtlasGlobeTravellers', () => {
     expect(within(mine).getByText('B')).toBeInTheDocument();
 
     const fourth = within(items[3]).getByRole('button');
-    expect(within(fourth).getByText('4')).toHaveStyle({ color: 'var(--text-muted)' });
+    expectInlineStyle(within(fourth).getByText('4'), { color: 'var(--text-muted)' });
     expect(within(fourth).getByText('D')).toBeInTheDocument();
   });
 

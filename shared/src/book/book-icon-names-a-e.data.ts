@@ -1,6 +1,6 @@
 /**
  * The lucide drawings the Studio offers, A to E: part of BOOK_ICON_NAMES
- * (book-icons.ts). Generated from lucide-react 1.87.0 by
+ * (book-icons.ts). Generated from lucide-react 1.94.0 by
  * scripts/gen-book-icon-names.mjs, never edited by hand; the client's
  * iconLibrary.test.ts fails when the list and the library it ships drift apart.
  */
@@ -256,6 +256,7 @@ export const BOOK_ICON_NAMES_A_E: readonly string[] = [
   'BetweenVerticalEnd',
   'BetweenVerticalStart',
   'BicepsFlexed',
+  'BigWave',
   'Bike',
   'Binary',
   'Binoculars',
@@ -389,11 +390,14 @@ export const BOOK_ICON_NAMES_A_E: readonly string[] = [
   'CalendarPlus',
   'CalendarPlus2',
   'CalendarRange',
+  'CalendarRss',
   'CalendarSearch',
   'CalendarSync',
   'CalendarX',
   'CalendarX2',
   'Calendars',
+  'Camcorder',
+  'CamcorderOff',
   'Camera',
   'CameraOff',
   'Can',
@@ -545,6 +549,7 @@ export const BOOK_ICON_NAMES_A_E: readonly string[] = [
   'CircleDashedCheck',
   'CircleDivide',
   'CircleDollarSign',
+  'CircleDollarSignOff',
   'CircleDot',
   'CircleDotDashed',
   'CircleEllipsis',
@@ -602,12 +607,14 @@ export const BOOK_ICON_NAMES_A_E: readonly string[] = [
   'CircleSlash2',
   'CircleSlashed',
   'CircleSmall',
+  'CircleSmallOff',
   'CircleSpeedLines',
   'CircleStar',
   'CircleStop',
   'CircleUser',
   'CircleUserRound',
   'CircleX',
+  'CirclesSmall',
   'CircuitBoard',
   'Citrus',
   'Clapperboard',
@@ -650,6 +657,7 @@ export const BOOK_ICON_NAMES_A_E: readonly string[] = [
   'ClockExclamationPoint',
   'ClockFading',
   'ClockPlus',
+  'ClockX',
   'ClosedCaption',
   'Cloud',
   'CloudAlert',
@@ -811,6 +819,7 @@ export const BOOK_ICON_NAMES_A_E: readonly string[] = [
   'Droplets',
   'Drum',
   'Drumstick',
+  'Duck',
   'Dumbbell',
   'Ear',
   'EarOff',
@@ -823,6 +832,7 @@ export const BOOK_ICON_NAMES_A_E: readonly string[] = [
   'Edit2',
   'Edit3',
   'Egg',
+  'EggCrack',
   'EggFried',
   'EggOff',
   'EighthNote',

@@ -97,17 +97,20 @@ describe('TripWarningsBanner', () => {
     expect(slot.querySelector('button')).not.toBeNull();
   });
 
-  it('FE-PLANNER-TRIPWARN-006: clicking the chip opens the plugin tab', async () => {
-    const slot = mountNavSlot();
-    stubDesktop(true);
-    const onOpenPluginTab = vi.fn();
-    seedStore(usePluginStore, { plugins: [plugin()] });
-    warnings({ pluginId: 'visa-check', level: 'warning', message: 'Visa missing' });
-    render(<TripWarningsBanner tripId={1} onOpenPluginTab={onOpenPluginTab} />);
-    await waitFor(() => expect(slot.querySelector('button')).not.toBeNull());
-    fireEvent.click(slot.querySelector('button') as HTMLButtonElement);
-    expect(onOpenPluginTab).toHaveBeenCalledWith('visa-check');
-  });
+  it.each([plugin(), plugin({ type: 'page', tripPage: { position: 1 } })])(
+    'FE-PLANNER-TRIPWARN-006: clicking the chip opens the $type plugin tab',
+    async (entry) => {
+      const slot = mountNavSlot();
+      stubDesktop(true);
+      const onOpenPluginTab = vi.fn();
+      seedStore(usePluginStore, { plugins: [entry] });
+      warnings({ pluginId: 'visa-check', level: 'warning', message: 'Visa missing' });
+      render(<TripWarningsBanner tripId={1} onOpenPluginTab={onOpenPluginTab} />);
+      await waitFor(() => expect(slot.querySelector('button')).not.toBeNull());
+      fireEvent.click(slot.querySelector('button') as HTMLButtonElement);
+      expect(onOpenPluginTab).toHaveBeenCalledWith('visa-check');
+    },
+  );
 
   it('FE-PLANNER-TRIPWARN-007: without onOpenPluginTab the chip is inert', async () => {
     const slot = mountNavSlot();
@@ -145,9 +148,11 @@ describe('TripWarningsBanner', () => {
   });
 
   it('FE-PLANNER-TRIPWARN-010: a failing warnings request renders nothing', async () => {
-    server.use(http.get('/api/trip-warnings/1', () => new HttpResponse(null, { status: 500 })));
+    const fail = vi.fn(() => new HttpResponse(null, { status: 500 }));
+    server.use(http.get('/api/trip-warnings/1', fail));
     const { container } = render(<TripWarningsBanner tripId={1} />);
-    await waitFor(() => expect(container).toBeEmptyDOMElement());
+    await waitFor(() => expect(fail).toHaveBeenCalled());
+    expect(container).toBeEmptyDOMElement();
   });
 
   it('FE-PLANNER-TRIPWARN-011: a non-finite tripId short-circuits without a request', async () => {

@@ -20,6 +20,7 @@ import {
   tourPlannedTimes,
   type TourPlannedTimes,
 } from './tourPresentation';
+import { useTourShape } from './useTourShape';
 import { useWalkProgress } from './walk/walkProgress';
 import { walkStaysText } from './walk/walkTimeFields';
 
@@ -283,6 +284,8 @@ export default function TourDayRowFacts({
   const { t } = useTranslation();
   const unit = useSettingsStore((state) => state.settings.distance_unit) || 'metric';
   const progress = useWalkProgress(tour, assignmentId);
+  // Which way it runs belongs to the day's row; the tour lists are long and say it on the map.
+  const shape = useTourShape(assignmentId === undefined ? null : tour);
   const times = tourPlannedTimes(tour);
   const facts: Array<{ icon: LucideIcon; value: string; label: string; testId: string; said?: string }> = [];
   const add = (icon: LucideIcon, value: string, label: string, testId: string, said?: string) =>
@@ -291,6 +294,7 @@ export default function TourDayRowFacts({
     add(Ruler, formatDistance(tour.distance, unit), t('tours.detail.distance'), 'plan-tour-distance');
   if (tour.elevation_gain != null)
     add(ArrowUp, formatElevation(tour.elevation_gain, unit), t('tours.detail.ascent'), 'plan-tour-ascent');
+  if (shape) add(shape.icon, shape.value, shape.value, 'plan-tour-shape', shape.value);
   if (times.walkingMinutes != null)
     add(
       tourDayRowIcon(movingIconType(tour.tour_type)),

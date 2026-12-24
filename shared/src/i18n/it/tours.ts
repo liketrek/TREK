@@ -92,6 +92,9 @@ const tours: TranslationStrings = {
   'tours.detail.minAltitude': 'Quota minima',
   'tours.detail.maxAltitude': 'Quota massima',
   'tours.detail.ascent': 'Dislivello positivo',
+  'tours.shape.outAndBack': 'Andata e ritorno',
+  'tours.shape.loop': 'Anello',
+  'tours.shape.turn': 'Punto di ritorno',
   'tours.detail.descent': 'Dislivello negativo',
   'tours.detail.navigationHint': 'La navigazione apre il punto di partenza del sentiero; non guida lungo il percorso.',
   'tours.detail.openRoute': "Apri il percorso in un'app di mappe",
@@ -584,6 +587,12 @@ const tours: TranslationStrings = {
   'tours.bike.ways.way.path': 'Sentiero',
   'tours.bike.ways.way.ferry': 'Traghetto',
   'tours.bike.ways.way.other': 'Altro',
+  'tours.bike.ways.network': 'Percorsi ciclabili segnalati',
+  'tours.bike.ways.network.signed': 'Su un percorso segnalato',
+  'tours.bike.ways.network.none': 'Fuori dai percorsi segnalati',
+  'tours.bike.ways.network.unknown': 'Non nei dati',
+  'tours.bike.ways.network.infoLabel': 'Cosa conta come percorso ciclabile segnalato',
+  'tours.bike.ways.network.info': 'Percorsi ciclabili come i mappatori li hanno inseriti in OpenStreetMap.',
   'tours.bike.ways.loading': "Lettura dei percorsi lungo l'itinerario…",
   'tours.bike.ways.offline': 'Fondo e difficoltà dei sentieri richiedono una connessione.',
   'tours.bike.ways.failed': "Impossibile leggere i percorsi lungo l'itinerario. L'itinerario resta invariato.",
@@ -694,7 +703,6 @@ const tours: TranslationStrings = {
   'tours.gpxExport.noRoute': 'Questo tour non ha un percorso salvato da esportare.',
   'tours.gpxExport.failed': 'Non è stato possibile creare il file GPX.',
   'tours.gpxExport.share': 'Condividi GPX',
-  'tours.gpxExport.shareShort': 'Condividi',
   'tours.gpxExport.shareSaveFirst': 'Salva prima il giro per condividerlo come GPX',
   'tours.gpxExport.shareReady': 'Il file GPX è pronto. Tocca di nuovo Condividi per aprire il menu di condivisione.',
   'tours.gpxExport.shareFailed': 'La condivisione non è riuscita. Il file GPX si può comunque scaricare.',
@@ -1545,5 +1553,48 @@ const tours: TranslationStrings = {
   'tours.horse.routes.stale': "L'elenco mostra la vista cercata. Cerca di nuovo in questa.",
   'tours.horse.dialog.adoptGapHint':
     'Colma prima il vuoto con una sezione manuale, oppure scegli una sezione che inizia dove finisce il tuo percorso.',
+  'tours.conversion.mergeTitle': 'Pianifica insieme ad altre tracce',
+  'tours.conversion.mergeHint':
+    "Aggiungi altre tracce importate di questo viaggio. Vengono pianificate come un'unica escursione e il router colma i vuoti tra di esse.",
+  'tours.conversion.mergeAddTrack': 'Aggiungi {name}',
+  'tours.conversion.mergeUp': 'Sposta traccia in alto',
+  'tours.conversion.mergeDown': 'Sposta traccia in basso',
+  'tours.conversion.mergeRemove': 'Rimuovi traccia',
+  'tours.conversion.mergePieces': 'Tracce',
+  'tours.conversion.mergeGaps': 'Vuoti colmati',
+  'tours.conversion.adoptHintMerged':
+    "Pianifica una nuova escursione attraverso tutte le tracce; le importazioni restano com'erano.",
+  'tours.conversion.mergeGap': 'Vuoto di {distance} prima di questa traccia',
+  'tours.conversion.mergeGapLarge':
+    "Vuoto lungo di {distance} tra {from} e {to}. Il router lo colma con le strade che trova, e può diventare una lunga deviazione. Controlla quel tratto sulla mappa prima di adottare l'escursione.",
+  'tours.conversion.mergeFull':
+    "Non entrano altre tracce: un'escursione non può essere pianificata con più punti di controllo.",
+  'tours.stages.suggest.title': 'Suggerisci tappe',
+  'tours.stages.suggest.by': 'Dividi per',
+  'tours.stages.suggest.byDistance': 'Distanza',
+  'tours.stages.suggest.byGain': 'Dislivello',
+  'tours.stages.suggest.perStage': 'Per tappa al massimo',
+  'tours.stages.suggest.action': 'Suggerisci',
+  'tours.stages.suggest.hint': "Divide il percorso in modo uniforme. Prima vedi un'anteprima.",
+  'tours.stages.suggest.noRoute': 'Le tappe si possono suggerire quando il percorso è pianificato.',
+  'tours.stages.suggest.tooShort': "L'intera escursione sta in una tappa.",
+  'tours.stages.suggest.noPlace':
+    'Nessuna tappa può finire su questo percorso, perché i suoi tratti sono fissi o disegnati a mano. Aggiungi una sosta dove una tappa può finire.',
+  'tours.stages.suggest.over':
+    "Alcune tappe risultano più lunghe. Nessuna tappa può finire su un tratto fisso o disegnato a mano, e un'escursione ha al massimo {max} tappe.",
+  'tours.stages.suggest.preview': 'Tappe suggerite',
+  'tours.stages.suggest.newStop': 'Nuova sosta',
+  'tours.stages.suggest.newStopsNote':
+    'Dove nessuna sosta si trova vicino alla fine di una tappa, lì viene posta una nuova sosta. Poi il percorso viene ripianificato passando per le nuove soste e può cambiare un po’.',
+  'tours.stages.suggest.atStops': 'Ogni tappa termina a una sosta che il percorso ha già. Il percorso resta com’è.',
+  'tours.stages.suggest.apply': 'Applica',
+  'tours.stages.suggest.outcome.measuring':
+    'Le tappe sono impostate. Il percorso viene ripianificato passando per le nuove soste.',
+  'tours.stages.suggest.outcome.set': 'Le tappe sono impostate.',
+  'tours.stages.suggest.outcome.measured': 'Le tappe sono impostate. Le nuove soste cambiano il percorso di:',
+  'tours.stages.suggest.outcome.unchanged':
+    'Le tappe sono impostate. Le nuove soste lasciano il percorso quasi com’era.',
+  'tours.stages.suggest.outcome.unmeasured':
+    'Le tappe sono impostate. Non è stato possibile calcolare quanto le nuove soste cambiano il percorso.',
 };
 export default tours;

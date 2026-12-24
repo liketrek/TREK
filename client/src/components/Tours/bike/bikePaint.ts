@@ -1,11 +1,11 @@
 import { useMapPaint } from '../../Map/mapPaint';
-import type { SurfaceClass, TrailClass } from './routeWays';
+import type { NetworkClass, SurfaceClass, TrailClass, WayClass } from './routeWays';
 
 /**
  * The colours of a bike tour's or a run's surfaces and grades (styles/bike.css),
  * by name. The cards take the CSS variable, which follows the theme on its
- * own; the map reads them resolved (`useBikePaint`). A kind of way has no
- * colour of its own: it is pointed at in the accent.
+ * own; the map reads them resolved (`useBikePaint`). A class without a
+ * colour of its own (an uphill step) is pointed at in the accent.
  */
 const BIKE_PAINT_TOKENS = {
   paved: '--bike-surface-paved',
@@ -19,6 +19,17 @@ const BIKE_PAINT_TOKENS = {
   s2: '--bike-trail-s2',
   s3: '--bike-trail-s3',
   s4: '--bike-trail-s4',
+  wayCyclePath: '--bike-way-cycle-path',
+  wayCycleLane: '--bike-way-cycle-lane',
+  wayQuiet: '--bike-way-quiet',
+  wayRoad: '--bike-way-road',
+  wayTrack: '--bike-way-track',
+  wayPath: '--bike-way-path',
+  wayFerry: '--bike-way-ferry',
+  wayOther: '--bike-way-other',
+  networkSigned: '--bike-network-signed',
+  networkNone: '--bike-network-none',
+  networkUnknown: '--bike-network-unknown',
   way: '--accent',
   casing: '--bike-highlight-casing',
 } as const;
@@ -33,6 +44,33 @@ export function trailPaintKey(key: TrailClass): BikePaintKey {
 /** The paint of a surface class. */
 export function surfacePaintKey(key: SurfaceClass): BikePaintKey {
   return key;
+}
+
+const WAY_PAINT: Record<WayClass, BikePaintKey> = {
+  cyclePath: 'wayCyclePath',
+  cycleLane: 'wayCycleLane',
+  quiet: 'wayQuiet',
+  road: 'wayRoad',
+  track: 'wayTrack',
+  path: 'wayPath',
+  ferry: 'wayFerry',
+  other: 'wayOther',
+};
+
+const NETWORK_PAINT: Record<NetworkClass, BikePaintKey> = {
+  signed: 'networkSigned',
+  none: 'networkNone',
+  unknown: 'networkUnknown',
+};
+
+/** The paint of a kind of way. */
+export function wayPaintKey(key: WayClass): BikePaintKey {
+  return WAY_PAINT[key];
+}
+
+/** The paint of being on a signed cycle route or off one. */
+export function networkPaintKey(key: NetworkClass): BikePaintKey {
+  return NETWORK_PAINT[key];
 }
 
 /** A colour as a CSS variable, for markup on the page. */

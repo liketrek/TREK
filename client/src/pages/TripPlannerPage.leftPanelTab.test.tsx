@@ -1,6 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 
+import { cssNorm } from '../../tests/helpers/css';
 import { render } from '../../tests/helpers/render';
 import { PanelTab } from './TripPlannerPage';
 
@@ -14,7 +15,7 @@ describe('PanelTab', () => {
     expect(tab).toHaveClass('text-content-faint');
     expect(tab.style.position).toBe('absolute');
     expect(tab.style.right).toBe('-28px');
-    expect(tab.style.borderRadius).toBe('0 10px 10px 0');
+    expect(cssNorm(tab.style.borderRadius)).toBe(cssNorm('0 10px 10px 0'));
     fireEvent.click(tab);
     expect(onToggle).toHaveBeenCalledTimes(1);
   });
@@ -53,7 +54,7 @@ describe('PanelTab', () => {
     expect(tab).toHaveAttribute('aria-expanded', 'true');
     expect(tab).toHaveClass('text-content-faint', 'focus-visible:outline');
     expect(tab.style.left).toBe('-28px');
-    expect(tab.style.borderRadius).toBe('10px 0 0 10px');
+    expect(cssNorm(tab.style.borderRadius)).toBe(cssNorm('10px 0 0 10px'));
     fireEvent.click(tab);
     expect(onToggle).toHaveBeenCalledTimes(1);
     rerender(<PanelTab side="right" hidden label="Places" onToggle={onToggle} />);

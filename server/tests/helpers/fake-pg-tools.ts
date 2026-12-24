@@ -69,6 +69,11 @@ export function answersHistoryRows(count: number): string {
   return printsWhen('history_rows', `${count}\n`);
 }
 
+/** psql's answer to pgRestoreMark: the comment a marked restore left on the migration history, or nothing. */
+export function answersRestoreMark(comment: string): string {
+  return printsWhen('restore_mark', `${comment}\n`);
+}
+
 /** Writes `content` to the output file the call names with `--file=`. */
 export function writesFile(content: string): string {
   return `printf '%s' ${shellWord(content)} | fake_write "$@"`;

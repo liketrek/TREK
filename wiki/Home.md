@@ -74,7 +74,7 @@ TREK is a self-hosted, real-time collaborative travel planner licensed under AGP
 - User management, invite links, packing templates, global categories
 - Addon management, API key storage with a daily limit for Google calls, scheduled auto-backups
 - Notification defaults: each event and channel on, off or blocked for every user (see [Notifications](Notifications))
-- System notices for onboarding and announcements, including a release notes notice every user sees once after each update (see [Admin-GitHub-Releases](Admin-GitHub-Releases#release-notes-notice))
+- System notices for onboarding and announcements, including a release notes notice every user sees once after each minor or major update (see [Admin-GitHub-Releases](Admin-GitHub-Releases#release-notes-notice))
 
 > **Admin:** Most configuration lives in the Admin Panel. On first boot TREK seeds an admin account automatically: credentials come from `ADMIN_EMAIL` / `ADMIN_PASSWORD` if set, otherwise a random password is printed to the container log.
 

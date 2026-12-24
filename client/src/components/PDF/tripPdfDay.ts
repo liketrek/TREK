@@ -5,6 +5,7 @@ import { getDisplayTimeForDay, getSpanPhase } from '../../utils/dayMerge';
 import { getFlightLegs, getTrainLegs, usesStationRoute } from '../../utils/flightLegs';
 import { formatMoney, splitReservationDateTime } from '../../utils/formatters';
 import type { TransportLegDetail } from '../Planner/transportDetailModel';
+import { plannedStayOf } from '../Roadtrip/stayReading';
 import { escHtml, hexColour, safeImg, shortDate, websiteHost } from './tripPdfHtml';
 import { bookingIcon, bookingTint, categoryIcon, glyph, noteIcon } from './tripPdfIcons';
 
@@ -257,9 +258,9 @@ function hoursOnDay(place: Partial<Place>, day: Day, ctx: PdfDayContext): string
   return [ctx.fmtTime(hours.open), ctx.fmtTime(hours.close)].filter(Boolean).join(' – ');
 }
 
-function placeFacts(place: Assignment['place'] & Partial<Place>, ctx: PdfDayContext): string[] {
+function placeFacts(place: Assignment['place'] & Partial<Place>, stay: number | null, ctx: PdfDayContext): string[] {
   const facts: string[] = [];
-  const duration = durationLabel(place.duration_minutes);
+  const duration = durationLabel(stay);
   if (duration) facts.push(`<span class="chip">${glyph('duration', 9)}${escHtml(duration)}</span>`);
   const price = Number(place.price);
   if (Number.isFinite(price) && price > 0) {
@@ -319,7 +320,7 @@ export function placeItem(assignment: Assignment, number: number, day: Day, ctx:
   const media = photo
     ? `<img class="place-thumb" src="${escHtml(photo)}" alt="" />`
     : `<div class="place-thumb-fallback">${categoryIcon(category?.icon)}</div>`;
-  const facts = placeFacts(place, ctx);
+  const facts = placeFacts(place, plannedStayOf({ ...assignment, place }), ctx);
   const details = placeDetails(place, assignment, day, ctx);
   const hasPosition = place.lat != null && place.lng != null;
   const notes = [place.notes, place.reservation_notes, assignment.notes].filter(

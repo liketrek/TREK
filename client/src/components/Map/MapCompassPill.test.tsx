@@ -2,6 +2,7 @@
 import { describe, it, expect, vi } from 'vitest'
 import { render, screen, fireEvent, act } from '../../../tests/helpers/render'
 import { MapCompassPill, type CompassMap } from './MapCompassPill'
+import { backgroundOf } from '../../../tests/helpers/css'
 
 function fakeCompassMap(initialBearing = 0) {
   const listeners: Array<() => void> = []
@@ -82,7 +83,7 @@ describe('MapCompassPill', () => {
     fireEvent.mouseEnter(button)
     expect(button.style.background).toBe('var(--bg-hover)')
     fireEvent.mouseLeave(button)
-    expect(button.style.background).toBe('transparent')
+    expect(backgroundOf(button)).toBe('transparent')
   })
 })
 

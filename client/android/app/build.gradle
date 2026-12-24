@@ -89,8 +89,6 @@ dependencies {
     implementation "androidx.window:window:1.4.0"
     // Ranks the trip shortcuts in the share sheet on Android 10 and earlier.
     implementation "androidx.sharetarget:sharetarget:1.2.0"
-    // TREK Cloud subscriptions through Google Play, the counterpart of StoreKit.
-    implementation "com.android.billingclient:billing:$playBillingVersion"
     // Push through liketrek's relay. No google-services plugin: Firebase reads
     // its project from res/values/firebase.xml, the strings the plugin would generate.
     implementation "com.google.firebase:firebase-messaging:24.1.2"

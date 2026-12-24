@@ -847,7 +847,7 @@ export class AccommodationsService {
 
   async updateAccommodation(
     id: string | number,
-    existing: DayAccommodation,
+    seen: DayAccommodation,
     fields: {
       place_id?: number;
       start_day_id?: number;
@@ -859,24 +859,26 @@ export class AccommodationsService {
       notes?: string;
     },
   ) {
-    const newPlaceId = fields.place_id !== undefined ? fields.place_id : existing.place_id;
-    const newStartDayId = fields.start_day_id !== undefined ? fields.start_day_id : existing.start_day_id;
-    const newEndDayId = fields.end_day_id !== undefined ? fields.end_day_id : existing.end_day_id;
-    const newCheckIn = fields.check_in !== undefined ? fields.check_in : existing.check_in;
-    const newCheckInEnd = fields.check_in_end !== undefined ? fields.check_in_end : existing.check_in_end;
-    const newCheckOut = fields.check_out !== undefined ? fields.check_out : existing.check_out;
-    const confirmation = fields.confirmation === undefined ? undefined : fields.confirmation?.trim() || null;
-    // Saving a stay form can resend its current reference. Mirror it without overriding the chosen status.
-    const shouldConfirm = looksLikeBookingReference(confirmation) && confirmation !== existing.confirmation?.trim();
-    const newNotes = fields.notes !== undefined ? fields.notes : existing.notes;
-
     // The stay row, the day stop that mirrors it and the linked bookings' times all
     // describe the same booking, so a write that landed only some of them must not survive.
     const mirror = await this.uow.transactional(async () => {
-      // AC36 — `existing.id`, the SAME id AC34's gate (`getAccommodation`)
-      // already resolved (rule 21): the caller always reads `existing` from
-      // that gate first, so this reuses its value rather than re-parsing the
-      // raw `id` parameter.
+      // Read again under the write lock: what the request leaves out is filled from this
+      // row, and the one the caller saw may miss another member's edit since (#3504).
+      const existing = await this.dayAccommodationsRepo.findInTrip(seen.id, seen.trip_id);
+      if (!existing) throw stayNotFound();
+      const newPlaceId = fields.place_id !== undefined ? fields.place_id : existing.place_id;
+      const newStartDayId = fields.start_day_id !== undefined ? fields.start_day_id : existing.start_day_id;
+      const newEndDayId = fields.end_day_id !== undefined ? fields.end_day_id : existing.end_day_id;
+      const newCheckIn = fields.check_in !== undefined ? fields.check_in : existing.check_in;
+      const newCheckInEnd = fields.check_in_end !== undefined ? fields.check_in_end : existing.check_in_end;
+      const newCheckOut = fields.check_out !== undefined ? fields.check_out : existing.check_out;
+      const confirmation = fields.confirmation === undefined ? undefined : fields.confirmation?.trim() || null;
+      // Saving a stay form can resend its current reference. Mirror it without overriding the chosen status.
+      const shouldConfirm = looksLikeBookingReference(confirmation) && confirmation !== existing.confirmation?.trim();
+      const newNotes = fields.notes !== undefined ? fields.notes : existing.notes;
+
+      // AC36 — the id AC34's gate (`getAccommodation`) already resolved (rule 21),
+      // rather than the raw `id` parameter parsed once more.
       await this.dayAccommodationsRepo.updateStay(existing.id, {
         place_id: newPlaceId,
         start_day_id: newStartDayId,
@@ -906,7 +908,7 @@ export class AccommodationsService {
       return moved;
     });
 
-    return { accommodation: await this.getAccommodationWithPlace(existing.id), mirror };
+    return { accommodation: await this.getAccommodationWithPlace(seen.id), mirror };
   }
 
   /**

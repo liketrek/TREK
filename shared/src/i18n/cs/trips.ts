@@ -7,10 +7,16 @@ const trips: TranslationStrings = {
   'trips.memberAddError': 'Přidání se nezdařilo',
   'trips.reminder': 'Připomínka',
   'trips.reminderNone': 'Žádná',
-  'trips.reminderDay': 'den',
-  'trips.reminderDays': 'dní',
+  'trips.reminderDays': '{count} dní',
+  'trips.reminderDays.one': '{count} den',
+  'trips.reminderDays.few': '{count} dny',
   'trips.reminderCustom': 'Vlastní',
   'trips.reminderDaysBefore': 'dní před odjezdem',
+  'trips.reminderDaysBefore.one': 'den před odjezdem',
+  'trips.reminderDaysBefore.few': 'dny před odjezdem',
   'trips.reminderDisabledHint': 'Připomínky výletů jsou zakázány. Povolte je v Správa > Oznámení > Připomínky výletů.',
+  'trips.routeExcludedByDefault': 'Ve výchozím stavu vynechávat místa z trasy',
+  'trips.routeExcludedByDefaultHint':
+    'Místo přidané ke dni od teď začíná mimo trasu; u míst, kudy jízda vede, použijte Vrátit do trasy. Již naplánovaná místa si ponechají své nastavení.',
 };
 export default trips;

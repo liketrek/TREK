@@ -267,6 +267,21 @@ describe('Trips e2e (real auth guard + temp SQLite)', () => {
     expect((await findRow(orm, Trips, { id: trip.body.trip.id }))?.costs_mode).toBe('totals');
   });
 
+  it('200 update keeps whether new places are left out of the route, also through an unrelated edit', async () => {
+    const trip = await request(server).post('/api/trips').set('Cookie', sessionCookie(1)).send({ title: 'Porto' });
+    const put = async (body: Record<string, unknown>) => {
+      const res = await request(server)
+        .put(`/api/trips/${trip.body.trip.id}`)
+        .set('Cookie', sessionCookie(1))
+        .send(body);
+      expect(res.status).toBe(200);
+      return Number(res.body.trip.route_excluded_by_default);
+    };
+    expect(await put({ route_excluded_by_default: true })).toBe(1);
+    expect(await put({ title: 'Porto 2' })).toBe(1);
+    expect(await put({ route_excluded_by_default: false })).toBe(0);
+  });
+
   it('200 update with a later start moves the leave days of the owner along, off the blocked weekend, and tells the plan (#2604)', async () => {
     // 2030-11-25 is a Monday; the plan blocks Saturday and Sunday by default.
     const trip = await request(server)

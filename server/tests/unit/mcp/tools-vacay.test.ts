@@ -1026,6 +1026,88 @@ describe('Resource: trek://vacay/holidays/{year}', () => {
       expect(data).toEqual([]);
     });
   });
+
+  describe('with public holidays on', () => {
+    const provider = vi.fn();
+    const national = { date: '2027-01-01', name: "New Year's Day", nationalHoliday: true, subdivisionCodes: null };
+    const epiphany = {
+      date: '2027-01-06',
+      name: 'Epiphany',
+      nationalHoliday: false,
+      subdivisionCodes: ['DE-BW', 'DE-BY'],
+    };
+    const reformation = {
+      date: '2027-10-31',
+      name: 'Reformation Day',
+      nationalHoliday: false,
+      subdivisionCodes: ['DE-HH'],
+    };
+
+    beforeEach(() => {
+      provider.mockReset().mockImplementation(async (url: string) => ({
+        ok: true,
+        json: async () => (url.includes('/DE/2027') ? [national, epiphany, reformation] : []),
+      }));
+      vi.stubGlobal('fetch', provider);
+    });
+    afterEach(() => {
+      vi.unstubAllGlobals();
+    });
+
+    async function planOf(userId: number, legacyRegion = ''): Promise<number> {
+      await insertRow(orm, VacayPlans, { owner: userId, holidays_enabled: 1, holidays_region: legacyRegion });
+      return (await findRow(orm, VacayPlans, { owner: userId }))!.id;
+    }
+
+    async function datesFor(userId: number, year = '2027'): Promise<string[]> {
+      let dates: string[] = [];
+      await withResourceHarness(userId, async (h) => {
+        const result = await h.client.readResource({ uri: `trek://vacay/holidays/${year}` });
+        dates = (parseResourceResult(result) as { date: string }[]).map((holiday) => holiday.date);
+      });
+      return dates;
+    }
+
+    it("answers the national days and the region's own for a regional calendar", async () => {
+      const { user } = await makeUser(orm);
+      await insertRow(orm, VacayHolidayCalendars, { plan: await planOf(user.id), region: 'DE-BW' });
+      expect(await datesFor(user.id)).toEqual(['2027-01-01', '2027-01-06']);
+    });
+
+    it('answers every calendar of the plan by date, a shared day once, and no school calendar', async () => {
+      const { user } = await makeUser(orm);
+      const plan = await planOf(user.id);
+      await insertRow(orm, VacayHolidayCalendars, { plan, region: 'DE-HH' });
+      await insertRow(orm, VacayHolidayCalendars, { plan, region: 'DE-BW' });
+      await insertRow(orm, VacayHolidayCalendars, { plan, region: 'DE-BY', type: 'school_holiday' });
+      expect(await datesFor(user.id)).toEqual(['2027-01-01', '2027-01-06', '2027-10-31']);
+    });
+
+    it('answers [] once the last calendar is deleted, even with the old region still on the plan', async () => {
+      const { user } = await makeUser(orm);
+      const plan = await planOf(user.id, 'DE-BW');
+      await insertRow(orm, VacayHolidayCalendars, { plan, region: 'DE-BW' });
+      const calendar = await findRow(orm, VacayHolidayCalendars, { plan });
+      await withHarness(user.id, async (h) => {
+        await h.client.callTool({ name: 'delete_holiday_calendar', arguments: { calendarId: calendar?.id } });
+      });
+      expect(await findRow(orm, VacayHolidayCalendars, { plan })).toBeNull();
+      expect(await datesFor(user.id)).toEqual([]);
+    });
+
+    it('ignores the old region next to a calendar, as the Vacay page does', async () => {
+      const { user } = await makeUser(orm);
+      await insertRow(orm, VacayHolidayCalendars, { plan: await planOf(user.id, 'DE-BW'), region: 'DE-HH' });
+      expect(await datesFor(user.id)).toEqual(['2027-01-01', '2027-10-31']);
+    });
+
+    it('answers [] for a year that is none, without asking the provider', async () => {
+      const { user } = await makeUser(orm);
+      await insertRow(orm, VacayHolidayCalendars, { plan: await planOf(user.id), region: 'DE-BW' });
+      expect(await datesFor(user.id, 'soon')).toEqual([]);
+      expect(provider).not.toHaveBeenCalled();
+    });
+  });
 });
 
 // ---------------------------------------------------------------------------

@@ -86,7 +86,7 @@ describe('MPlaceSheet tour exclusion', () => {
       assignments: { '7': [{ id: 8, day_id: 7, place: tourPlace, route_excluded: false }] as never },
       tripActions: {
         uploadPlaceImage: vi.fn(), updatePlace: vi.fn(), addFile: vi.fn(),
-        setAssignmentRouteExcluded: vi.fn(),
+        setAssignmentRouteExcluded: vi.fn(async () => undefined),
       } as never,
       canUploadFiles: true,
     })
@@ -97,7 +97,9 @@ describe('MPlaceSheet tour exclusion', () => {
     expect(screen.queryByRole('button', { name: 'common.delete' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'common.upload' })).not.toBeInTheDocument()
     expect(screen.queryByRole('radiogroup', { name: 'places.yourRating' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'dayplan.excludeFromRoute' })).not.toBeInTheDocument()
+    // The day's route runs to the tour and on from its end, so it can be left out and put back as any stop.
+    fireEvent.click(screen.getByRole('button', { name: 'Leave out of route' }))
+    expect(plannerWithTour.tripActions.setAssignmentRouteExcluded).toHaveBeenCalledWith(plannerWithTour.tripId, 7, 8, true)
     expect(screen.getByRole('button', { name: 'Remove from Day' })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'inspector.addToDay' })).not.toBeInTheDocument()
   })
