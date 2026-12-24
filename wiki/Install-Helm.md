@@ -41,6 +41,8 @@ helm install trek trek/trek --set generateEncryptionKey=true
 
 The chart generates a 32-character alphanumeric key at install time and preserves it across upgrades. Note that this differs from the 64-character hex key produced by `openssl rand -hex 32` — both formats are accepted by the server.
 
+Turning the option on for an existing release does not generate a key. The chart keeps the key stored in its Secret. If that key is empty, it stays empty, because TREK already generated its own key in the data PVC and refuses to start with a different one.
+
 **Option 2 — Set an explicit key:**
 
 ```bash

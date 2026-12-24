@@ -199,3 +199,18 @@ describe('the TREK services switches in the templates', () => {
     expect(helmConfigMap).not.toContain(name);
   });
 });
+
+describe('generateEncryptionKey in the Helm Secret', () => {
+  // An install that ran with an empty key made its own in data/.encryption_key,
+  // and config.ts refuses to start when ENCRYPTION_KEY differs from that file.
+  it('generates a key only while there is no Secret yet, and otherwise keeps what is stored, empty included', () => {
+    expect(helmSecret.match(/randAlphaNum/g)).toHaveLength(1);
+    const branches = /\{\{- if \$existingSecret \}\}\n([\s\S]*?)\{\{- else \}\}\n([\s\S]*?)\{\{- end \}\}/.exec(
+      helmSecret,
+    );
+    expect(branches?.[1]).toContain(
+      '{{ $keyName }}: {{ get $stored $keyName | default (get $stored "ENCRYPTION_KEY") | b64dec | quote }}',
+    );
+    expect(branches?.[2]).toContain('{{ $keyName }}: {{ randAlphaNum 32 | quote }}');
+  });
+});
