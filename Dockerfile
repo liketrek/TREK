@@ -46,8 +46,23 @@ COPY server/ ./server/
 RUN node server/scripts/build-atlas-mesh.mjs
 RUN npm run build --workspace=server
 
-# ── Stage 4: production runtime ──────────────────────────────────────────────
-FROM node:24-trixie-slim
+# ── Stage 4: runtime base ────────────────────────────────────────────────────
+# The final stage's base: node:24-trixie-slim with the Debian security fixes
+# and the few packages the container itself uses (dumb-init, wget for the
+# health check, tzdata, CA certificates). Stage 5 builds on top of it, so it
+# knows exactly which libraries the final image already carries.
+# The upgrade takes the Debian security fixes the base image was built before
+# (zlib, 11/2026, failed the image scan until node:24-trixie-slim caught up).
+FROM node:24-trixie-slim AS runtime-base
+RUN apt-get update && \
+    apt-get upgrade -y --no-install-recommends && \
+    apt-get install -y --no-install-recommends tzdata dumb-init wget ca-certificates && \
+    rm -rf /var/lib/apt/lists/*
+
+# ── Stage 5: runtime files ───────────────────────────────────────────────────
+# Installs node_modules, kitinerary and the PostgreSQL client tools here and
+# hands the final stage only what they need at runtime.
+FROM runtime-base AS runtime-files
 WORKDIR /app
 
 # Workspace manifests only — source never enters this stage.
@@ -55,12 +70,6 @@ COPY package.json package-lock.json ./
 COPY shared/package.json ./shared/
 COPY server/package.json ./server/
 
-# The trailing chown runs in this layer on purpose: it covers the manifests and
-# the freshly installed node_modules while they are already part of this layer's
-# changeset, so it costs nothing. Everything copied after this point carries
-# --chown=node:node for the same reason — a recursive chown in a later layer
-# would copy up every inode it touches and duplicate the whole tree in the image.
-#
 # No compiler in this stage. better-sqlite3 13.x carries prebuilt binaries for
 # amd64 and arm64 inside its tarball, so there is nothing left to build: the old
 # python3 + build-essential fallback compiled it against whatever Node headers
@@ -71,8 +80,6 @@ COPY server/package.json ./server/
 # gypfile:false (npm/cli#9837). The only other install scripts among the runtime
 # deps are esbuild's binary check, redundant next to its optional platform
 # package, and a telemetry ping.
-# The upgrade takes the Debian security fixes the base image was built before
-# (zlib, 11/2026, failed the image scan until node:24-trixie-slim caught up).
 #
 # postgresql-client-19 brings pg_dump, pg_restore and psql to
 # /usr/lib/postgresql/19/bin, which back up and restore an install on Postgres
@@ -90,18 +97,46 @@ COPY server/package.json ./server/
 # TREK_DB_PG_BIN_DIR=/usr/lib/postgresql/18/bin (the old .env.example value)
 # would lose backups and the pre-migrate snapshot after updating, so that path
 # stays as a link to the 19 tools, which handle every supported server.
+#
+# kitinerary and the PostgreSQL tools are not copied as packages but as what
+# they link: server/scripts/collect-runtime-files.sh lays each binary, the
+# shared libraries ldd resolves for it and the data trees it reads into
+# /rootfs, leaving out whatever stage 4 already has. Installed as packages,
+# kitinerary's Qt pulled in Mesa, LLVM, X11, Wayland and PAM for drawing,
+# about 700 MB that the headless extractor never loads. Qt runs on the
+# offscreen platform (QT_QPA_PLATFORM below), so of its plugins only that
+# platform, the image formats and TLS come along. The final stage runs every
+# copied binary once, so a library the collector missed fails the build.
+# libsqlite3-0 is no longer installed: better-sqlite3 carries its own SQLite.
 COPY server/scripts/pgdg-apt-key.asc /etc/apt/keyrings/pgdg.asc
-RUN echo 'deb [signed-by=/etc/apt/keyrings/pgdg.asc] http://apt.postgresql.org/pub/repos/apt trixie-pgdg main' \
+COPY server/scripts/collect-runtime-files.sh /usr/local/bin/collect-runtime-files
+RUN dpkg-query -W -f '${Package} ${Version}\n' > /base-packages && \
+    echo 'deb [signed-by=/etc/apt/keyrings/pgdg.asc] http://apt.postgresql.org/pub/repos/apt trixie-pgdg main' \
       > /etc/apt/sources.list.d/pgdg.list && \
     apt-get update && \
-    apt-get upgrade -y --no-install-recommends && \
-    apt-get install -y --no-install-recommends tzdata dumb-init wget ca-certificates \
-    libkitinerary-bin libsqlite3-0 postgresql-client-19 && \
-    mkdir -p /usr/lib/postgresql/18 && ln -s /usr/lib/postgresql/19/bin /usr/lib/postgresql/18/bin && \
+    apt-get install -y --no-install-recommends libkitinerary-bin postgresql-client-19 && \
+    extractor="$(find /usr/lib -name kitinerary-extractor -type f | head -1)" && \
+    qt="$(dirname "$(dirname "$(find /usr/lib -path '*/qt6/plugins/platforms/libqoffscreen.so')")")" && \
+    sh /usr/local/bin/collect-runtime-files /rootfs /base-packages \
+      "$extractor" \
+      /usr/lib/postgresql/19/bin/pg_dump /usr/lib/postgresql/19/bin/pg_restore /usr/lib/postgresql/19/bin/psql \
+      "$qt/platforms/libqoffscreen.so" "$qt"/imageformats/*.so "$qt"/tls/*.so \
+      /usr/share/mime /usr/share/iso-codes && \
+    mkdir -p /rootfs/usr/local/bin /rootfs/usr/lib/postgresql/18 && \
+    ln -s "$extractor" /rootfs/usr/local/bin/kitinerary-extractor && \
+    ln -s /usr/lib/postgresql/19/bin /rootfs/usr/lib/postgresql/18/bin && \
     npm ci --workspace=server --omit=dev --ignore-scripts && \
-    { ln -sf "$(find /usr/lib -name kitinerary-extractor -type f | head -1)" /usr/local/bin/kitinerary-extractor || true; } && \
-    rm -rf /var/lib/apt/lists/* /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx && \
-    chown -R node:node /app
+    rm -rf /var/lib/apt/lists/*
+
+# ── Stage 6: production runtime ──────────────────────────────────────────────
+FROM runtime-base
+WORKDIR /app
+
+COPY --from=runtime-files /rootfs/ /
+# Everything copied into /app carries --chown=node:node: a recursive chown in a
+# later layer would copy up every inode it touches and duplicate the whole tree
+# in the image.
+COPY --chown=node:node --from=runtime-files /app ./
 
 # gosu rebuilt with a current Go toolchain (stage 0). The entrypoint drops to node
 # with setpriv since #3135; gosu stays in the image for anyone who calls it by hand.
@@ -145,12 +180,21 @@ COPY --chown=node:node --from=client-builder /app/client/public/fonts ./server/p
 # mount point itself, which fails with EACCES when the bind-mounted host dir
 # isn't writable by node. Only paths this layer creates are chowned; anything
 # already in the image arrived node-owned via --chown above.
+#
+# The same layer runs every binary stage 5 collected, and loads better-sqlite3,
+# so a shared library left behind fails the build instead of a backup or a
+# booking import at runtime. npm is only needed to install, so it goes.
 RUN mkdir -p /app/data/logs /app/uploads/files /app/uploads/covers /app/uploads/avatars \
       /app/uploads/photos /app/uploads/journey /app/uploads/places && \
     ln -s /app/uploads /app/server/uploads && \
     ln -s /app/data /app/server/data && \
+    chown node:node /app && \
     chown -R node:node /app/data /app/uploads && \
-    chown -h node:node /app/server/uploads /app/server/data
+    chown -h node:node /app/server/uploads /app/server/data && \
+    "$KITINERARY_EXTRACTOR_PATH" --version && \
+    for tool in pg_dump pg_restore psql; do /usr/lib/postgresql/18/bin/$tool --version; done && \
+    (cd /app/server && node -e "require('better-sqlite3')(':memory:').prepare('select 1').get()") && \
+    rm -rf /usr/local/lib/node_modules/npm /usr/local/bin/npm /usr/local/bin/npx
 
 ENV NODE_ENV=production
 ENV NODE_USE_ENV_PROXY=1

@@ -118,6 +118,45 @@ describe('entrypoint script', () => {
 describe('postgres client tools in the image', () => {
   it('installs the version 19 client and keeps the version 18 directory as a link to it', () => {
     expect(dockerfile).toMatch(/\bpostgresql-client-19\b/);
-    expect(dockerfile).toContain('ln -s /usr/lib/postgresql/19/bin /usr/lib/postgresql/18/bin');
+    expect(dockerfile).toContain('ln -s /usr/lib/postgresql/19/bin /rootfs/usr/lib/postgresql/18/bin');
+  });
+});
+
+// kitinerary and the PostgreSQL tools reach the final stage as the files they
+// link, laid out by server/scripts/collect-runtime-files.sh in a stage of their
+// own, not as packages with Qt's whole declared dependency tree. The start-up,
+// the health check and the volume ownership stay what existing installs rely on.
+describe('runtime files collected in their own stage', () => {
+  const stages = dockerfile.split(/^(?=FROM )/m);
+  const finalStage = stages[stages.length - 1];
+  const collectorPath = path.join(repoRoot, 'server', 'scripts', 'collect-runtime-files.sh');
+
+  it('builds the final stage on the same base the collector measured', () => {
+    expect(dockerfile).toMatch(/^FROM node:24-trixie-slim AS runtime-base$/m);
+    expect(dockerfile).toMatch(/^FROM runtime-base AS runtime-files$/m);
+    expect(finalStage).toMatch(/^FROM runtime-base\n/);
+  });
+
+  it('installs kitinerary and the PostgreSQL client only in the collector stage', () => {
+    expect(finalStage).not.toMatch(/apt-get install/);
+    expect(finalStage).toContain('COPY --from=runtime-files /rootfs/ /');
+  });
+
+  it('runs every collected binary and loads better-sqlite3 in the final stage', () => {
+    expect(finalStage).toContain('"$KITINERARY_EXTRACTOR_PATH" --version');
+    expect(finalStage).toContain(
+      'for tool in pg_dump pg_restore psql; do /usr/lib/postgresql/18/bin/$tool --version; done',
+    );
+    expect(finalStage).toContain(`node -e "require('better-sqlite3')(':memory:').prepare('select 1').get()"`);
+  });
+
+  it('keeps the shell health check, the entrypoint and the tools it drops privileges with', () => {
+    expect(finalStage).toContain('CMD wget -qO- "http://localhost:${PORT:-3000}/api/health" || exit 1');
+    expect(dockerfile).toMatch(/apt-get install -y --no-install-recommends tzdata dumb-init wget ca-certificates/);
+    expect(finalStage).toContain('COPY server/scripts/entrypoint.sh /usr/local/bin/trek-entrypoint');
+  });
+
+  it('ships the collector with LF line endings (it runs under sh in the build)', () => {
+    expect(fs.readFileSync(collectorPath, 'utf8')).not.toContain('\r');
   });
 });
