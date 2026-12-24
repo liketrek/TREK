@@ -12,7 +12,7 @@
     "react-hooks/set-state-in-effect": 188,
     "@typescript-eslint/no-floating-promises": 156,
     "react-hooks/exhaustive-deps": 112,
-    "@typescript-eslint/no-unused-vars": 92,
+    "@typescript-eslint/no-unused-vars": 91,
     "react-hooks/immutability": 26,
     "max-lines-per-function": 125,
     "react-hooks/static-components": 34,

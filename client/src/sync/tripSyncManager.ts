@@ -32,6 +32,7 @@ import {
 import { prefetchPlacesForTrip } from './placePrefetcher'
 import { prefetchTilesForTrip } from './tilePrefetcher'
 import { isAuthed, trackSyncSession } from './authGate'
+import { mutationQueue } from './mutationQueue'
 import { isEffectivelyOffline } from './networkMode'
 import { getOfflinePrefs, isTripOfflineEnabled, isTripPinned, setTripOfflineEnabled, setTripPinned } from './offlinePrefs'
 import { keepOfflineShellFresh } from '../native/offlineShell'
@@ -117,8 +118,23 @@ function isVideo(file: TripFile): boolean {
 
 // ── Core logic ────────────────────────────────────────────────────────────────
 
-/** Fetch bundle + write all entities for one trip into Dexie. */
-async function syncTrip(tripId: number, isCurrent: () => boolean): Promise<void> {
+// Trips to download again once their own writes, queued during the last sync, were sent.
+const _leftOut = new Set<number>()
+
+const logFailedTrip = (tripId: number) => (err: unknown) => console.error(`[tripSync] failed for trip ${tripId}:`, err)
+
+/**
+ * Fetch bundle + write all entities for one trip into Dexie. A stored trip with
+ * queued writes is passed over unless `always` is set, and read again by
+ * syncLeftOut once they were sent. Downloaded all the same, the rows those
+ * writes changed stay as they are here (see replaceTripRows).
+ */
+async function syncTrip(tripId: number, isCurrent: () => boolean, always = false): Promise<void> {
+  _leftOut.delete(tripId)
+  if (await mutationQueue.hasWaitingWrites(tripId)) {
+    _leftOut.add(tripId)
+    if (!always && (await offlineDb.syncMeta.get(tripId))) return
+  }
   if (!isCurrent()) return
   const bundle = await tripsApi.bundle(tripId) as TripBundle
 
@@ -376,6 +392,7 @@ export const tripSyncManager = {
     if (skipped) return skipped
     const isCurrent = trackSyncSession()
     _syncing = true
+    _leftOut.clear()
     try {
       const [{ trips }, archived] = await Promise.all([tripsApi.list() as Promise<{ trips: Trip[] }>, archivedTrips()])
       if (!isCurrent()) return signedOut
@@ -388,7 +405,7 @@ export const tripSyncManager = {
         try {
           await syncTrip(trip.id, isCurrent)
         } catch (err) {
-          console.error(`[tripSync] failed for trip ${trip.id}:`, err)
+          logFailedTrip(trip.id)(err)
         }
       }
 
@@ -437,6 +454,19 @@ export const tripSyncManager = {
       return { status: 'done', trips: toSync.length }
     } finally {
       _syncing = false
+    }
+  },
+
+  /**
+   * Download the trips an earlier sync found with queued writes, once those
+   * were sent. One that still holds some stays for the next call.
+   */
+  async syncLeftOut(): Promise<void> {
+    if (_leftOut.size === 0 || skipReason()) return
+    const isCurrent = trackSyncSession()
+    for (const tripId of [..._leftOut].filter(isTripOfflineEnabled)) {
+      if (!isCurrent()) return
+      await syncTrip(tripId, isCurrent).catch(logFailedTrip(tripId))
     }
   },
 
@@ -549,7 +579,7 @@ async function offlineTripCandidates(isCurrent: () => boolean, selectedTrip?: Tr
 }
 
 async function syncTripForOffline(trip: Trip, pin: boolean, isCurrent: () => boolean) {
-  await syncTrip(trip.id, isCurrent)
+  await syncTrip(trip.id, isCurrent, true)
   if (!isCurrent()) return false
   if (pin) {
     setTripOfflineEnabled(trip.id, true)

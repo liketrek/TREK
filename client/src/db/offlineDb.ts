@@ -27,6 +27,9 @@ import type {
   TripFile,
   TripMember,
 } from '../types';
+import { layWaitingTripEdits, layWaitingWrites, MUTATION_SCHEMA_VERSION, waitingOf } from './waitingWrites';
+
+export { MUTATION_SCHEMA_VERSION };
 
 /** TripMember enriched with tripId so we can index by trip. */
 export interface CachedTripMember extends TripMember {
@@ -134,19 +137,6 @@ interface CachedRoute {
 // the entity changed underneath the offline edit (#1135 ask 3). It is surfaced
 // to the user for a keep-mine / keep-theirs decision rather than dropped.
 export type MutationStatus = 'pending' | 'syncing' | 'failed' | 'conflict';
-
-/**
- * The format of a queued write as this build writes and replays it. A queued
- * row outlives the bundle that wrote it: it can be replayed by the next build
- * after a deploy, or by an older one when a tab still runs the previous bundle
- * or the install is rolled back. Bump this when a row's fields or the way the
- * replay reads them change so that an older build would send it wrongly. A
- * build replays rows stamped with its own format or an older one, and leaves a
- * row stamped with a newer one in the queue untouched for a build that knows
- * it (see mutationQueue's flush). Rows queued before the stamp existed carry
- * none and read as format 1.
- */
-export const MUTATION_SCHEMA_VERSION = 1;
 
 export interface QueuedMutation {
   /** UUID — also used as X-Idempotency-Key sent to the server */
@@ -606,8 +596,24 @@ export async function deleteCurrentUserDb(): Promise<void> {
 
 // ── Bulk upsert helpers ────────────────────────────────────────────────────────
 
+/** The trip's queued writes that a coming flush will send, oldest first. */
+export async function waitingWrites(tripId: number): Promise<QueuedMutation[]> {
+  return waitingOf(await offlineDb.mutationQueue.where('tripId').equals(tripId).sortBy('createdAt'));
+}
+
+/** The server's trip as this device should show it: with the edits still waiting in the queue. */
+export async function withWaitingTripEdits(trip: Trip): Promise<Trip> {
+  return layWaitingTripEdits(trip, await waitingWrites(trip.id));
+}
+
 export async function upsertTrip(trip: Trip): Promise<void> {
   await offlineDb.trips.put(trip);
+  try {
+    const own = await withWaitingTripEdits(trip);
+    if (own !== trip) await offlineDb.trips.put(own);
+  } catch {
+    // The trip itself is stored; its waiting edits show again once they are sent.
+  }
 }
 
 export async function upsertDays(days: Day[]): Promise<void> {
@@ -646,11 +652,26 @@ type TripScopedTable =
   'days' | 'places' | 'packingItems' | 'todoItems' | 'budgetItems' | 'reservations' | 'tripFiles' | 'accommodations';
 
 /**
+ * The server's list of a trip's `table` as this device should show it: with its
+ * own changes that still wait in the queue, which the server does not have yet.
+ */
+export async function withWaitingWrites<T extends { id: number }>(
+  table: TripScopedTable,
+  tripId: number,
+  rows: T[]
+): Promise<T[]> {
+  const waiting = await waitingWrites(tripId);
+  if (waiting.length === 0) return rows;
+  const stored = offlineDb[table] as unknown as Table<T, number>;
+  return layWaitingWrites(table, rows, await stored.where('trip_id').equals(tripId).toArray(), waiting);
+}
+
+/**
  * Make one trip's rows in `table` match the server's list: put every row it
  * sent and drop the ones it no longer has, so a place a collaborator deleted
  * while this device was offline does not come back on the next offline read.
  * Rows with a negative (temporary) id were created offline and have not
- * synced yet; they stay.
+ * synced yet; they stay, and so does what a waiting write changed.
  */
 export async function replaceTripRows<T extends { id: number }>(
   table: TripScopedTable,
@@ -658,14 +679,15 @@ export async function replaceTripRows<T extends { id: number }>(
   rows: T[]
 ): Promise<void> {
   const target = offlineDb[table] as unknown as Table<T, number>;
-  const keep = new Set(rows.map((r) => r.id));
-  await offlineDb.transaction('rw', target, async () => {
+  await offlineDb.transaction('rw', target, offlineDb.mutationQueue, async () => {
+    const kept = await withWaitingWrites(table, tripId, rows);
+    const keep = new Set(kept.map((r) => r.id));
     await target
       .where('trip_id')
       .equals(tripId)
       .filter((row) => row.id > 0 && !keep.has(row.id))
       .delete();
-    await target.bulkPut(rows);
+    await target.bulkPut(kept);
   });
 }
 
@@ -680,11 +702,17 @@ function keptActivities(previous: CachedTour | undefined, tour: TourListItem): P
  * {@link replaceTripRows} for the Tours facet, which is keyed on `place_id`.
  * A tour's cached control points survive the refresh only while its route
  * reads the same: the list carries no waypoints, and a route edited elsewhere
- * must not open offline with the old ones.
+ * must not open offline with the old ones. A tour changed or deleted here stays
+ * that way while the write waits.
  */
 export async function replaceTripTours(tripId: number, tours: TourListItem[]): Promise<void> {
   const toursTable = offlineDb.tours;
-  await offlineDb.transaction('rw', toursTable, async () => {
+  await offlineDb.transaction('rw', toursTable, offlineDb.mutationQueue, async () => {
+    const waiting = await waitingWrites(tripId);
+    const edited = new Set(waiting.filter((m) => m.resource === 'tours').map((m) => m.entityId));
+    const deleted = new Set(
+      waiting.filter((m) => m.resource === 'places' && m.method === 'DELETE').map((m) => m.entityId)
+    );
     const cached = new Map((await toursTable.where('trip_id').equals(tripId).toArray()).map((t) => [t.place_id, t]));
     const keep = new Set(tours.map((t) => t.place_id));
     await toursTable
@@ -692,8 +720,11 @@ export async function replaceTripTours(tripId: number, tours: TourListItem[]): P
       .equals(tripId)
       .filter((t) => t.place_id > 0 && !keep.has(t.place_id))
       .delete();
+    const current = tours.filter(
+      (t) => !deleted.has(t.place_id) && !(edited.has(t.place_id) && cached.has(t.place_id))
+    );
     await toursTable.bulkPut(
-      tours.map((tour) => {
+      current.map((tour) => {
         const previous = cached.get(tour.place_id);
         const sameRoute =
           previous !== undefined &&
