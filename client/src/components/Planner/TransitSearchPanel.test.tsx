@@ -284,6 +284,36 @@ describe('TransitSearchPanel', () => {
     expect(transitApiMock.plan.mock.calls[0][0]).toMatchObject({ time: '2025-06-01T09:00:00.000Z' })
   })
 
+  it.each([
+    ['UTC', '2026-10-25', '2026-10-24T23:30:00.000Z'],
+    ['Europe/Berlin', '2026-10-25', '2026-10-24T23:30:00.000Z'],
+    ['America/Los_Angeles', '2026-10-25', '2026-10-24T23:30:00.000Z'],
+    ['UTC', '2026-03-29', '2026-03-29T00:30:00.000Z'],
+    ['Europe/Berlin', '2026-03-29', '2026-03-29T00:30:00.000Z'],
+    ['America/Los_Angeles', '2026-03-29', '2026-03-29T00:30:00.000Z'],
+  ])('FE-PLANNER-TRANSIT-008c: on a device in %s, 01:30 in Berlin on the clock change night of %s is sent as %s', async (deviceZone, date, sent) => {
+    const runnerTimeZone = process.env.TZ
+    process.env.TZ = deviceZone
+    try {
+      const user = userEvent.setup()
+      transitApiMock.plan.mockResolvedValueOnce({ itineraries: [] })
+      const night = buildDay({ id: 10, trip_id: 1, date })
+      render(<TransitSearchPanel {...makeProps({
+        day: night,
+        days: [night],
+        initialFrom: { name: 'Fernsehturm', lat: 52.5208, lng: 13.4094 },
+        initialTo: { name: 'Zoologischer Garten', lat: 52.507, lng: 13.332 },
+        initialTime: '01:30',
+      })} />)
+      await user.click(screen.getByRole('button', { name: /^Search$/ }))
+      await waitFor(() => expect(transitApiMock.plan).toHaveBeenCalled())
+      expect(transitApiMock.plan.mock.calls[0][0]).toMatchObject({ time: sent })
+    } finally {
+      if (runnerTimeZone === undefined) delete process.env.TZ
+      else process.env.TZ = runnerTimeZone
+    }
+  })
+
   it('FE-PLANNER-TRANSIT-009: arrive-by lists the latest-arriving itinerary first', async () => {
     const user = userEvent.setup()
     // MOTIS returns arrive-by results ascending, deadline-adjacent last (#1479).
