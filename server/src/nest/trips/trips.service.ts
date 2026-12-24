@@ -785,10 +785,10 @@ export class TripsService {
       const oldAccom = await this.dayAccommodationsRepo.listAllForTrip(Number(sourceTripId)); // TP55
       const accomMap = new Map<number, number>();
       for (const a of oldAccom) {
-        const newPlaceId = a.place_id != null ? placeMap.get(a.place_id) : undefined;
+        const newPlaceId = a.place_id == null ? null : placeMap.get(a.place_id); // a stay may name no place
         const newStartDay = dayMap.get(a.start_day_id);
         const newEndDay = dayMap.get(a.end_day_id);
-        if (newPlaceId && newStartDay && newEndDay) {
+        if (newPlaceId !== undefined && newStartDay && newEndDay) {
           const newAccomId = await this.dayAccommodationsRepo.insertStay({ // TP56
             trip_id: newTripId, place_id: newPlaceId, start_day_id: newStartDay, end_day_id: newEndDay,
             check_in: a.check_in, check_in_end: a.check_in_end, check_out: a.check_out, confirmation: a.confirmation, notes: a.notes,
