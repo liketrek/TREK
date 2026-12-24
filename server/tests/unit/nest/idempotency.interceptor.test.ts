@@ -399,4 +399,111 @@ describe('IdempotencyInterceptor (parity with the legacy applyIdempotency middle
     resolveLookup();
     await Promise.all([firstPromise, secondPromise]);
   });
+
+  describe('while the response is still being stored (#3505)', () => {
+    const POST = {
+      method: 'POST',
+      headers: { 'x-idempotency-key': 'k' },
+      path: '/api/places',
+      user: { id: 1 },
+    };
+    const tick = () => new Promise<void>((resolve) => setImmediate(resolve));
+
+    /** A store whose write ends when the test says so, the way a Postgres round trip outlasts the response. */
+    function slowStore() {
+      const rows = new Map<string, { status_code: number; response_body: string }>();
+      const writes: { finish: () => void; fail: () => void }[] = [];
+      const repo = {
+        findResponse: vi.fn(async (key: string) => rows.get(key) ?? null),
+        insertIfAbsent: vi.fn(
+          (row: { key: string; status_code: number; response_body: string }) =>
+            new Promise<void>((resolve, reject) => {
+              writes.push({
+                finish: () => {
+                  rows.set(row.key, row);
+                  resolve();
+                },
+                fail: () => reject(new Error('connection lost')),
+              });
+            }),
+        ),
+      } as unknown as IdempotencyKeysRepository;
+      return { interceptor: new IdempotencyInterceptor(repo), writes };
+    }
+
+    /** Runs one request to the end the way Nest does: the handler completes, then its result goes through res.json. */
+    async function send(interceptor: IdempotencyInterceptor, next: CallHandler) {
+      const res = makeRes();
+      const body = await lastValueFrom(await interceptor.intercept(ctx(POST, res), next));
+      return { body, sent: res.json(body) };
+    }
+
+    it('IDEMP-STORE-001: holds a retry that arrives after the response until the record is stored, then replays it', async () => {
+      const { interceptor, writes } = slowStore();
+      // The response goes out while the write is still open.
+      expect((await send(interceptor, handler({ id: 'first' }))).sent).toEqual({ id: 'first' });
+      await tick();
+
+      const again = handler({ id: 'second' });
+      const retry = send(interceptor, again);
+      await tick();
+      expect(again.handle).not.toHaveBeenCalled();
+
+      writes[0].finish();
+      expect((await retry).body).toEqual({ id: 'first' });
+      expect(again.handle).not.toHaveBeenCalled();
+    });
+
+    it('IDEMP-STORE-002: a failed write frees the retry, which then runs itself', async () => {
+      const { interceptor, writes } = slowStore();
+      await send(interceptor, handler({ id: 'first' }));
+      await tick();
+      const again = handler({ id: 'second' });
+      const retry = send(interceptor, again);
+      writes[0].fail();
+      expect((await retry).body).toEqual({ id: 'second' });
+      expect(again.handle).toHaveBeenCalledTimes(1);
+      writes[1].finish();
+    });
+
+    it('IDEMP-STORE-003: a write that never settles frees the retry after 30 seconds', async () => {
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+      try {
+        const { interceptor, writes } = slowStore();
+        await send(interceptor, handler({ id: 'first' }));
+        const again = handler({ id: 'second' });
+        const retry = send(interceptor, again);
+        await vi.advanceTimersByTimeAsync(29_000);
+        await tick();
+        expect(again.handle).not.toHaveBeenCalled();
+        await vi.advanceTimersByTimeAsync(1_000);
+        expect((await retry).body).toEqual({ id: 'second' });
+        writes[1].finish();
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('IDEMP-STORE-004: of two retries waiting on a request that stored nothing, one runs and the other gets its response', async () => {
+      const { interceptor, writes } = slowStore();
+      let fail!: (err: Error) => void;
+      const failing = {
+        handle: () => from(new Promise((_resolve, reject) => (fail = reject))),
+      };
+      const first = send(interceptor, failing);
+      await tick();
+      const second = handler({ id: 'second' });
+      const third = handler({ id: 'third' });
+      const secondSent = send(interceptor, second);
+      const thirdSent = send(interceptor, third);
+
+      fail(new Error('handler threw'));
+      await expect(first).rejects.toThrow('handler threw');
+      expect((await secondSent).body).toEqual({ id: 'second' });
+      await tick();
+      writes[0].finish();
+      expect((await thirdSent).body).toEqual({ id: 'second' });
+      expect(third.handle).not.toHaveBeenCalled();
+    });
+  });
 });
