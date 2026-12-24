@@ -1570,15 +1570,19 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.hint': 'Verdeelt de route gelijkmatig. Je krijgt eerst een voorbeeld.',
   'tours.stages.suggest.noRoute': 'Etappes kunnen worden voorgesteld zodra de route is gepland.',
   'tours.stages.suggest.tooShort': 'De hele tocht past in één etappe.',
+  'tours.stages.suggest.noPlace':
+    'Op deze route kan geen etappe eindigen, omdat de stukken vast of met de hand getekend zijn. Voeg een stop toe waar een etappe kan eindigen.',
+  'tours.stages.suggest.over':
+    'Sommige etappes worden langer dan dat. Een etappe kan niet eindigen op een vast of met de hand getekend stuk, en een tocht heeft hoogstens {max} etappes.',
   'tours.stages.suggest.preview': 'Voorgestelde etappes',
   'tours.stages.suggest.newStop': 'Nieuwe stop',
   'tours.stages.suggest.newStopsNote':
-    'Waar geen stop dicht bij het einde van een etappe ligt, komt daar een nieuwe stop. Daarna wordt de route opnieuw gepland via de nieuwe stops en kan ze iets veranderen; de etappe-eindes worden gezet zodra ze gepland is.',
+    'Waar geen stop dicht bij het einde van een etappe ligt, komt daar een nieuwe stop. Daarna wordt de route opnieuw gepland via de nieuwe stops en kan ze iets veranderen.',
   'tours.stages.suggest.atStops':
     'Elke etappe eindigt bij een stop die de tocht al heeft. De route blijft zoals ze is.',
   'tours.stages.suggest.apply': 'Toepassen',
-  'tours.stages.suggest.outcome.settling':
-    'De nieuwe stops staan erin en de route wordt opnieuw gepland; de etappe-eindes volgen.',
+  'tours.stages.suggest.outcome.measuring':
+    'De etappes zijn gezet. De route wordt opnieuw gepland via de nieuwe stops.',
   'tours.stages.suggest.outcome.set': 'De etappes zijn gezet.',
   'tours.stages.suggest.outcome.measured': 'De etappes zijn gezet. De nieuwe stops veranderen de route met:',
   'tours.stages.suggest.outcome.unchanged':

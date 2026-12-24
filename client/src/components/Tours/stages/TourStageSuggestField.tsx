@@ -25,9 +25,10 @@ export function TourStageSuggestField({
   locked: boolean;
 }) {
   const { t } = useTranslation();
-  const field = useStageSuggestion(planner);
+  const field = useStageSuggestion(planner, locked);
   const [expanded, setExpanded] = useState(false);
   const bodyId = useId();
+  const valueId = useId();
   const { route, gain } = field.suggestable;
   const options = [
     {
@@ -67,13 +68,16 @@ export function TourStageSuggestField({
               options={options}
             />
           )}
-          <div className="flex min-w-0 items-center justify-center gap-1.5">
+          <div className="flex min-w-0 flex-wrap items-center justify-center gap-1.5">
+            <label htmlFor={valueId} className="text-content-muted" style={fs(11.5, 'body')}>
+              {t('tours.stages.suggest.perStage')}
+            </label>
             <span className="relative w-24 flex-none">
               <input
                 type="text"
                 inputMode="decimal"
                 autoComplete="off"
-                aria-label={t('tours.stages.suggest.perStage')}
+                id={valueId}
                 value={field.text}
                 onChange={(event) => field.setText(event.target.value)}
                 onKeyDown={(event) => {
@@ -101,9 +105,9 @@ export function TourStageSuggestField({
         <p className="m-0 text-content-faint" style={fs(11.5, 'body')}>
           {t(route ? 'tours.stages.suggest.hint' : 'tours.stages.suggest.noRoute')}
         </p>
-        {field.preview?.kind === 'too-short' && (
+        {(field.preview?.kind === 'too-short' || field.preview?.kind === 'no-place') && (
           <TourNotice tone="warning" role="status" icon={<AlertTriangle size={13} strokeWidth={2} />}>
-            {t('tours.stages.suggest.tooShort')}
+            {t(field.preview.kind === 'no-place' ? 'tours.stages.suggest.noPlace' : 'tours.stages.suggest.tooShort')}
           </TourNotice>
         )}
         {field.preview?.kind === 'staged' && (

@@ -1520,14 +1520,17 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.hint': 'Chia lộ trình đều nhau. Bạn sẽ thấy bản xem trước trước tiên.',
   'tours.stages.suggest.noRoute': 'Có thể gợi ý chặng khi lộ trình đã được lên kế hoạch.',
   'tours.stages.suggest.tooShort': 'Toàn bộ chuyến đi nằm gọn trong một chặng.',
+  'tours.stages.suggest.noPlace':
+    'Không chặng nào có thể kết thúc trên lộ trình này vì các đoạn là cố định hoặc vẽ tay. Hãy thêm điểm dừng ở nơi một chặng có thể kết thúc.',
+  'tours.stages.suggest.over':
+    'Một số chặng dài hơn mức đó. Chặng không thể kết thúc trên đoạn cố định hoặc vẽ tay, và một chuyến đi có tối đa {max} chặng.',
   'tours.stages.suggest.preview': 'Các chặng được gợi ý',
   'tours.stages.suggest.newStop': 'Điểm dừng mới',
   'tours.stages.suggest.newStopsNote':
-    'Nơi không có điểm dừng nào gần cuối một chặng, một điểm dừng mới sẽ được đặt ở đó. Sau đó lộ trình được lập lại qua các điểm dừng mới và có thể thay đổi một chút; điểm kết thúc chặng được đặt khi lộ trình đã lập xong.',
+    'Nơi không có điểm dừng nào gần cuối một chặng, một điểm dừng mới sẽ được đặt ở đó. Sau đó lộ trình được lập lại qua các điểm dừng mới và có thể thay đổi một chút.',
   'tours.stages.suggest.atStops': 'Mọi chặng đều kết thúc tại điểm dừng mà chuyến đi đã có. Lộ trình giữ nguyên.',
   'tours.stages.suggest.apply': 'Áp dụng',
-  'tours.stages.suggest.outcome.settling':
-    'Các điểm dừng mới đã được thêm và lộ trình đang được lập lại; điểm kết thúc chặng sẽ theo sau.',
+  'tours.stages.suggest.outcome.measuring': 'Các chặng đã được đặt. Lộ trình đang được lập lại qua các điểm dừng mới.',
   'tours.stages.suggest.outcome.set': 'Các chặng đã được đặt.',
   'tours.stages.suggest.outcome.measured': 'Các chặng đã được đặt. Các điểm dừng mới thay đổi lộ trình:',
   'tours.stages.suggest.outcome.unchanged': 'Các chặng đã được đặt. Các điểm dừng mới gần như không thay đổi lộ trình.',

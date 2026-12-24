@@ -1533,14 +1533,17 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.hint': 'Jagab marsruudi ühtlaselt. Esmalt näed eelvaadet.',
   'tours.stages.suggest.noRoute': 'Etappe saab pakkuda, kui marsruut on planeeritud.',
   'tours.stages.suggest.tooShort': 'Kogu retk mahub ühte etappi.',
+  'tours.stages.suggest.noPlace':
+    'Sellel marsruudil ei saa ükski etapp lõppeda, sest selle lõigud on kindlad või käsitsi joonistatud. Lisa peatus sinna, kus etapp saab lõppeda.',
+  'tours.stages.suggest.over':
+    'Mõni etapp tuleb sellest pikem. Etapp ei saa lõppeda kindlal ega käsitsi joonistatud lõigul ja retkel on kõige rohkem {max} etappi.',
   'tours.stages.suggest.preview': 'Soovitatud etapid',
   'tours.stages.suggest.newStop': 'Uus peatus',
   'tours.stages.suggest.newStopsNote':
-    'Kus etapi lõpu lähedal pole ühtegi peatust, pannakse sinna uus. Seejärel planeeritakse marsruut uute peatuste kaudu uuesti ja see võib veidi muutuda; etapi lõpud määratakse, kui see on planeeritud.',
+    'Kus etapi lõpu lähedal pole ühtegi peatust, pannakse sinna uus. Seejärel planeeritakse marsruut uute peatuste kaudu uuesti ja see võib veidi muutuda.',
   'tours.stages.suggest.atStops': 'Iga etapp lõpeb peatuses, mis matkal juba on. Marsruut jääb samaks.',
   'tours.stages.suggest.apply': 'Rakenda',
-  'tours.stages.suggest.outcome.settling':
-    'Uued peatused on lisatud ja marsruuti planeeritakse uuesti; etapi lõpud tulevad järgmisena.',
+  'tours.stages.suggest.outcome.measuring': 'Etapid on määratud. Marsruuti planeeritakse uute peatuste kaudu uuesti.',
   'tours.stages.suggest.outcome.set': 'Etapid on määratud.',
   'tours.stages.suggest.outcome.measured': 'Etapid on määratud. Uued peatused muudavad marsruudi pikkust:',
   'tours.stages.suggest.outcome.unchanged': 'Etapid on määratud. Uued peatused jätavad marsruudi peaaegu samaks.',

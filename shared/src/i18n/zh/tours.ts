@@ -1424,13 +1424,16 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.hint': '将路线均匀划分。你会先看到预览。',
   'tours.stages.suggest.noRoute': '路线规划完成后即可建议阶段。',
   'tours.stages.suggest.tooShort': '整个游览一个阶段就能完成。',
+  'tours.stages.suggest.noPlace':
+    '这条路线的路段是固定或手绘的，没有阶段能在上面结束。请在阶段可以结束的地方添加停靠点。',
+  'tours.stages.suggest.over': '有些阶段会比这更长。阶段不能在固定或手绘的路段上结束，而且一个游览最多 {max} 个阶段。',
   'tours.stages.suggest.preview': '建议的阶段',
   'tours.stages.suggest.newStop': '新停靠点',
   'tours.stages.suggest.newStopsNote':
-    '如果某个阶段终点附近没有停靠点，就在那里新设一个。随后路线会经过新停靠点重新规划，可能略有变化；路线规划完成后再设定阶段终点。',
+    '如果某个阶段终点附近没有停靠点，就在那里新设一个。随后路线会经过新停靠点重新规划，可能略有变化。',
   'tours.stages.suggest.atStops': '每个阶段都在路线已有的停靠点结束。路线保持不变。',
   'tours.stages.suggest.apply': '应用',
-  'tours.stages.suggest.outcome.settling': '新停靠点已加入，正在重新规划路线；阶段终点随后设定。',
+  'tours.stages.suggest.outcome.measuring': '阶段已设定，正在经过新停靠点重新规划路线。',
   'tours.stages.suggest.outcome.set': '阶段已设定。',
   'tours.stages.suggest.outcome.measured': '阶段已设定。新停靠点使路线变化：',
   'tours.stages.suggest.outcome.unchanged': '阶段已设定。新停靠点几乎没有改变路线。',

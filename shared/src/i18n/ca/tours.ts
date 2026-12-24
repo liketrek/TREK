@@ -1565,14 +1565,18 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.hint': 'Divideix la ruta de manera uniforme. Primer veus una vista prèvia.',
   'tours.stages.suggest.noRoute': 'Les etapes es poden suggerir quan la ruta estigui planificada.',
   'tours.stages.suggest.tooShort': "Tota l'excursió cap en una etapa.",
+  'tours.stages.suggest.noPlace':
+    'Cap etapa pot acabar en aquesta ruta, perquè els trams són fixos o dibuixats a mà. Afegeix una parada on pugui acabar una etapa.',
+  'tours.stages.suggest.over':
+    'Algunes etapes surten més llargues. Cap etapa pot acabar en un tram fix o dibuixat a mà, i una excursió té com a màxim {max} etapes.',
   'tours.stages.suggest.preview': 'Etapes suggerides',
   'tours.stages.suggest.newStop': 'Parada nova',
   'tours.stages.suggest.newStopsNote':
-    "On cap parada no queda a prop del final d'una etapa, s'hi posa una parada nova. Després la ruta es torna a planificar passant per les parades noves i pot canviar una mica; els finals d'etapa es marquen quan estigui planificada.",
+    "On cap parada no queda a prop del final d'una etapa, s'hi posa una parada nova. Després la ruta es torna a planificar passant per les parades noves i pot canviar una mica.",
   'tours.stages.suggest.atStops': 'Totes les etapes acaben en parades que la ruta ja té. La ruta es queda com està.',
   'tours.stages.suggest.apply': 'Aplica',
-  'tours.stages.suggest.outcome.settling':
-    "Les parades noves ja hi són i s'està tornant a planificar la ruta; els finals d'etapa vindran després.",
+  'tours.stages.suggest.outcome.measuring':
+    "Les etapes estan marcades. S'està tornant a planificar la ruta per les parades noves.",
   'tours.stages.suggest.outcome.set': 'Les etapes estan marcades.',
   'tours.stages.suggest.outcome.measured': 'Les etapes estan marcades. Les parades noves canvien la ruta en:',
   'tours.stages.suggest.outcome.unchanged':

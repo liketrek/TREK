@@ -1549,14 +1549,18 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.hint': 'Marşrutu bərabər bölür. Əvvəlcə önizləmə görürsünüz.',
   'tours.stages.suggest.noRoute': 'Marşrut planlaşdırıldıqdan sonra mərhələ təklif etmək olar.',
   'tours.stages.suggest.tooShort': 'Bütün tur bir mərhələyə sığır.',
+  'tours.stages.suggest.noPlace':
+    'Bu marşrutda heç bir mərhələ bitə bilməz, çünki hissələri sabitdir və ya əllə çəkilib. Mərhələnin bitə biləcəyi yerə dayanacaq əlavə edin.',
+  'tours.stages.suggest.over':
+    'Bəzi mərhələlər bundan uzun çıxır. Mərhələ sabit və ya əllə çəkilmiş hissədə bitə bilməz, turda isə ən çox {max} mərhələ ola bilər.',
   'tours.stages.suggest.preview': 'Təklif olunan mərhələlər',
   'tours.stages.suggest.newStop': 'Yeni dayanacaq',
   'tours.stages.suggest.newStopsNote':
-    'Mərhələnin sonuna yaxın dayanacaq yoxdursa, ora yeni dayanacaq qoyulur. Sonra marşrut yeni dayanacaqlardan keçməklə yenidən planlaşdırılır və bir az dəyişə bilər; mərhələ sonları marşrut planlaşdırılanda qoyulur.',
+    'Mərhələnin sonuna yaxın dayanacaq yoxdursa, ora yeni dayanacaq qoyulur. Sonra marşrut yeni dayanacaqlardan keçməklə yenidən planlaşdırılır və bir az dəyişə bilər.',
   'tours.stages.suggest.atStops': 'Hər mərhələ turda artıq olan dayanacaqda bitir. Marşrut olduğu kimi qalır.',
   'tours.stages.suggest.apply': 'Tətbiq et',
-  'tours.stages.suggest.outcome.settling':
-    'Yeni dayanacaqlar qoyuldu və marşrut yenidən planlaşdırılır; mərhələ sonları ardınca gələcək.',
+  'tours.stages.suggest.outcome.measuring':
+    'Mərhələlər qoyuldu. Marşrut yeni dayanacaqlardan keçməklə yenidən planlaşdırılır.',
   'tours.stages.suggest.outcome.set': 'Mərhələlər qoyuldu.',
   'tours.stages.suggest.outcome.measured': 'Mərhələlər qoyuldu. Yeni dayanacaqlar marşrutu bu qədər dəyişir:',
   'tours.stages.suggest.outcome.unchanged': 'Mərhələlər qoyuldu. Yeni dayanacaqlar marşrutu demək olar ki, dəyişmir.',

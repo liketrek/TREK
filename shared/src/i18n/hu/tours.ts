@@ -1563,15 +1563,19 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.hint': 'Egyenletesen felosztja az útvonalat. Előbb egy előnézetet látsz.',
   'tours.stages.suggest.noRoute': 'Szakaszokat akkor lehet javasolni, ha az útvonal már meg van tervezve.',
   'tours.stages.suggest.tooShort': 'Az egész túra belefér egy szakaszba.',
+  'tours.stages.suggest.noPlace':
+    'Ezen az útvonalon nem érhet véget szakasz, mert a részei rögzítettek vagy kézzel rajzoltak. Adj hozzá megállót ott, ahol egy szakasz véget érhet.',
+  'tours.stages.suggest.over':
+    'Néhány szakasz ennél hosszabb lesz. Rögzített vagy kézzel rajzolt részen nem érhet véget szakasz, és egy túrának legfeljebb {max} szakasza lehet.',
   'tours.stages.suggest.preview': 'Javasolt szakaszok',
   'tours.stages.suggest.newStop': 'Új megálló',
   'tours.stages.suggest.newStopsNote':
-    'Ahol egy szakasz végéhez közel nincs megálló, oda új megálló kerül. Ezután az útvonalat az új megállókon át újratervezi, így kissé változhat; a szakaszvégek akkor kerülnek a helyükre, amikor elkészült.',
+    'Ahol egy szakasz végéhez közel nincs megálló, oda új megálló kerül. Ezután az útvonalat az új megállókon át újratervezi, így kissé változhat.',
   'tours.stages.suggest.atStops':
     'Minden szakasz olyan megállónál ér véget, amely már a túra része. Az útvonal változatlan marad.',
   'tours.stages.suggest.apply': 'Alkalmazás',
-  'tours.stages.suggest.outcome.settling':
-    'Az új megállók a helyükön vannak, az útvonal újratervezése folyik; a szakaszvégek ezután következnek.',
+  'tours.stages.suggest.outcome.measuring':
+    'A szakaszok beállítva. Az útvonal újratervezése az új megállókon át folyik.',
   'tours.stages.suggest.outcome.set': 'A szakaszok beállítva.',
   'tours.stages.suggest.outcome.measured': 'A szakaszok beállítva. Az új megállók ennyivel változtatják az útvonalat:',
   'tours.stages.suggest.outcome.unchanged':

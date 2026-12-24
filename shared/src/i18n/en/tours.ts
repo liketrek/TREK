@@ -1527,14 +1527,18 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.hint': 'Splits the route evenly. You get a preview first.',
   'tours.stages.suggest.noRoute': 'Stages can be suggested once the route is planned.',
   'tours.stages.suggest.tooShort': 'The whole tour fits into one stage.',
+  'tours.stages.suggest.noPlace':
+    'No stage can end along this route, as its legs are fixed or drawn by hand. Add a stop where a stage can end.',
+  'tours.stages.suggest.over':
+    'Some stages come out longer than that. No stage can end on a fixed or hand-drawn leg, and a tour has at most {max} stages.',
   'tours.stages.suggest.preview': 'Suggested stages',
   'tours.stages.suggest.newStop': 'New stop',
   'tours.stages.suggest.newStopsNote':
-    'Where no stop lies near the end of a stage, a new stop is added there. Then the route is planned again through the new stops, so it can change a little, and the stage ends are set once it is planned.',
+    'Where no stop lies near the end of a stage, a new stop is added there. Then the route is planned again through the new stops, so it can change a little.',
   'tours.stages.suggest.atStops': 'Every stage ends at a stop the tour already has. The route stays as it is.',
   'tours.stages.suggest.apply': 'Apply',
-  'tours.stages.suggest.outcome.settling':
-    'The new stops are in and the route is being planned again; the stage ends follow.',
+  'tours.stages.suggest.outcome.measuring':
+    'The stages are set. The route is being planned again through the new stops.',
   'tours.stages.suggest.outcome.set': 'The stages are set.',
   'tours.stages.suggest.outcome.measured': 'The stages are set. The new stops change the route by:',
   'tours.stages.suggest.outcome.unchanged': 'The stages are set. The new stops leave the route about as it was.',

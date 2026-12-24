@@ -1544,14 +1544,18 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.hint': 'Rotayı eşit böler. Önce bir önizleme görürsünüz.',
   'tours.stages.suggest.noRoute': 'Rota planlandığında etap önerilebilir.',
   'tours.stages.suggest.tooShort': 'Turun tamamı tek bir etaba sığıyor.',
+  'tours.stages.suggest.noPlace':
+    'Bu rotada hiçbir etap bitemez, çünkü bölümleri sabit veya elle çizilmiş. Bir etabın bitebileceği yere durak ekle.',
+  'tours.stages.suggest.over':
+    'Bazı etaplar bundan uzun çıkıyor. Bir etap sabit veya elle çizilmiş bir bölümde bitemez ve bir turda en fazla {max} etap olur.',
   'tours.stages.suggest.preview': 'Önerilen etaplar',
   'tours.stages.suggest.newStop': 'Yeni durak',
   'tours.stages.suggest.newStopsNote':
-    'Bir etabın sonuna yakın durak yoksa oraya yeni bir durak konur. Ardından rota yeni duraklardan geçecek şekilde yeniden planlanır ve biraz değişebilir; etap sonları rota planlanınca belirlenir.',
+    'Bir etabın sonuna yakın durak yoksa oraya yeni bir durak konur. Ardından rota yeni duraklardan geçecek şekilde yeniden planlanır ve biraz değişebilir.',
   'tours.stages.suggest.atStops': 'Her etap turun zaten sahip olduğu bir durakta biter. Rota olduğu gibi kalır.',
   'tours.stages.suggest.apply': 'Uygula',
-  'tours.stages.suggest.outcome.settling':
-    'Yeni duraklar eklendi ve rota yeniden planlanıyor; etap sonları ardından gelecek.',
+  'tours.stages.suggest.outcome.measuring':
+    'Etaplar belirlendi. Rota yeni duraklardan geçecek şekilde yeniden planlanıyor.',
   'tours.stages.suggest.outcome.set': 'Etaplar belirlendi.',
   'tours.stages.suggest.outcome.measured': 'Etaplar belirlendi. Yeni duraklar rotayı şu kadar değiştiriyor:',
   'tours.stages.suggest.outcome.unchanged': 'Etaplar belirlendi. Yeni duraklar rotayı neredeyse olduğu gibi bırakıyor.',

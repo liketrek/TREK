@@ -1497,14 +1497,17 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.hint': 'ルートを均等に分けます。まずプレビューが表示されます。',
   'tours.stages.suggest.noRoute': 'ルートが計画されると、ステージを提案できます。',
   'tours.stages.suggest.tooShort': 'ツアー全体が1つのステージに収まります。',
+  'tours.stages.suggest.noPlace':
+    '区間が固定または手描きのため、このルートではステージを終えられません。ステージを終えられる場所に地点を追加してください。',
+  'tours.stages.suggest.over':
+    '一部のステージはこれより長くなります。固定区間や手描きの区間ではステージを終えられず、1つのツアーは最大{max}ステージです。',
   'tours.stages.suggest.preview': '提案されたステージ',
   'tours.stages.suggest.newStop': '新しい地点',
   'tours.stages.suggest.newStopsNote':
-    'ステージの終わり近くに地点がない場所には、新しい地点を置きます。その後、新しい地点を通るようにルートを再計算するため、ルートが少し変わることがあります。ステージの終点は再計算の後に設定されます。',
+    'ステージの終わり近くに地点がない場所には、新しい地点を置きます。その後、新しい地点を通るようにルートを再計算するため、ルートが少し変わることがあります。',
   'tours.stages.suggest.atStops': 'すべてのステージがツアーにある既存の地点で終わります。ルートはそのままです。',
   'tours.stages.suggest.apply': '適用',
-  'tours.stages.suggest.outcome.settling':
-    '新しい地点を追加し、ルートを再計算しています。ステージの終点はその後に設定されます。',
+  'tours.stages.suggest.outcome.measuring': 'ステージを設定しました。新しい地点を通るルートを再計算しています。',
   'tours.stages.suggest.outcome.set': 'ステージを設定しました。',
   'tours.stages.suggest.outcome.measured': 'ステージを設定しました。新しい地点によるルートの変化:',
   'tours.stages.suggest.outcome.unchanged':

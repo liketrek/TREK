@@ -1539,15 +1539,19 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.hint': 'Membagi rute secara merata. Anda melihat pratinjau terlebih dahulu.',
   'tours.stages.suggest.noRoute': 'Etape dapat disarankan setelah rute direncanakan.',
   'tours.stages.suggest.tooShort': 'Seluruh tur muat dalam satu etape.',
+  'tours.stages.suggest.noPlace':
+    'Tidak ada etape yang bisa berakhir di rute ini karena ruasnya tetap atau digambar tangan. Tambahkan perhentian di tempat etape bisa berakhir.',
+  'tours.stages.suggest.over':
+    'Beberapa etape menjadi lebih panjang dari itu. Etape tidak bisa berakhir di ruas tetap atau yang digambar tangan, dan satu tur paling banyak punya {max} etape.',
   'tours.stages.suggest.preview': 'Etape yang disarankan',
   'tours.stages.suggest.newStop': 'Perhentian baru',
   'tours.stages.suggest.newStopsNote':
-    'Jika tidak ada perhentian di dekat akhir sebuah etape, perhentian baru dipasang di sana. Lalu rute direncanakan ulang melalui perhentian baru dan bisa sedikit berubah; akhir etape diatur setelah rute selesai direncanakan.',
+    'Jika tidak ada perhentian di dekat akhir sebuah etape, perhentian baru dipasang di sana. Lalu rute direncanakan ulang melalui perhentian baru dan bisa sedikit berubah.',
   'tours.stages.suggest.atStops':
     'Setiap etape berakhir di perhentian yang sudah ada di tur. Rute tetap seperti semula.',
   'tours.stages.suggest.apply': 'Terapkan',
-  'tours.stages.suggest.outcome.settling':
-    'Perhentian baru sudah dipasang dan rute sedang direncanakan ulang; akhir etape menyusul.',
+  'tours.stages.suggest.outcome.measuring':
+    'Etape sudah diatur. Rute sedang direncanakan ulang melalui perhentian baru.',
   'tours.stages.suggest.outcome.set': 'Etape sudah diatur.',
   'tours.stages.suggest.outcome.measured': 'Etape sudah diatur. Perhentian baru mengubah rute sebesar:',
   'tours.stages.suggest.outcome.unchanged': 'Etape sudah diatur. Perhentian baru membuat rute hampir tidak berubah.',

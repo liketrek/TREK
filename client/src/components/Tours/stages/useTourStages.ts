@@ -29,9 +29,7 @@ interface TourStagesOptions {
   runPaceSecondsPerKm: number | null;
   /** The planner's own change of the points: one step of the history, the draft unsaved again. */
   commit: (change: (current: TourPlannerWaypoint[]) => TourPlannerWaypoint[]) => void;
-  /** Detail laid into the last step of the history without one of its own. */
-  amend: (change: (current: TourPlannerWaypoint[]) => TourPlannerWaypoint[]) => void;
-  /** The route as planned now, for stage ends that wait for it. */
+  /** The route as planned now, to tell what a suggestion did to its length. */
   routing: StageRouting;
   /** Counts every step of the history, to tell whether a suggestion is still the last one. */
   historyMark: number;
@@ -59,7 +57,6 @@ export function useTourStages({
   paddle,
   runPaceSecondsPerKm,
   commit,
-  amend,
   mayEdit,
   routing,
   historyMark,
@@ -94,7 +91,7 @@ export function useTourStages({
 
   const canEnd = useCallback((id: string) => canEndStage(waypoints, id), [waypoints]);
 
-  const suggestion = useStageSuggestionApply({ points: waypoints, commit, amend, mayEdit, routing, historyMark });
+  const suggestion = useStageSuggestionApply({ points: waypoints, commit, mayEdit, routing, historyMark });
 
   /**
    * MDT-03: what a suggestion would do, on the route as planned now: the
@@ -146,7 +143,6 @@ export function useTourStages({
     suggest,
     suggestable,
     suggestion: { outcome: suggestion.outcome, dismiss: suggestion.dismiss, undoable: suggestion.undoable },
-    settling: suggestion.settling,
   };
 }
 

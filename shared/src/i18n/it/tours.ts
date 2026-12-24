@@ -1578,14 +1578,18 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.hint': "Divide il percorso in modo uniforme. Prima vedi un'anteprima.",
   'tours.stages.suggest.noRoute': 'Le tappe si possono suggerire quando il percorso è pianificato.',
   'tours.stages.suggest.tooShort': "L'intera escursione sta in una tappa.",
+  'tours.stages.suggest.noPlace':
+    'Nessuna tappa può finire su questo percorso, perché i suoi tratti sono fissi o disegnati a mano. Aggiungi una sosta dove una tappa può finire.',
+  'tours.stages.suggest.over':
+    "Alcune tappe risultano più lunghe. Nessuna tappa può finire su un tratto fisso o disegnato a mano, e un'escursione ha al massimo {max} tappe.",
   'tours.stages.suggest.preview': 'Tappe suggerite',
   'tours.stages.suggest.newStop': 'Nuova sosta',
   'tours.stages.suggest.newStopsNote':
-    'Dove nessuna sosta si trova vicino alla fine di una tappa, lì viene posta una nuova sosta. Poi il percorso viene ripianificato passando per le nuove soste e può cambiare un po’; le fine tappa vengono impostate quando è pianificato.',
+    'Dove nessuna sosta si trova vicino alla fine di una tappa, lì viene posta una nuova sosta. Poi il percorso viene ripianificato passando per le nuove soste e può cambiare un po’.',
   'tours.stages.suggest.atStops': 'Ogni tappa termina a una sosta che il percorso ha già. Il percorso resta com’è.',
   'tours.stages.suggest.apply': 'Applica',
-  'tours.stages.suggest.outcome.settling':
-    'Le nuove soste sono state aggiunte e il percorso viene ripianificato; le fine tappa seguono.',
+  'tours.stages.suggest.outcome.measuring':
+    'Le tappe sono impostate. Il percorso viene ripianificato passando per le nuove soste.',
   'tours.stages.suggest.outcome.set': 'Le tappe sono impostate.',
   'tours.stages.suggest.outcome.measured': 'Le tappe sono impostate. Le nuove soste cambiano il percorso di:',
   'tours.stages.suggest.outcome.unchanged':

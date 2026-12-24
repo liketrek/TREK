@@ -1,3 +1,4 @@
+import { MAX_TOUR_STAGES } from '@trek/shared';
 import type { ReactNode } from 'react';
 import { useTranslation } from '../../../i18n';
 import { LABEL } from '../../shared/dialogParts';
@@ -57,6 +58,11 @@ export function StageSuggestionPreview({
       <p className="m-0 text-content-faint" style={fs(11.5, 'body')}>
         {t(preview.added > 0 ? 'tours.stages.suggest.newStopsNote' : 'tours.stages.suggest.atStops')}
       </p>
+      {preview.over && (
+        <p className="m-0 text-content-secondary" style={fs(11.5, 'body')}>
+          {t('tours.stages.suggest.over', { max: MAX_TOUR_STAGES })}
+        </p>
+      )}
       <div className="flex flex-wrap items-center gap-1.5">{children}</div>
     </div>
   );
@@ -64,9 +70,8 @@ export function StageSuggestionPreview({
 
 /**
  * MDT-03: what applying a suggestion did. Where it added stops the route was
- * planned again: while that runs it says the stage ends follow, then by how
- * much the route changed when that is enough to notice, as taking a place in
- * as a stop (PLN-03) says it.
+ * planned again: once it is, it says by how much the route changed when that
+ * is enough to notice, as taking a place in as a stop (PLN-03) says it.
  */
 export function StageSuggestionOutcomeNotice({
   outcome,
@@ -83,7 +88,7 @@ export function StageSuggestionOutcomeNotice({
   return (
     <RouteChangeNotice
       message={t(`tours.stages.suggest.outcome.${key}`)}
-      measuring={outcome.kind === 'settling'}
+      measuring={outcome.kind === 'measuring'}
       extraM={noticeable ? outcome.extraM : null}
       onDismiss={onDismiss}
       onUndo={onUndo}

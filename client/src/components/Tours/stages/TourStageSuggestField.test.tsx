@@ -3,14 +3,14 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { fireEvent, render, screen, within } from '../../../../tests/helpers/render';
 import { seedStore } from '../../../../tests/helpers/store';
 import { useSettingsStore } from '../../../store/settingsStore';
-import type { TourPlannerWaypoint } from '../planner/tourPlannerWaypoints';
+import { sameWaypointSnapshot, type TourPlannerWaypoint } from '../planner/tourPlannerWaypoints';
 import type { TourStage } from './tourStages';
 import { TourStageSuggestField } from './TourStageSuggestField';
 import { climbTyped, typedClimb } from './useStageSuggestion';
 import { noticeableChange, type StageRouting, type StageSuggestionOutcome } from './useStageSuggestionApply';
 import { useTourStages, type StagePreview, type TourStagesController } from './useTourStages';
 
-// MDT-03-10 to MDT-03-31: the field that suggests stages, its preview, and the step it takes.
+// MDT-03-10 to MDT-03-34: the field that suggests stages, its preview, and the step it takes.
 
 const tourPoints: TourPlannerWaypoint[] = [
   { id: 'a', lat: 47, lng: 11, role: 'start', name: 'Basel' },
@@ -39,6 +39,7 @@ const staged: StagePreview = {
   points: [tourPoints[0], { id: 'new', lat: 47.25, lng: 11, role: 'via', stageEnd: true }, tourPoints[1]],
   stages: 2,
   added: 1,
+  over: false,
   measured: [stageOf(1, 'a', 'new'), stageOf(2, 'new', 'b')],
 };
 
@@ -55,7 +56,6 @@ function stagesOf(overrides: Partial<TourStagesController> = {}): TourStagesCont
     suggest: vi.fn(() => true),
     suggestable: { route: true, gain: true },
     suggestion: { outcome: null, dismiss: vi.fn(), undoable: false },
-    settling: false,
     ...overrides,
   };
 }
@@ -141,6 +141,17 @@ describe('TourStageSuggestField', () => {
     expect(previewBox()).not.toBeInTheDocument();
   });
 
+  it('MDT-03-33: says when no stage can end along the route, and when some come out longer than asked', () => {
+    const { unmount } = field(stagesOf({ preview: vi.fn(() => ({ kind: 'no-place' as const })) }));
+    fireEvent.click(suggestButton());
+    expect(screen.getByText(/^No stage can end along this route/)).toBeInTheDocument();
+    unmount();
+    field(stagesOf({ preview: vi.fn(() => ({ ...staged, over: true })) }));
+    fireEvent.click(suggestButton());
+    expect(previewBox()).toHaveTextContent('Some stages come out longer than that.');
+    expect(previewBox()).toHaveTextContent('at most 60 stages');
+  });
+
   it('MDT-03-16: stays closed while the planner is locked', () => {
     field(stagesOf(), true);
     expect(perStage()).toBeDisabled();
@@ -189,10 +200,10 @@ describe('TourStageSuggestField', () => {
     expect(undo).toHaveBeenCalledTimes(1);
   });
 
-  it('MDT-03-24: says the stage ends follow while the route is planned, and no figure for a slight change', () => {
-    const settling: StageSuggestionOutcome = { kind: 'settling', stages: 3, added: 2 };
-    const { unmount } = field(stagesOf({ suggestion: { outcome: settling, dismiss: vi.fn(), undoable: false } }));
-    expect(screen.getByTestId('tour-stage-suggest-outcome')).toHaveTextContent('the stage ends follow');
+  it('MDT-03-24: says the route is being planned, no figure for a slight change, and no undo while the planner is locked', () => {
+    const measuring: StageSuggestionOutcome = { kind: 'measuring', stages: 3, added: 2 };
+    const { unmount } = field(stagesOf({ suggestion: { outcome: measuring, dismiss: vi.fn(), undoable: true } }), true);
+    expect(screen.getByTestId('tour-stage-suggest-outcome')).toHaveTextContent('The route is being planned again');
     expect(screen.queryByTestId('tour-stage-suggest-undo')).not.toBeInTheDocument();
     unmount();
     const slight: StageSuggestionOutcome = { kind: 'measured', stages: 3, added: 2, extraM: 80, noticeable: false };
@@ -234,23 +245,20 @@ describe('useTourStages suggestion', () => {
   ];
 
   /** The planner as far as the stages see it: its points, its history's mark and its route, planned when told. */
-  function plannerHarness(start: TourPlannerWaypoint[], mayEdit = true, heightsPending = false) {
+  function plannerHarness(start: TourPlannerWaypoint[], mayEdit = true) {
     const state = {
       points: start,
       mark: 0,
-      routing: { current: true, settled: !heightsPending, failed: false, distanceM: 50_000 } as StageRouting,
+      routing: { current: true, failed: false, distanceM: 50_000 } as StageRouting,
     };
     const commit = vi.fn((change: (value: TourPlannerWaypoint[]) => TourPlannerWaypoint[]) => {
       const next = change(state.points);
-      if (next === state.points) return;
+      if (sameWaypointSnapshot(state.points, next)) return;
       // A new stop plans the route again; a stage end alone does not.
       const replanned = next.length !== state.points.length;
       state.points = next;
       state.mark += 1;
-      if (replanned) state.routing = { current: false, settled: false, failed: false, distanceM: null };
-    });
-    const amend = vi.fn((change: (value: TourPlannerWaypoint[]) => TourPlannerWaypoint[]) => {
-      state.points = change(state.points);
+      if (replanned) state.routing = { current: false, failed: false, distanceM: null };
     });
     const hook = renderHook(() =>
       useTourStages({
@@ -261,7 +269,6 @@ describe('useTourStages suggestion', () => {
         paddle: null,
         runPaceSecondsPerKm: null,
         commit,
-        amend,
         routing: state.routing,
         historyMark: state.mark,
         mayEdit: () => mayEdit,
@@ -271,8 +278,6 @@ describe('useTourStages suggestion', () => {
     );
     const route = (routing: StageRouting) => {
       state.routing = routing;
-      hook.rerender();
-      // The planner renders again once the stage ends are laid in.
       hook.rerender();
     };
     const apply = (perStage: number) => {
@@ -285,7 +290,7 @@ describe('useTourStages suggestion', () => {
       hook.rerender();
       return { preview, applied };
     };
-    return { hook, state, commit, amend, route, apply };
+    return { hook, state, commit, route, apply };
   }
 
   const stageEndIds = (points: TourPlannerWaypoint[]) => points.filter((point) => point.stageEnd).map((p) => p.id);
@@ -300,74 +305,64 @@ describe('useTourStages suggestion', () => {
     expect(commit).not.toHaveBeenCalled();
   });
 
-  it('MDT-03-19: inserts every new stop in one edit, and sets the stage ends once that route has settled, in the same step', () => {
-    const { hook, state, commit, amend, route, apply } = plannerHarness(ends);
+  it('MDT-03-19: puts the new stops and the stage ends on the tour in one edit, then tells what the route did', () => {
+    const { hook, state, commit, route, apply } = plannerHarness(ends);
     const { preview } = apply(20_000);
     expect(commit).toHaveBeenCalledTimes(1);
-    expect(state.points).toHaveLength(4);
-    expect(stageEndIds(state.points)).toEqual([]);
-    expect(hook.result.current.settling).toBe(true);
-    expect(hook.result.current.multiDay).toBe(true);
-    expect(hook.result.current.suggestion.outcome).toEqual({ kind: 'settling', stages: 3, added: 2 });
-    expect(amend).not.toHaveBeenCalled();
-
-    route({ current: true, settled: true, failed: false, distanceM: 51_200 });
-    expect(amend).toHaveBeenCalledTimes(1);
     expect(state.mark).toBe(1);
-    expect(stageEndIds(state.points)).toEqual(stageEndIds(preview.points));
-    expect(hook.result.current.settling).toBe(false);
-    expect(hook.result.current.suggestion.outcome).toEqual({
-      kind: 'measured',
-      stages: 3,
-      added: 2,
-      extraM: 1200,
-      noticeable: true,
-    });
+    expect(state.points).toEqual(preview.points);
+    expect(stageEndIds(state.points)).toHaveLength(2);
+    expect(hook.result.current.multiDay).toBe(true);
+    expect(hook.result.current.suggestion.outcome).toEqual({ kind: 'measuring', stages: 3, added: 2 });
     expect(hook.result.current.suggestion.undoable).toBe(true);
+
+    route({ current: true, failed: false, distanceM: 51_200 });
+    const measured = { kind: 'measured', stages: 3, added: 2, extraM: 1200, noticeable: true };
+    expect(hook.result.current.suggestion.outcome).toEqual(measured);
+    // Planned again for another reason, without a step of the history: not the suggestion's doing.
+    route({ current: true, failed: false, distanceM: 58_000 });
+    expect(hook.result.current.suggestion.outcome).toEqual(measured);
+  });
+
+  it('MDT-03-34: the same suggestion applied again takes no step, and the next edit is not taken for it', () => {
+    const { hook, state, apply } = plannerHarness(withStops);
+    apply(20_000);
+    apply(20_000);
+    expect(state.mark).toBe(1);
+    expect(hook.result.current.suggestion.outcome).toEqual({ kind: 'set', stages: 3 });
+    expect(hook.result.current.suggestion.undoable).toBe(false);
+    act(() => hook.result.current.toggleStageEnd('s1'));
+    hook.rerender();
+    expect(stageEndIds(state.points)).toEqual(['s2']);
+    expect(hook.result.current.suggestion.outcome).toBeNull();
   });
 
   it('MDT-03-26: sets stage ends on the stops the tour has in one edit that plans nothing again', () => {
-    const { hook, state, commit, amend, apply } = plannerHarness(withStops);
+    const { hook, state, commit, apply } = plannerHarness(withStops);
     const { preview } = apply(20_000);
     expect(preview.added).toBe(0);
     expect(commit).toHaveBeenCalledTimes(1);
-    expect(amend).not.toHaveBeenCalled();
     expect(stageEndIds(state.points)).toEqual(['s1', 's2']);
-    expect(hook.result.current.settling).toBe(false);
     expect(hook.result.current.suggestion.outcome).toEqual({ kind: 'set', stages: 3 });
   });
 
-  it('MDT-03-27: an undo before the route comes in calls the stage ends off', () => {
-    const { hook, state, amend, route, apply } = plannerHarness(ends);
+  it('MDT-03-27: an undo before the route comes in leaves nothing of the suggestion', () => {
+    const { hook, state, route, apply } = plannerHarness(ends);
     apply(20_000);
     state.mark += 1;
     state.points = ends;
     hook.rerender();
-    route({ current: true, settled: true, failed: false, distanceM: 50_000 });
-    expect(amend).not.toHaveBeenCalled();
-    expect(hook.result.current.settling).toBe(false);
+    route({ current: true, failed: false, distanceM: 50_000 });
+    expect(stageEndIds(state.points)).toEqual([]);
     expect(hook.result.current.suggestion.outcome).toBeNull();
   });
 
-  it('MDT-03-28: still ends the stages where the route could not be planned, without a figure', () => {
+  it('MDT-03-28: gives no figure where the route could not be planned', () => {
     const { hook, state, route, apply } = plannerHarness(ends);
     apply(20_000);
-    route({ current: false, settled: false, failed: true, distanceM: null });
+    route({ current: false, failed: true, distanceM: null });
     expect(stageEndIds(state.points)).toHaveLength(2);
     expect(hook.result.current.suggestion.outcome).toEqual({ kind: 'unmeasured', stages: 3, added: 2 });
-  });
-
-  it('MDT-03-30: measures the change from the length the route had while its heights were still on their way', () => {
-    const { hook, route, apply } = plannerHarness(ends, true, true);
-    apply(20_000);
-    route({ current: true, settled: true, failed: false, distanceM: 50_100 });
-    expect(hook.result.current.suggestion.outcome).toEqual({
-      kind: 'measured',
-      stages: 3,
-      added: 2,
-      extraM: 100,
-      noticeable: false,
-    });
   });
 
   it('MDT-03-29: changes nothing when the tour is too short or may not be edited', () => {

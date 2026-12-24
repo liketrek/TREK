@@ -1552,14 +1552,17 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.hint': 'Rozdelí trasu rovnomerne. Najprv uvidíte náhľad.',
   'tours.stages.suggest.noRoute': 'Etapy možno navrhnúť, keď je trasa naplánovaná.',
   'tours.stages.suggest.tooShort': 'Celá túra sa zmestí do jednej etapy.',
+  'tours.stages.suggest.noPlace':
+    'Na tejto trase nemôže skončiť žiadna etapa, jej úseky sú pevné alebo ručne kreslené. Pridajte zastávku tam, kde môže etapa skončiť.',
+  'tours.stages.suggest.over':
+    'Niektoré etapy vychádzajú dlhšie. Etapa nemôže skončiť na pevnom alebo ručne kreslenom úseku a túra má najviac {max} etáp.',
   'tours.stages.suggest.preview': 'Navrhnuté etapy',
   'tours.stages.suggest.newStop': 'Nová zastávka',
   'tours.stages.suggest.newStopsNote':
-    'Kde pri konci etapy nie je žiadna zastávka, umiestni sa tam nová. Potom sa trasa naplánuje znova cez nové zastávky a môže sa trochu zmeniť; konce etáp sa nastavia, keď bude naplánovaná.',
+    'Kde pri konci etapy nie je žiadna zastávka, umiestni sa tam nová. Potom sa trasa naplánuje znova cez nové zastávky a môže sa trochu zmeniť.',
   'tours.stages.suggest.atStops': 'Každá etapa končí na zastávke, ktorú túra už má. Trasa zostane taká, aká je.',
   'tours.stages.suggest.apply': 'Použiť',
-  'tours.stages.suggest.outcome.settling':
-    'Nové zastávky sú vložené a trasa sa plánuje znova; konce etáp budú nasledovať.',
+  'tours.stages.suggest.outcome.measuring': 'Etapy sú nastavené. Trasa sa plánuje znova cez nové zastávky.',
   'tours.stages.suggest.outcome.set': 'Etapy sú nastavené.',
   'tours.stages.suggest.outcome.measured': 'Etapy sú nastavené. Nové zastávky menia trasu o:',
   'tours.stages.suggest.outcome.unchanged': 'Etapy sú nastavené. Nové zastávky nechávajú trasu takmer bez zmeny.',

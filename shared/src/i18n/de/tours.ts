@@ -1583,15 +1583,19 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.hint': 'Teilt die Route gleichmäßig auf. Du bekommst zuerst eine Vorschau.',
   'tours.stages.suggest.noRoute': 'Etappen lassen sich vorschlagen, sobald die Route geplant ist.',
   'tours.stages.suggest.tooShort': 'Die ganze Tour passt in eine Etappe.',
+  'tours.stages.suggest.noPlace':
+    'Auf dieser Route kann keine Etappe enden, weil ihre Abschnitte fest oder von Hand gezeichnet sind. Füge einen Stopp hinzu, wo eine Etappe enden kann.',
+  'tours.stages.suggest.over':
+    'Einige Etappen werden länger als das. Auf einem festen oder von Hand gezeichneten Abschnitt kann keine Etappe enden, und eine Tour hat höchstens {max} Etappen.',
   'tours.stages.suggest.preview': 'Vorgeschlagene Etappen',
   'tours.stages.suggest.newStop': 'Neuer Stopp',
   'tours.stages.suggest.newStopsNote':
-    'Wo kein Stopp nahe am Ende einer Etappe liegt, kommt dort ein neuer Stopp hin. Dann wird die Route durch die neuen Stopps neu geplant und kann sich etwas ändern; die Etappenenden werden gesetzt, sobald sie geplant ist.',
+    'Wo kein Stopp nahe am Ende einer Etappe liegt, kommt dort ein neuer Stopp hin. Dann wird die Route durch die neuen Stopps neu geplant und kann sich etwas ändern.',
   'tours.stages.suggest.atStops':
     'Jede Etappe endet an einem Stopp, den die Tour schon hat. Die Route bleibt, wie sie ist.',
   'tours.stages.suggest.apply': 'Übernehmen',
-  'tours.stages.suggest.outcome.settling':
-    'Die neuen Stopps sind gesetzt, die Route wird neu geplant; die Etappenenden folgen.',
+  'tours.stages.suggest.outcome.measuring':
+    'Die Etappen sind gesetzt. Die Route wird durch die neuen Stopps neu geplant.',
   'tours.stages.suggest.outcome.set': 'Die Etappen sind gesetzt.',
   'tours.stages.suggest.outcome.measured': 'Die Etappen sind gesetzt. Die neuen Stopps ändern die Route um:',
   'tours.stages.suggest.outcome.unchanged':

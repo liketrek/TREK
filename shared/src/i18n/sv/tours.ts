@@ -1533,13 +1533,17 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.hint': 'Delar rutten jämnt. Du får först en förhandsvisning.',
   'tours.stages.suggest.noRoute': 'Etapper kan föreslås när rutten är planerad.',
   'tours.stages.suggest.tooShort': 'Hela turen ryms i en etapp.',
+  'tours.stages.suggest.noPlace':
+    'Ingen etapp kan sluta längs den här rutten, eftersom dess sträckor är fasta eller handritade. Lägg till ett stopp där en etapp kan sluta.',
+  'tours.stages.suggest.over':
+    'Några etapper blir längre än så. Ingen etapp kan sluta på en fast eller handritad sträcka, och en tur har högst {max} etapper.',
   'tours.stages.suggest.preview': 'Föreslagna etapper',
   'tours.stages.suggest.newStop': 'Nytt stopp',
   'tours.stages.suggest.newStopsNote':
-    'Där inget stopp ligger nära slutet av en etapp sätts ett nytt stopp. Sedan planeras rutten om genom de nya stoppen och kan ändras lite; etappsluten sätts när den är planerad.',
+    'Där inget stopp ligger nära slutet av en etapp sätts ett nytt stopp. Sedan planeras rutten om genom de nya stoppen och kan ändras lite.',
   'tours.stages.suggest.atStops': 'Varje etapp slutar vid ett stopp som turen redan har. Rutten förblir som den är.',
   'tours.stages.suggest.apply': 'Tillämpa',
-  'tours.stages.suggest.outcome.settling': 'De nya stoppen är satta och rutten planeras om; etappsluten följer.',
+  'tours.stages.suggest.outcome.measuring': 'Etapperna är satta. Rutten planeras om genom de nya stoppen.',
   'tours.stages.suggest.outcome.set': 'Etapperna är satta.',
   'tours.stages.suggest.outcome.measured': 'Etapperna är satta. De nya stoppen ändrar rutten med:',
   'tours.stages.suggest.outcome.unchanged': 'Etapperna är satta. De nya stoppen lämnar rutten nästan som den var.',

@@ -1607,14 +1607,17 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.hint': 'Dzieli trasę równomiernie. Najpierw zobaczysz podgląd.',
   'tours.stages.suggest.noRoute': 'Etapy można zaproponować, gdy trasa zostanie zaplanowana.',
   'tours.stages.suggest.tooShort': 'Cała wycieczka mieści się w jednym etapie.',
+  'tours.stages.suggest.noPlace':
+    'Na tej trasie nie może się kończyć żaden etap, bo jej odcinki są stałe lub narysowane ręcznie. Dodaj przystanek tam, gdzie etap może się kończyć.',
+  'tours.stages.suggest.over':
+    'Niektóre etapy wychodzą dłuższe. Etap nie może się kończyć na odcinku stałym ani narysowanym ręcznie, a wycieczka ma najwyżej {max} etapów.',
   'tours.stages.suggest.preview': 'Proponowane etapy',
   'tours.stages.suggest.newStop': 'Nowy przystanek',
   'tours.stages.suggest.newStopsNote':
-    'Tam, gdzie przy końcu etapu nie ma żadnego przystanku, zostaje dodany nowy. Potem trasa jest wyznaczana od nowa przez nowe przystanki i może się nieco zmienić; końce etapów są ustawiane, gdy będzie gotowa.',
+    'Tam, gdzie przy końcu etapu nie ma żadnego przystanku, zostaje dodany nowy. Potem trasa jest wyznaczana od nowa przez nowe przystanki i może się nieco zmienić.',
   'tours.stages.suggest.atStops': 'Każdy etap kończy się na przystanku, który trasa już ma. Trasa zostaje bez zmian.',
   'tours.stages.suggest.apply': 'Zastosuj',
-  'tours.stages.suggest.outcome.settling':
-    'Nowe przystanki są dodane, a trasa jest wyznaczana od nowa; końce etapów pojawią się potem.',
+  'tours.stages.suggest.outcome.measuring': 'Etapy są ustawione. Trasa jest wyznaczana od nowa przez nowe przystanki.',
   'tours.stages.suggest.outcome.set': 'Etapy są ustawione.',
   'tours.stages.suggest.outcome.measured': 'Etapy są ustawione. Nowe przystanki zmieniają trasę o:',
   'tours.stages.suggest.outcome.unchanged': 'Etapy są ustawione. Nowe przystanki pozostawiają trasę prawie bez zmian.',

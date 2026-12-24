@@ -47,7 +47,7 @@ type SuggestPlanner = Pick<TourPlannerController, 'stages' | 'tourType' | 'undo'
  * suggestion previewed on the route as planned now, before anything changes;
  * and what applying it did.
  */
-export function useStageSuggestion(planner: SuggestPlanner) {
+export function useStageSuggestion(planner: SuggestPlanner, locked: boolean) {
   const unit = useSettingsStore((state) => state.settings.distance_unit) ?? 'metric';
   const { suggestable, preview: previewOf, suggest, suggestion } = planner.stages;
   const [chosen, setChosen] = useState<StageMeasure>('distance');
@@ -91,7 +91,7 @@ export function useStageSuggestion(planner: SuggestPlanner) {
     apply,
     outcome: suggestion.outcome,
     dismiss: suggestion.dismiss,
-    undo: suggestion.undoable ? undo : null,
+    undo: suggestion.undoable && !locked ? undo : null,
     suggestable,
   };
 }

@@ -34,7 +34,59 @@ function stageEndsKm(points: readonly TourPlannerWaypoint[]): number[] {
     .map((point) => Math.round((point.lat - 47) * KM_PER_DEGREE * 10) / 10);
 }
 
+/** How long each stage came out, in km as the line covers it. */
+function stageLengthsKm(points: readonly TourPlannerWaypoint[], km: number): number[] {
+  const marks = [0, ...stageEndsKm(points), km];
+  return marks.slice(1).map((mark, i) => Math.round((mark - marks[i]) * 10) / 10);
+}
+
+const free = { kind: 'free' as const, ref: null, name: null, geometry: [] as [number, number][] };
+
 describe('autoStagedPoints', () => {
+  it('MDT-03-35: makes no stage longer than asked, however the stops of the tour lie', () => {
+    const cases: [number, number, number[]][] = [
+      [100, 50, [57]],
+      [120, 40, [35, 85]],
+      [120, 60, [68]],
+      [60, 20, [17.1, 42.9]],
+      [100, 60, []],
+    ];
+    for (const [km, perStage, stops] of cases) {
+      const points = ends(km, ...stops.map((stop, i) => at(`s${i}`, stop)));
+      const result = autoStagedPoints(points, northLine(km), { measure: 'distance', perStage: perStage * 1000 }, newId);
+      if (result.kind !== 'staged') throw new Error(result.kind);
+      expect(Math.max(...stageLengthsKm(result.points, km))).toBeLessThanOrEqual(perStage * 1.01);
+      expect(result.over).toBe(false);
+    }
+  });
+
+  it('MDT-03-36: says when a leg that is never cut makes a stage longer, and when no stage can end at all', () => {
+    const drawn = ends(60, at('in', 10, { fixedLeg: free as never }), at('out', 45));
+    const result = autoStagedPoints(drawn, northLine(60), { measure: 'distance', perStage: 20_000 }, newId);
+    if (result.kind !== 'staged') throw new Error(result.kind);
+    expect(stageLengthsKm(result.points, 60)).toEqual([10, 35, 15]);
+    expect(result.over).toBe(true);
+    const whole = [at('start', 0, { role: 'start', fixedLeg: free as never }), at('end', 100, { role: 'end' })];
+    expect(autoStagedPoints(whole, northLine(100), { measure: 'distance', perStage: 30_000 }, newId)).toEqual({
+      kind: 'no-place',
+    });
+  });
+
+  it('MDT-03-37: puts the stop beside a shaping point that lies where the stage runs out', () => {
+    const points = ends(60, at('steer', 20, { shaping: true }));
+    const result = autoStagedPoints(points, northLine(60), { measure: 'distance', perStage: 20_000 }, newId);
+    if (result.kind !== 'staged') throw new Error(result.kind);
+    expect(result.stages).toBe(3);
+    expect(result.points.find((point) => point.id === 'steer')?.stageEnd).toBeUndefined();
+  });
+
+  it('MDT-03-38: splits a line whose vertices lie less than a metre apart', () => {
+    const line = Array.from({ length: 6001 }, (_, i) => [47 + (i * 0.5) / 111_195, 11]);
+    const result = autoStagedPoints(ends(3), line, { measure: 'distance', perStage: 1_000 }, newId);
+    if (result.kind !== 'staged') throw new Error(result.kind);
+    expect(stageLengthsKm(result.points, 3)).toEqual([1, 1, 1]);
+  });
+
   it('MDT-03-01: splits a ride evenly and sets new stops on the line where no stop is', () => {
     const result = autoStagedPoints(ends(50), northLine(50), { measure: 'distance', perStage: 20_000 }, newId);
     expect(result.kind).toBe('staged');
@@ -82,6 +134,7 @@ describe('autoStagedPoints', () => {
     const result = autoStagedPoints(ends(200), northLine(200), { measure: 'distance', perStage: 1_000 }, newId);
     if (result.kind !== 'staged') throw new Error(result.kind);
     expect(result.stages).toBe(MAX_TOUR_STAGES);
+    expect(result.over).toBe(true);
   });
 
   it('MDT-03-06: never cuts a fixed leg, ending the stage where the leg starts or ends', () => {
@@ -100,7 +153,7 @@ describe('autoStagedPoints', () => {
     const result = autoStagedPoints(ends(30), line, { measure: 'gain', perStage: 400 }, newId);
     if (result.kind !== 'staged') throw new Error(result.kind);
     expect(result.stages).toBe(3);
-    expect(stageEndsKm(result.points)).toEqual([3.3, 6.7]);
+    expect(stageEndsKm(result.points)).toEqual([3.3, 6.6]);
     expect(autoStagedPoints(ends(30), northLine(30), { measure: 'gain', perStage: 400 }, newId)).toEqual({
       kind: 'no-heights',
     });

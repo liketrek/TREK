@@ -1,14 +1,10 @@
-import { useCallback, useEffect, useState } from 'react';
-import type { TourPlannerWaypoint } from '../planner/tourPlannerWaypoints';
+import { useCallback, useState } from 'react';
+import { sameWaypointSnapshot, type TourPlannerWaypoint } from '../planner/tourPlannerWaypoints';
 import type { StagedPoints } from './autoStages';
-import { canEndStage, withoutStageEnds, withStageEnd } from './tourStages';
 
-/** The route as the planner holds it: whether it is planned through for these points, and its length. */
+/** The route as the planner holds it: whether it is planned for the points as they are, and its length. */
 export interface StageRouting {
-  /** Planned for the points as they are: its length is known, its heights may still be on their way. */
   current: boolean;
-  /** Planned through for the points as they are, heights included. */
-  settled: boolean;
   /** Planning it failed. */
   failed: boolean;
   distanceM: number | null;
@@ -22,20 +18,22 @@ export function noticeableChange(beforeM: number, extraM: number): boolean {
   return Math.abs(extraM) >= Math.max(NOTICEABLE_M, beforeM * NOTICEABLE_SHARE);
 }
 
-/** A suggestion applied: the step it took and the stage ends it still owes the tour. */
+/** A suggestion applied, and what it did to the length of the route. */
 interface Applied {
   /** The history's mark once the suggestion is in: anything done after it leaves the suggestion behind. */
   mark: number;
-  ends: string[];
-  /** The route's length before, where it was planned. */
+  /** Whether it changed the tour at all, and so has a step to undo. */
+  recorded: boolean;
+  /** The route's length before, where it was planned, and after, read once. */
   beforeM: number | null;
+  afterM: number | null;
   stages: number;
   added: number;
 }
 
 export type StageSuggestionOutcome =
-  /** The stops are in, the route is being planned through them; the stage ends follow. */
-  | { kind: 'settling'; stages: number; added: number }
+  /** The stages are set, the route is being planned through the new stops. */
+  | { kind: 'measuring'; stages: number; added: number }
   /** Stage ends set on stops the tour had: the route is as it was. */
   | { kind: 'set'; stages: number }
   /** New stops set and the route planned again; `noticeable` when its length changed enough to say. */
@@ -46,82 +44,55 @@ export type StageSuggestionOutcome =
 interface ApplyOptions {
   points: TourPlannerWaypoint[];
   commit: (change: (current: TourPlannerWaypoint[]) => TourPlannerWaypoint[]) => void;
-  /** A change laid into the last step without a step of its own. */
-  amend: (change: (current: TourPlannerWaypoint[]) => TourPlannerWaypoint[]) => void;
   mayEdit: () => boolean;
   routing: StageRouting;
   historyMark: number;
 }
 
-/** Whether every stage end owed is in, or can no longer be: its stop gone, or not one a stage may end at. */
-function endsLaidIn(points: TourPlannerWaypoint[], ends: readonly string[]): boolean {
-  return ends.every((id) => {
-    const point = points.find((item) => item.id === id);
-    return !point || point.stageEnd === true || !canEndStage(points, id);
-  });
-}
-
 /**
- * MDT-03: a suggestion of stages put on the tour. Stage ends on the stops the
- * tour has are one edit that plans nothing again. New stops go in first, all
- * in one edit, so the route is planned once; their stage ends are laid in
- * only once that route has settled, into the same step of the history, so
- * one undo takes the whole suggestion back. What the new stops did to the
- * route is read as the stop insertion of PLN-03 reads it: the length before
- * and after. Where it stands is read off the points and the history, never
- * kept beside them.
+ * MDT-03: a suggestion of stages put on the tour, its new stops and all its
+ * stage ends in one edit, so the route is planned once and one undo takes the
+ * whole suggestion back. What the new stops did to the route is read as the
+ * stop insertion of PLN-03 reads it: the length before and after.
  */
-export function useStageSuggestionApply({ points, commit, amend, mayEdit, routing, historyMark }: ApplyOptions) {
+export function useStageSuggestionApply({ points, commit, mayEdit, routing, historyMark }: ApplyOptions) {
   const [applied, setApplied] = useState<Applied | null>(null);
-  const { current: routeCurrent, settled, failed, distanceM } = routing;
+  const { current: routeCurrent, failed, distanceM } = routing;
 
   const apply = useCallback(
-    (suggestion: StagedPoints) => {
+    ({ points: staged, stages, added }: StagedPoints) => {
       if (!mayEdit()) return false;
-      const { points: staged, stages, added } = suggestion;
-      // Stops the tour has take their stage ends at once; new stops wait for their route.
-      commit(() => (added === 0 ? staged : withoutStageEnds(staged)));
-      setApplied({
-        mark: historyMark + 1,
-        ends: staged.filter((point) => point.stageEnd).map((point) => point.id),
-        beforeM: routeCurrent ? distanceM : null,
-        stages,
-        added,
-      });
+      // The same stages as the tour has: the planner records no step, so none may be waited for.
+      const recorded = !sameWaypointSnapshot(points, staged);
+      commit(() => staged);
+      const beforeM = routeCurrent ? distanceM : null;
+      setApplied({ mark: historyMark + (recorded ? 1 : 0), recorded, beforeM, afterM: null, stages, added });
       return true;
     },
-    [commit, distanceM, historyMark, mayEdit, routeCurrent]
+    [commit, distanceM, historyMark, mayEdit, points, routeCurrent]
   );
 
-  // Undone, or changed again since: the suggestion is behind the tour and owes it nothing.
+  // Undone, or changed again since: the suggestion is behind the tour.
   const current = applied !== null && applied.mark === historyMark ? applied : null;
-  const owed = current !== null && !endsLaidIn(points, current.ends);
-  const ready = settled || failed;
-  useEffect(() => {
-    // A stage end needs no route: where planning failed the stops still end their stages.
-    if (!owed || !ready || !current) return;
-    amend((now) => current.ends.reduce((laid, id) => withStageEnd(laid, id, true), now));
-  }, [amend, current, owed, ready]);
+  // Read once: a change of the routing choices that takes no step of its own is not the suggestion's doing.
+  if (current && current.added > 0 && current.afterM === null && routeCurrent && distanceM !== null)
+    setApplied({ ...current, afterM: distanceM });
 
   const dismiss = useCallback(() => setApplied(null), []);
 
   return {
     apply,
     dismiss,
-    /** Stage ends wait for the route: the tour is not saved before they are in. */
-    settling: owed,
-    outcome: outcomeOf(current, owed, settled ? distanceM : null),
+    outcome: current && outcomeOf(current, failed),
     /** Whether the suggestion is still the last step, so undo takes it back. */
-    undoable: current !== null && !owed,
+    undoable: current !== null && current.recorded,
   };
 }
 
-function outcomeOf(applied: Applied | null, owed: boolean, afterM: number | null): StageSuggestionOutcome | null {
-  if (!applied) return null;
-  const { stages, added, beforeM } = applied;
-  if (owed) return { kind: 'settling', stages, added };
+function outcomeOf({ stages, added, beforeM, afterM }: Applied, failed: boolean): StageSuggestionOutcome {
   if (added === 0) return { kind: 'set', stages };
-  if (afterM === null || beforeM === null) return { kind: 'unmeasured', stages, added };
+  if (beforeM === null || (afterM === null && failed)) return { kind: 'unmeasured', stages, added };
+  if (afterM === null) return { kind: 'measuring', stages, added };
   const extraM = afterM - beforeM;
   return { kind: 'measured', stages, added, extraM, noticeable: noticeableChange(beforeM, extraM) };
 }

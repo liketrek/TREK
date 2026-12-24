@@ -1540,13 +1540,17 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.hint': 'מחלק את המסלול באופן שווה. קודם רואים תצוגה מקדימה.',
   'tours.stages.suggest.noRoute': 'אפשר להציע מקטעים אחרי שהמסלול מתוכנן.',
   'tours.stages.suggest.tooShort': 'כל המסלול נכנס במקטע אחד.',
+  'tours.stages.suggest.noPlace':
+    'אף מקטע לא יכול להסתיים לאורך התוואי הזה, כי חלקיו קבועים או מצוירים ביד. הוסיפו עצירה במקום שבו מקטע יכול להסתיים.',
+  'tours.stages.suggest.over':
+    'חלק מהמקטעים יוצאים ארוכים יותר. מקטע לא יכול להסתיים על קטע קבוע או מצויר ביד, ובמסלול יש לכל היותר {max} מקטעים.',
   'tours.stages.suggest.preview': 'מקטעים מוצעים',
   'tours.stages.suggest.newStop': 'עצירה חדשה',
   'tours.stages.suggest.newStopsNote':
-    'במקום שאין עצירה ליד סוף מקטע, מוצבת שם עצירה חדשה. אחר כך התוואי מתוכנן מחדש דרך העצירות החדשות ועשוי להשתנות מעט; סופי המקטעים נקבעים כשהתכנון מסתיים.',
+    'במקום שאין עצירה ליד סוף מקטע, מוצבת שם עצירה חדשה. אחר כך התוואי מתוכנן מחדש דרך העצירות החדשות ועשוי להשתנות מעט.',
   'tours.stages.suggest.atStops': 'כל מקטע מסתיים בעצירה שכבר קיימת בסיור. התוואי נשאר כפי שהוא.',
   'tours.stages.suggest.apply': 'החלה',
-  'tours.stages.suggest.outcome.settling': 'העצירות החדשות נוספו והתוואי מתוכנן מחדש; סופי המקטעים יבואו אחר כך.',
+  'tours.stages.suggest.outcome.measuring': 'המקטעים הוגדרו. התוואי מתוכנן מחדש דרך העצירות החדשות.',
   'tours.stages.suggest.outcome.set': 'המקטעים הוגדרו.',
   'tours.stages.suggest.outcome.measured': 'המקטעים הוגדרו. העצירות החדשות משנות את המסלול ב:',
   'tours.stages.suggest.outcome.unchanged': 'המקטעים הוגדרו. העצירות החדשות כמעט לא משנות את המסלול.',

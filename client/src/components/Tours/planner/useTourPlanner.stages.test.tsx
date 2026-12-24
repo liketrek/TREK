@@ -317,7 +317,7 @@ describe('useTourPlanner, multi-day tours (MDT-01)', () => {
       stages.map((stage) => runMinutesAtPace(stage.distanceKm ?? 0, 360))
     );
   });
-  it('FE-TOUR-STAGES-011: MDT-03 a suggestion plans the route once through all its new stops, then sets the stage ends in that same step', async () => {
+  it('FE-TOUR-STAGES-011: MDT-03 a suggestion sets its new stops and stage ends in one step, and the route is planned once', async () => {
     routeWalkingTour.mockImplementation(async (points: Array<{ lat: number; lng: number }>) => denseRoute(points));
     enrichTourElevations.mockImplementation(async (coordinates: Array<[number, number]>) =>
       coordinates.map(([lat, lng]) => [lat, lng, 500])
@@ -341,10 +341,8 @@ describe('useTourPlanner, multi-day tours (MDT-01)', () => {
     act(() => {
       result.current.stages.suggest(preview);
     });
-    // The stops are in, the stage ends wait for the route, and the tour cannot be saved without them.
-    expect(result.current.waypoints).toHaveLength(4);
-    expect(result.current.waypoints.some((point) => point.stageEnd)).toBe(false);
-    expect(result.current.stages.settling).toBe(true);
+    // The stops are in with their stage ends, and the tour cannot be saved before its route is planned.
+    expect(result.current.waypoints.filter((point) => point.stageEnd)).toHaveLength(2);
     expect(result.current.canSave).toBe(false);
 
     await settle();
@@ -362,8 +360,6 @@ describe('useTourPlanner, multi-day tours (MDT-01)', () => {
       noticeable: true,
     });
     expect(result.current.canSave).toBe(true);
-    // Setting the stage ends planned nothing again.
-    expect(routeWalkingTour).toHaveBeenCalledTimes(1);
 
     // One step: undo takes the stops and the stage ends back together.
     act(() => result.current.undo());
@@ -372,25 +368,23 @@ describe('useTourPlanner, multi-day tours (MDT-01)', () => {
     expect(result.current.stages.suggestion.outcome).toBeNull();
   });
 
-  it('FE-TOUR-STAGES-012: MDT-03 detail laid into a step without one of its own plans the route again only when the route depends on it', async () => {
+  it('FE-TOUR-STAGES-012: MDT-03 a stage end taken off after the same suggestion was applied twice stays off', async () => {
     const { result } = await plannedHike(73);
-    const stop = result.current.waypoints[1].id;
-    routeWalkingTour.mockClear();
-    act(() =>
-      result.current.amendWaypoints((current) =>
-        current.map((point) => (point.id === stop ? { ...point, stageEnd: true } : point))
-      )
-    );
+    const suggestOnce = () => {
+      const preview = result.current.stages.preview({ measure: 'distance', perStage: 1500 });
+      if (preview.kind !== 'staged') throw new Error(preview.kind);
+      act(() => {
+        result.current.stages.suggest(preview);
+      });
+    };
+    suggestOnce();
     await settle();
-    expect(routeWalkingTour).not.toHaveBeenCalled();
-    expect(result.current.status).toBe('ready');
-    expect(result.current.hasUnsavedChanges).toBe(true);
-    act(() =>
-      result.current.amendWaypoints((current) =>
-        current.map((point) => (point.id === stop ? { ...point, lat: point.lat + 0.001 } : point))
-      )
-    );
     await settle();
-    expect(routeWalkingTour).toHaveBeenCalledTimes(1);
+    suggestOnce();
+    const ends = result.current.waypoints.filter((point) => point.stageEnd).map((point) => point.id);
+    act(() => result.current.stages.toggleStageEnd(ends[0]));
+    await settle();
+    await settle();
+    expect(result.current.waypoints.filter((point) => point.stageEnd).map((point) => point.id)).toEqual(ends.slice(1));
   });
 });

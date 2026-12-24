@@ -1560,15 +1560,19 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.hint': 'Divide la ruta de forma uniforme. Primero ves una vista previa.',
   'tours.stages.suggest.noRoute': 'Las etapas se pueden sugerir cuando la ruta esté planificada.',
   'tours.stages.suggest.tooShort': 'Toda la excursión cabe en una etapa.',
+  'tours.stages.suggest.noPlace':
+    'Ninguna etapa puede terminar en esta ruta, porque sus tramos son fijos o están dibujados a mano. Añade una parada donde pueda terminar una etapa.',
+  'tours.stages.suggest.over':
+    'Algunas etapas salen más largas. Ninguna etapa puede terminar en un tramo fijo o dibujado a mano, y una excursión tiene como máximo {max} etapas.',
   'tours.stages.suggest.preview': 'Etapas sugeridas',
   'tours.stages.suggest.newStop': 'Parada nueva',
   'tours.stages.suggest.newStopsNote':
-    'Donde ninguna parada queda cerca del final de una etapa, se coloca allí una parada nueva. Después la ruta se planifica de nuevo pasando por las paradas nuevas y puede cambiar un poco; los finales de etapa se marcan cuando esté planificada.',
+    'Donde ninguna parada queda cerca del final de una etapa, se coloca allí una parada nueva. Después la ruta se planifica de nuevo pasando por las paradas nuevas y puede cambiar un poco.',
   'tours.stages.suggest.atStops':
     'Todas las etapas terminan en paradas que la ruta ya tiene. La ruta se queda como está.',
   'tours.stages.suggest.apply': 'Aplicar',
-  'tours.stages.suggest.outcome.settling':
-    'Las paradas nuevas ya están y la ruta se está planificando de nuevo; los finales de etapa vienen después.',
+  'tours.stages.suggest.outcome.measuring':
+    'Las etapas están marcadas. La ruta se está planificando de nuevo por las paradas nuevas.',
   'tours.stages.suggest.outcome.set': 'Las etapas están marcadas.',
   'tours.stages.suggest.outcome.measured': 'Las etapas están marcadas. Las paradas nuevas cambian la ruta en:',
   'tours.stages.suggest.outcome.unchanged':

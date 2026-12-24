@@ -44,7 +44,6 @@ function stagesOf(overrides: Partial<TourStagesController> = {}): TourStagesCont
     suggestable: { route: false, gain: false },
     preview: vi.fn(() => ({ kind: 'no-route' as const })),
     suggestion: { outcome: null, dismiss: vi.fn(), undoable: false },
-    settling: false,
     ...overrides,
   };
 }

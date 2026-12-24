@@ -1596,15 +1596,19 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.hint': "Répartit l'itinéraire de façon égale. Vous voyez d'abord un aperçu.",
   'tours.stages.suggest.noRoute': "Les étapes peuvent être proposées une fois l'itinéraire planifié.",
   'tours.stages.suggest.tooShort': 'Toute la sortie tient en une seule étape.',
+  'tours.stages.suggest.noPlace':
+    'Aucune étape ne peut finir sur cet itinéraire, car ses tronçons sont fixes ou tracés à la main. Ajoutez un arrêt là où une étape peut finir.',
+  'tours.stages.suggest.over':
+    'Certaines étapes sont plus longues. Aucune étape ne peut finir sur un tronçon fixe ou tracé à la main, et une sortie a au plus {max} étapes.',
   'tours.stages.suggest.preview': 'Étapes proposées',
   'tours.stages.suggest.newStop': 'Nouvel arrêt',
   'tours.stages.suggest.newStopsNote':
-    "Là où aucun arrêt ne se trouve près de la fin d'une étape, un nouvel arrêt y est placé. L'itinéraire est ensuite recalculé en passant par les nouveaux arrêts et peut changer un peu ; les fins d'étape sont posées une fois qu'il est calculé.",
+    "Là où aucun arrêt ne se trouve près de la fin d'une étape, un nouvel arrêt y est placé. L'itinéraire est ensuite recalculé en passant par les nouveaux arrêts et peut changer un peu.",
   'tours.stages.suggest.atStops':
     "Chaque étape se termine à un arrêt que l'itinéraire a déjà. L'itinéraire reste tel quel.",
   'tours.stages.suggest.apply': 'Appliquer',
-  'tours.stages.suggest.outcome.settling':
-    "Les nouveaux arrêts sont placés et l'itinéraire est recalculé ; les fins d'étape suivent.",
+  'tours.stages.suggest.outcome.measuring':
+    "Les étapes sont posées. L'itinéraire est recalculé en passant par les nouveaux arrêts.",
   'tours.stages.suggest.outcome.set': 'Les étapes sont posées.',
   'tours.stages.suggest.outcome.measured': "Les étapes sont posées. Les nouveaux arrêts modifient l'itinéraire de :",
   'tours.stages.suggest.outcome.unchanged':

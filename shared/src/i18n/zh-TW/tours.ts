@@ -1423,13 +1423,16 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.hint': '將路線平均劃分。你會先看到預覽。',
   'tours.stages.suggest.noRoute': '路線規劃完成後即可建議階段。',
   'tours.stages.suggest.tooShort': '整個遊程一個階段就能完成。',
+  'tours.stages.suggest.noPlace':
+    '這條路線的路段是固定或手繪的，沒有階段能在上面結束。請在階段可以結束的地方新增停靠點。',
+  'tours.stages.suggest.over': '有些階段會比這更長。階段不能在固定或手繪的路段上結束，而且一個遊程最多 {max} 個階段。',
   'tours.stages.suggest.preview': '建議的階段',
   'tours.stages.suggest.newStop': '新停靠點',
   'tours.stages.suggest.newStopsNote':
-    '如果某個階段終點附近沒有停靠點，就在那裡新設一個。接著路線會經過新停靠點重新規劃，可能略有變化；路線規劃完成後再設定階段終點。',
+    '如果某個階段終點附近沒有停靠點，就在那裡新設一個。接著路線會經過新停靠點重新規劃，可能略有變化。',
   'tours.stages.suggest.atStops': '每個階段都在路線已有的停靠點結束。路線維持不變。',
   'tours.stages.suggest.apply': '套用',
-  'tours.stages.suggest.outcome.settling': '新停靠點已加入，正在重新規劃路線；階段終點隨後設定。',
+  'tours.stages.suggest.outcome.measuring': '階段已設定，正在經過新停靠點重新規劃路線。',
   'tours.stages.suggest.outcome.set': '階段已設定。',
   'tours.stages.suggest.outcome.measured': '階段已設定。新停靠點使路線變化：',
   'tours.stages.suggest.outcome.unchanged': '階段已設定。新停靠點幾乎沒有改變路線。',

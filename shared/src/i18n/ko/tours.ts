@@ -1491,14 +1491,17 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.hint': '경로를 고르게 나눕니다. 먼저 미리보기가 표시됩니다.',
   'tours.stages.suggest.noRoute': '경로가 계획되면 구간을 제안할 수 있습니다.',
   'tours.stages.suggest.tooShort': '투어 전체가 한 구간에 들어갑니다.',
+  'tours.stages.suggest.noPlace':
+    '이 경로는 고정되었거나 손으로 그린 부분뿐이라 구간을 끝낼 수 없습니다. 구간을 끝낼 수 있는 곳에 지점을 추가하세요.',
+  'tours.stages.suggest.over':
+    '일부 구간은 이보다 길어집니다. 고정되었거나 손으로 그린 부분에서는 구간을 끝낼 수 없고, 투어 하나에는 최대 {max}개 구간이 있습니다.',
   'tours.stages.suggest.preview': '제안된 구간',
   'tours.stages.suggest.newStop': '새 지점',
   'tours.stages.suggest.newStopsNote':
-    '구간 끝 근처에 지점이 없으면 그 자리에 새 지점을 놓습니다. 그런 다음 새 지점을 지나도록 경로를 다시 계산하므로 경로가 조금 바뀔 수 있으며, 구간 끝은 계산이 끝난 뒤에 정해집니다.',
+    '구간 끝 근처에 지점이 없으면 그 자리에 새 지점을 놓습니다. 그런 다음 새 지점을 지나도록 경로를 다시 계산하므로 경로가 조금 바뀔 수 있습니다.',
   'tours.stages.suggest.atStops': '모든 구간이 투어에 이미 있는 지점에서 끝납니다. 경로는 그대로입니다.',
   'tours.stages.suggest.apply': '적용',
-  'tours.stages.suggest.outcome.settling':
-    '새 지점을 넣었고 경로를 다시 계산하는 중입니다. 구간 끝은 그다음에 정해집니다.',
+  'tours.stages.suggest.outcome.measuring': '구간을 정했습니다. 새 지점을 지나도록 경로를 다시 계산하는 중입니다.',
   'tours.stages.suggest.outcome.set': '구간을 정했습니다.',
   'tours.stages.suggest.outcome.measured': '구간을 정했습니다. 새 지점으로 바뀐 경로:',
   'tours.stages.suggest.outcome.unchanged': '구간을 정했습니다. 새 지점으로 경로가 거의 바뀌지 않았습니다.',

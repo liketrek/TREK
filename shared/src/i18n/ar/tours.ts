@@ -1595,13 +1595,17 @@ const tours: TranslationStrings = {
   'tours.stages.suggest.hint': 'يقسّم المسار بالتساوي. ترى معاينة أولًا.',
   'tours.stages.suggest.noRoute': 'يمكن اقتراح المراحل بعد تخطيط المسار.',
   'tours.stages.suggest.tooShort': 'الجولة كلها تتسع في مرحلة واحدة.',
+  'tours.stages.suggest.noPlace':
+    'لا يمكن أن تنتهي أي مرحلة على هذا المسار، فأجزاؤه ثابتة أو مرسومة يدويًا. أضف محطة حيث يمكن أن تنتهي مرحلة.',
+  'tours.stages.suggest.over':
+    'بعض المراحل أطول من ذلك. لا يمكن أن تنتهي مرحلة على جزء ثابت أو مرسوم يدويًا، وللجولة {max} مرحلة كحد أقصى.',
   'tours.stages.suggest.preview': 'المراحل المقترحة',
   'tours.stages.suggest.newStop': 'محطة جديدة',
   'tours.stages.suggest.newStopsNote':
-    'حيث لا توجد محطة قرب نهاية مرحلة، توضع هناك محطة جديدة. ثم يُعاد تخطيط المسار عبر المحطات الجديدة وقد يتغيّر قليلًا؛ وتُحدَّد نهايات المراحل بعد اكتمال التخطيط.',
+    'حيث لا توجد محطة قرب نهاية مرحلة، توضع هناك محطة جديدة. ثم يُعاد تخطيط المسار عبر المحطات الجديدة وقد يتغيّر قليلًا.',
   'tours.stages.suggest.atStops': 'تنتهي كل مرحلة عند محطة موجودة في الجولة. يبقى المسار كما هو.',
   'tours.stages.suggest.apply': 'تطبيق',
-  'tours.stages.suggest.outcome.settling': 'أُضيفت المحطات الجديدة ويُعاد تخطيط المسار؛ تتبعها نهايات المراحل.',
+  'tours.stages.suggest.outcome.measuring': 'حُدّدت المراحل. يُعاد الآن تخطيط المسار عبر المحطات الجديدة.',
   'tours.stages.suggest.outcome.set': 'حُدّدت المراحل.',
   'tours.stages.suggest.outcome.measured': 'حُدّدت المراحل. تغيّر المحطات الجديدة المسار بمقدار:',
   'tours.stages.suggest.outcome.unchanged': 'حُدّدت المراحل. تترك المحطات الجديدة المسار كما كان تقريبًا.',
