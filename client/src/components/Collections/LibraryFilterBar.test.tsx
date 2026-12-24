@@ -1,4 +1,7 @@
-// FE-COMP-LIBFILTERBAR-001 to FE-COMP-LIBFILTERBAR-008
+// FE-COMP-LIBFILTERBAR-001 to FE-COMP-LIBFILTERBAR-010
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
+
 import userEvent from '@testing-library/user-event';
 import React from 'react';
 
@@ -121,5 +124,40 @@ describe('LibraryFilterBar', () => {
     expect(optionTexts()).toEqual(['All', '5+', '4+', '3+', '2+', '1+']);
     await user.click(screen.getByRole('option', { name: '2+' }));
     expect(onMinRating).toHaveBeenCalledWith(2);
+  });
+
+  it('FE-COMP-LIBFILTERBAR-010: every control has a name of its own while they all read "All"', () => {
+    const { triggers } = setup({ minRating: 'all', onMinRating: vi.fn() });
+    const names = triggers.map((b) => b.getAttribute('aria-label'));
+    expect(names).toEqual([
+      'Places: All',
+      'Status: All',
+      'Category: All',
+      expect.stringMatching(/rating: All$/i),
+      'Sort: Name (A–Z)',
+    ]);
+  });
+
+  // jsdom lays nothing out, so this reads the rules the page's stylesheet puts on the row.
+  it('FE-COMP-LIBFILTERBAR-009: a full row wraps and never shortens the controls to make them fit', () => {
+    const css = readFileSync(resolve(process.cwd(), 'src/styles/collections.css'), 'utf8');
+    const style = document.head.appendChild(document.createElement('style'));
+    style.textContent = css;
+    try {
+      const { container, triggers } = setup({ duplicates: 3, onDuplicates: vi.fn() });
+      container.classList.add('trek-dash');
+      const bar = triggers[0].closest('.col-filterbar');
+      if (!bar) throw new Error('no filter bar');
+      expect(getComputedStyle(bar).flexWrap).toBe('wrap');
+      for (const trigger of triggers) {
+        const label = trigger.querySelector('.col-filter-lbl');
+        if (!label) throw new Error('no label');
+        expect(getComputedStyle(label).maxWidth).toBe('220px');
+      }
+      // No width at which a label is hidden and only the icon is left.
+      expect(css).not.toMatch(/@container[^{]*\{[^}]*\.col-filter-btn/);
+    } finally {
+      style.remove();
+    }
   });
 });

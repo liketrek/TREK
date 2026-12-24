@@ -59,7 +59,7 @@ describe('CollectionFilterBar', () => {
     render(<Harness {...makeProps()} />);
     // Three dropdown triggers read "All" (status=all, category=all, rating=all):
     // status + category + the #1435 rating filter.
-    expect(screen.getAllByRole('button', { name: 'All' })).toHaveLength(3);
+    expect(screen.getAllByRole('button', { name: /: All$/ })).toHaveLength(3);
   });
 
   it('FE-COMP-COLFILTERBAR-002: opening the status dropdown reveals the status options', async () => {
@@ -67,7 +67,7 @@ describe('CollectionFilterBar', () => {
     render(<Harness {...makeProps()} />);
 
     // First "All" trigger is the status dropdown (rendered before the category one).
-    const statusTrigger = screen.getAllByRole('button', { name: 'All' })[0];
+    const statusTrigger = screen.getAllByRole('button', { name: /: All$/ })[0];
     expect(statusTrigger).toHaveAttribute('aria-expanded', 'false');
     await user.click(statusTrigger);
 
@@ -82,7 +82,7 @@ describe('CollectionFilterBar', () => {
     const onStatusFilter = vi.fn();
     render(<Harness {...makeProps({ onStatusFilter })} />);
 
-    await user.click(screen.getAllByRole('button', { name: 'All' })[0]);
+    await user.click(screen.getAllByRole('button', { name: /: All$/ })[0]);
     const listbox = screen.getByRole('listbox');
     await user.click(within(listbox).getByRole('option', { name: /Want to go/i }));
 
@@ -93,14 +93,14 @@ describe('CollectionFilterBar', () => {
   it('FE-COMP-COLFILTERBAR-004: the category dropdown is present when categoryOptions is non-empty', () => {
     render(<Harness {...makeProps()} />);
     // Three dropdown triggers = status + category + rating.
-    const triggers = screen.getAllByRole('button', { name: 'All' });
+    const triggers = screen.getAllByRole('button', { name: /: All$/ });
     expect(triggers).toHaveLength(3);
   });
 
   it('FE-COMP-COLFILTERBAR-005: the category dropdown is hidden when categoryOptions is empty', () => {
     render(<Harness {...makeProps({ categoryOptions: [] })} />);
     // The status + rating dropdowns remain (the rating filter always shows).
-    expect(screen.getAllByRole('button', { name: 'All' })).toHaveLength(2);
+    expect(screen.getAllByRole('button', { name: /: All$/ })).toHaveLength(2);
   });
 
   it('FE-COMP-COLFILTERBAR-006: clicking a category option calls onCategoryFilter with the category id', async () => {
@@ -109,7 +109,7 @@ describe('CollectionFilterBar', () => {
     render(<Harness {...makeProps({ onCategoryFilter })} />);
 
     // Second "All" trigger is the category dropdown.
-    await user.click(screen.getAllByRole('button', { name: 'All' })[1]);
+    await user.click(screen.getAllByRole('button', { name: /: All$/ })[1]);
     const listbox = screen.getByRole('listbox');
     await user.click(within(listbox).getByRole('option', { name: /Food/i }));
 

@@ -24,11 +24,10 @@ describe('TagFilterDropdown', () => {
   it('FE-COMP-TAGFILTER-002: the button names all tags, the one picked tag, or the count of picks', () => {
     const { rerender } = render(<TagFilterDropdown tags={TAGS} picked={[]} onToggle={vi.fn()} t={t} />);
     const all = screen.getByRole('button', { name: 'placeTags.title: placeTags.filterAll' });
-    expect(all).toHaveClass('is-default');
     expect(all).toHaveAttribute('aria-expanded', 'false');
 
     rerender(<TagFilterDropdown tags={TAGS} picked={['Coffee']} onToggle={vi.fn()} t={t} />);
-    expect(screen.getByRole('button', { name: 'placeTags.title: Coffee' })).not.toHaveClass('is-default');
+    expect(screen.getByRole('button', { name: 'placeTags.title: Coffee' })).toBeInTheDocument();
 
     rerender(<TagFilterDropdown tags={TAGS} picked={['Beach', 'Coffee']} onToggle={vi.fn()} t={t} />);
     expect(

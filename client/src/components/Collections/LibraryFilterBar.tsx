@@ -98,12 +98,14 @@ export default function LibraryFilterBar({
   return (
     <div className="col-filterbar">
       <FilterDropdown
+        label={t('collections.library.eyebrow')}
         current={kind}
         options={kindOpts}
         onSelect={(k) => onKind(k as LibraryKindFilter)}
         lead={<Globe2 size={13} />}
       />
       <FilterDropdown
+        label={t('mobileCollections.status')}
         current={status}
         options={statusOpts}
         onSelect={(k) => onStatus(k as CollectionStatus | 'all')}
@@ -111,6 +113,7 @@ export default function LibraryFilterBar({
       />
       {categories.length > 0 && (
         <FilterDropdown
+          label={t('collections.category')}
           current={categoryId}
           options={catOpts}
           onSelect={(k) => onCategory(k as number | 'all')}
@@ -119,6 +122,7 @@ export default function LibraryFilterBar({
       )}
       {onMinRating && (
         <FilterDropdown
+          label={t('places.filterByRating')}
           current={minRating}
           options={ratingOpts}
           onSelect={(k) => onMinRating(k as number | 'all')}
@@ -127,6 +131,7 @@ export default function LibraryFilterBar({
       )}
       {onToggleTag && <TagFilterDropdown tags={tags} picked={tagNames} onToggle={onToggleTag} t={t} />}
       <FilterDropdown
+        label={t('collections.library.sortLabel')}
         current={sort}
         options={sortOpts}
         onSelect={(k) => onSort(k as PlacesLibrarySort)}
