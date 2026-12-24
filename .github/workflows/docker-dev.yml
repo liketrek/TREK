@@ -69,8 +69,8 @@ jobs:
           # Capture the exact commit we're building so build/merge jobs are pinned to it
           echo "SHA=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
 
-          # Get latest stable tag (exclude prerelease tags)
-          STABLE_TAG=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' | grep -v '\-pre\.' | sort -V | tail -1)
+          # Get latest stable tag: only a plain vX.Y.Z, neither a prerelease nor a TestFlight tag (v5.3.0-tf.3)
+          STABLE_TAG=$(git tag -l 'v[0-9]*.[0-9]*.[0-9]*' | grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' | sort -V | tail -1)
           STABLE="${STABLE_TAG#v}"
           STABLE="${STABLE:-0.0.0}"
           echo "Latest stable: $STABLE"
