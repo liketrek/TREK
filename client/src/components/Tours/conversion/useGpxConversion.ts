@@ -19,12 +19,11 @@ import {
   mergedName,
   mergedTrack,
   recordedKm,
+  routingGrade,
   type TrackPiece,
 } from './mergeTracks';
 import { useMergePieces, type MergeSource } from './useMergePieces';
 
-/** The grade a planned version routes with when the import carries none: the paths a T3 walk may take. */
-const DEFAULT_DIFFICULTY: TourMaxHikingDifficulty = 3;
 /** Where a hike without a grade is routed once the default found no way: a recorded T4 or T5 route needs its paths. */
 const WIDEST_DIFFICULTY: TourMaxHikingDifficulty = 6;
 
@@ -70,6 +69,47 @@ function planOf(pieces: readonly TrackPiece[] | null, track: readonly TrackPoint
       };
 }
 
+/** The grade to route with: the import's own, or what every merged piece can be walked at. */
+function gradeOf(tour: TourListItem | null, pieces: readonly TrackPiece[] | null) {
+  const own = (tour?.max_hiking_difficulty ?? null) as TourMaxHikingDifficulty | null;
+  return routingGrade(pieces ? pieces.map((piece) => piece.maxDifficulty) : [own]);
+}
+
+/** The control points joined by straight legs, as a paddle or ski tour is drawn. */
+function drawnLegs(points: readonly TrackPoint[]) {
+  return points.map((point, index) => ({
+    ...point,
+    fixedLeg: index < points.length - 1 ? freeLegBetween(point, points[index + 1]) : null,
+  }));
+}
+
+/**
+ * A route through the control points by the router of the import's kind. A
+ * recorded hike without a grade is routed with the default T3 first; when that
+ * finds no way, the paths of a harder hike are allowed (`widen`) rather than
+ * leaving the walker with no suggestion to compare.
+ */
+async function routeSuggestion(
+  legs: Parameters<typeof routeWalkingTour>[0],
+  by: {
+    bikeProfile: Parameters<typeof routeBikeTour>[1] | null;
+    runProfile: Parameters<typeof routeRun>[1] | null;
+    difficulty: TourMaxHikingDifficulty;
+    widen: boolean;
+  },
+  signal: AbortSignal
+) {
+  const { bikeProfile, runProfile, difficulty, widen } = by;
+  if (bikeProfile) return { routed: await routeBikeTour(legs, bikeProfile, signal), routedDifficulty: difficulty };
+  if (runProfile) return { routed: await routeRun(legs, runProfile, signal), routedDifficulty: difficulty };
+  const routed = await routeWalkingTour(legs, signal, difficulty);
+  if (isTourRoute(routed) || signal.aborted || !widen) return { routed, routedDifficulty: difficulty };
+  return {
+    routed: await routeWalkingTour(legs, signal, WIDEST_DIFFICULTY),
+    routedDifficulty: WIDEST_DIFFICULTY,
+  };
+}
+
 /** The type the draft opens as (`adopt`): a paddle, bike, run or ski import as its own type, any other as a hike. */
 function draftTypeOf(paddle: boolean, bikeProfile: unknown, runProfile: unknown, ski: unknown): string {
   if (paddle) return 'kayak';
@@ -109,7 +149,6 @@ export function useGpxConversion(planner: TourPlannerController, source?: MergeS
   const tour = planner.mode.type === 'view-gpx' ? (planner.readOnlyGpxTour?.tour ?? null) : null;
   const track = planner.readOnlyGpxAnalysis?.routeCoordinates ?? null;
   const trackPoints = useMemo(() => track?.map(([lat, lng]) => ({ lat, lng })) ?? null, [track]);
-  const difficulty = (tour?.max_hiking_difficulty ?? DEFAULT_DIFFICULTY) as TourMaxHikingDifficulty;
   // A paddle import is planned as a paddle tour is: every leg drawn by hand, no router asked.
   const paddle = tour?.tour_type === 'kayak';
   // BIK-01: a bike import is planned for its profile.
@@ -131,6 +170,7 @@ export function useGpxConversion(planner: TourPlannerController, source?: MergeS
   // The budget is the cap of the type the draft opens as: an import of another type (a city walk) opens as a hike.
   const budget = controlPointBudget(draftTypeOf(paddle, bikeProfile, runProfile, ski));
   const merge = useMergePieces({ tour, track: trackPoints }, drawn ? undefined : source, cancel, budget);
+  const { difficulty, ungraded } = gradeOf(tour, merge.merging ? merge.pieces : null);
   // An analysis holds only for the import it was made for and, merged, for the pieces it was made of.
   const current = tour !== null && state.placeId === tour.place_id && state.mergeKey === merge.key ? state : IDLE;
 
@@ -147,31 +187,11 @@ export function useGpxConversion(planner: TourPlannerController, source?: MergeS
       return;
     }
     setState({ ...base, status: 'analyzing' });
-    const legs = drawn
-      ? points.map((point, index) => ({
-          ...point,
-          fixedLeg: index < points.length - 1 ? freeLegBetween(point, points[index + 1]) : null,
-        }))
-      : points;
-    let routedDifficulty = difficulty;
-    let routed = bikeProfile
-      ? await routeBikeTour(legs, bikeProfile, controller.signal)
-      : runProfile
-        ? await routeRun(legs, runProfile, controller.signal)
-        : await routeWalkingTour(legs, controller.signal, difficulty);
-    // A recorded hike without a grade is routed with the default T3 first; when that finds no way, the
-    // paths of a harder hike are allowed rather than leaving the walker with no suggestion to compare.
-    if (
-      !isTourRoute(routed) &&
-      !controller.signal.aborted &&
-      !bikeProfile &&
-      !runProfile &&
-      tour.tour_type === 'hike' &&
-      tour.max_hiking_difficulty == null
-    ) {
-      routedDifficulty = WIDEST_DIFFICULTY;
-      routed = await routeWalkingTour(legs, controller.signal, routedDifficulty);
-    }
+    const { routed, routedDifficulty } = await routeSuggestion(
+      drawn ? drawnLegs(points) : points,
+      { bikeProfile, runProfile, difficulty, widen: tour.tour_type === 'hike' && ungraded },
+      controller.signal
+    );
     if (controller.signal.aborted) return;
     if (!isTourRoute(routed)) {
       setState({ ...base, status: 'failed', error: 'routing' });
@@ -186,9 +206,22 @@ export function useGpxConversion(planner: TourPlannerController, source?: MergeS
       comparison: { ...compareRoutes(compared, suggestion), ...(recorded === null ? {} : { originalKm: recorded }) },
       routedDifficulty,
     });
-  }, [bikeProfile, budget, difficulty, drawn, merge.key, merge.merging, merge.pieces, runProfile, tour, trackPoints]);
+  }, [
+    bikeProfile,
+    budget,
+    difficulty,
+    drawn,
+    merge.key,
+    merge.merging,
+    merge.pieces,
+    runProfile,
+    tour,
+    trackPoints,
+    ungraded,
+  ]);
 
   const { startDerivedTour } = planner;
+  const { clear: clearMerge } = merge;
   /**
    * The suggestion as a draft in the planner: the import planned over in place
    * (`replace`), or a new tour beside it. True once the planner took it. Several
@@ -209,11 +242,15 @@ export function useGpxConversion(planner: TourPlannerController, source?: MergeS
           : {}),
         ...(ski ? { tourType: 'ski' as const, ski } : {}),
       });
-      if (started) setState(IDLE);
+      if (started) {
+        setState(IDLE);
+        clearMerge();
+      }
       return started;
     },
     [
       bikeProfile,
+      clearMerge,
       current.points,
       current.routedDifficulty,
       current.status,

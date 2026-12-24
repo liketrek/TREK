@@ -383,7 +383,18 @@ Then choose:
 
 Either way the result opens in the editor and is stored only when you click **Save**.
 
-A paddle or ski import is joined with straight lines between its points instead of being routed. A horse ride has no editable version. A track too short to plan from, or one the router cannot follow, says so and offers **Retry**.
+A paddle or ski import is joined with straight lines between its points instead of being routed. A horse ride has no editable version. A track too short to plan from, or one the router cannot follow, says so and offers **Retry** and **Discard**.
+
+### Planning several imports as one tour
+
+If the trip holds other imports of the same kind, the card also offers **Plan together with other tracks**. Hikes, city walks, bike tours and runs can be combined; a bike tour or a run only with others of its profile. Paddle and ski tours cannot.
+
+- **Add** puts an import after the last one and turns it round if its end is the nearer one. Each track can be moved up or down, reversed or taken out; the import you opened always stays in.
+- The router closes the gap between two tracks. Each gap shows its length, and one over 1 km is flagged, because the way the router finds there can be a long detour.
+- All tracks share the control points one tour can have (25), so the longer the tracks, the coarser each one is followed. When no further track fits, the card says so.
+- Hikes are routed with the hardest grade among them.
+
+The result only opens as a new tour, named after its tracks. The imports stay as they are.
 
 ## Going back to the recorded track
 

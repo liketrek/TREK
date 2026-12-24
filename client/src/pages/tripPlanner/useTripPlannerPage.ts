@@ -20,7 +20,7 @@ import { useTripPlanner } from './useTripPlanner'
 import { useTripMapCards } from './useTripMapCards'
 import { useTourWorkspace } from './useTourWorkspace'
 import { useTourOverview } from './useTourOverview'
-import { mapFocusKeyOf, offeredWaysOf, paddleLineOf } from './tourMapFocus'
+import { mapFocusKeyOf, offeredWaysOf, paddleLineOf, plannerFocusOf } from './tourMapFocus'
 import { placeFormContext } from './placeFormContext'
 
 export function useTripPlannerPage() {
@@ -59,7 +59,8 @@ export function useTripPlannerPageOf(planner: ReturnType<typeof useTripPlanner>)
 
   // PAD-06: an obstacle or area the paddle checklist asks for moves the camera as a picked search result does.
   const paddleFocus = usePaddleObstacleStore(state => state.focus)
-  const { mapFocusPoints, mapFocusKey, locationSearch } = useMapLocationSearch(tourPlanner.mapFocusKey, focusPoints, paddleFocus)
+  const plannerFocus = plannerFocusOf(tourPlanner.mapFocusKey, focusPoints, tourConversion.merge.frame, wandererBrowser.open)
+  const { mapFocusPoints, mapFocusKey, locationSearch } = useMapLocationSearch(plannerFocus.key, plannerFocus.points, paddleFocus)
 
   const trackParts = useTrackPortageParts(tourPlanner)
   // PAD-05B: the obstacles around the paddle tour in view, for the map and the rails alike.
@@ -105,8 +106,6 @@ export function useTripPlannerPageOf(planner: ReturnType<typeof useTripPlanner>)
   const highlighted = useHighlightedRoute(ownLine && !wandererBrowser.open, route, routeWalking, partStyle.colors)
   // RTE-02, RTE-03: the ways of a section being compared, or the round hikes offered, over the route being edited.
   const offered = offeredWaysOf(tourPlanner, editingRoute && !wandererBrowser.open)
-  // Imports planned together are framed as a whole, not as the one that was open.
-  const frame = offered.frame ?? tourConversion.merge.frame
   const drawn = useLegVariantLines(highlighted.route, highlighted.walking, highlighted.colors, offered.ways, offered.focus)
 
   const { closeGpxTour } = tourPlanner
@@ -171,8 +170,8 @@ export function useTripPlannerPageOf(planner: ReturnType<typeof useTripPlanner>)
       routeColors: drawn.colors,
       variantLines: drawn.overlays,
       previewPoints: tourConversion.status === 'idle' ? null : tourConversion.points,
-      focusPoints: frame?.points ?? mapFocusPoints,
-      focusKey: mapFocusKeyOf(wandererBrowser, frame, mapFocusKey) + tourOverview.focusSuffix,
+      focusPoints: offered.frame?.points ?? mapFocusPoints,
+      focusKey: mapFocusKeyOf(wandererBrowser, offered.frame, mapFocusKey) + tourOverview.focusSuffix,
       overviewPlaces: tourOverview.tourPlaces,
       openOverviewTour: workspace.openTourInPlanner,
       captureViewport,

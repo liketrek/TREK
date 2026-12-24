@@ -1,4 +1,10 @@
-import { CITY_WALK_MAX_STATIONS, HIKE_MAX_WAYPOINTS, MAX_PADDLE_ROUTE_LEGS, MAX_SKI_ROUTE_LEGS } from '@trek/shared';
+import {
+  CITY_WALK_MAX_STATIONS,
+  HIKE_MAX_WAYPOINTS,
+  MAX_PADDLE_ROUTE_LEGS,
+  MAX_SKI_ROUTE_LEGS,
+  type TourMaxHikingDifficulty,
+} from '@trek/shared';
 import { CONTROL_POINTS_MAX, deriveControlPoints, lineLengthMeters, type TrackPoint } from './gpxConversion';
 
 /**
@@ -40,20 +46,32 @@ export function controlPointBudget(tourType: string | null | undefined): number 
 /** Every piece needs its start and its end. */
 const POINTS_PER_PIECE_MIN = 2;
 
-/** The most pieces one budget takes: each needs its start and its end. */
-export function maxPiecesFor(budget: number): number {
-  return Math.floor(budget / POINTS_PER_PIECE_MIN);
+/** A loop needs points on its way round too: from its start and end alone the router would leave it out. */
+const POINTS_PER_LOOP_MIN = 5;
+
+/** A track whose ends lie closer than this share of its length is a loop. */
+const LOOP_SHARE = 0.1;
+
+/** The fewest control points this track can be planned through. */
+export function minPointsOf(track: readonly TrackPoint[]): number {
+  const [start, end] = [first(track), last(track)];
+  if (!start || !end) return POINTS_PER_PIECE_MIN;
+  return metresBetween(start, end) < lineLengthMeters(track) * LOOP_SHARE ? POINTS_PER_LOOP_MIN : POINTS_PER_PIECE_MIN;
 }
 
 /**
- * The budget split between pieces by their length: each its start and end,
- * the rest by largest remainder of its share, so the parts always add up to
- * the budget. Null where the budget cannot give every piece two points.
+ * The budget split between pieces by their length: each its fewest points
+ * (`mins`), the rest by largest remainder of its share, so the parts always
+ * add up to the budget. Null where the budget cannot give every piece those.
  */
-export function splitBudget(lengthsM: readonly number[], budget: number): number[] | null {
+export function splitBudget(
+  lengthsM: readonly number[],
+  budget: number,
+  mins: readonly number[] = lengthsM.map(() => POINTS_PER_PIECE_MIN)
+): number[] | null {
   const n = lengthsM.length;
-  if (n === 0 || budget < n * POINTS_PER_PIECE_MIN) return null;
-  const spare = budget - n * POINTS_PER_PIECE_MIN;
+  const spare = budget - mins.reduce((sum, min) => sum + min, 0);
+  if (n === 0 || spare < 0) return null;
   const total = lengthsM.reduce((sum, length) => sum + Math.max(0, length), 0);
   const exact = lengthsM.map((length) => (total > 0 ? (Math.max(0, length) / total) * spare : spare / n));
   const parts = exact.map(Math.floor);
@@ -63,7 +81,7 @@ export function splitBudget(lengthsM: readonly number[], budget: number): number
   for (let left = spare - parts.reduce((sum, part) => sum + part, 0), k = 0; left > 0; left -= 1, k += 1) {
     parts[order[k % n].index] += 1;
   }
-  return parts.map((part) => part + POINTS_PER_PIECE_MIN);
+  return parts.map((part, index) => part + mins[index]);
 }
 
 /** One imported track in the order it is planned in, run backwards where `reversed`. */
@@ -72,6 +90,24 @@ export interface TrackPiece {
   name: string;
   track: readonly TrackPoint[];
   reversed: boolean;
+  /** The hiking grade the import carries; null for none. */
+  maxDifficulty?: TourMaxHikingDifficulty | null;
+}
+
+/** The grade a planned version routes with when an import carries none: the paths a T3 walk may take. */
+const DEFAULT_DIFFICULTY: TourMaxHikingDifficulty = 3;
+
+/**
+ * The hiking grade imports are routed with: the hardest among them, as every
+ * one of them has to be walkable, and at least the default where one has none.
+ */
+export function routingGrade(grades: readonly (TourMaxHikingDifficulty | null | undefined)[]) {
+  const known = grades.map((grade) => grade ?? DEFAULT_DIFFICULTY);
+  return {
+    difficulty: Math.max(...known) as TourMaxHikingDifficulty,
+    /** An import among them has no grade, so a harder one may be tried. */
+    ungraded: grades.some((grade) => grade == null),
+  };
 }
 
 /** A piece's track in the direction it is planned in. */
@@ -146,13 +182,13 @@ const SAME_POINT_M = 1;
 /**
  * The control points of every piece, joined in order, within one budget for
  * the whole tour (`controlPointBudget`), split by length. A piece too short to
- * plan from, or more pieces than the budget gives two points each, make the
+ * plan from, or more pieces than the budget has points for, make the
  * whole set empty, as one track too short does, so the caller says so rather
  * than planning a tour that leaves a piece out.
  */
 export function mergedControlPoints(pieces: readonly TrackPiece[], budget = CONTROL_POINTS_MAX): TrackPoint[] {
   const tracks = pieces.map(pieceTrack);
-  const shares = splitBudget(tracks.map(lineLengthMeters), budget);
+  const shares = splitBudget(tracks.map(lineLengthMeters), budget, tracks.map(minPointsOf));
   if (!shares) return [];
   const joined: TrackPoint[] = [];
   for (const [index, track] of tracks.entries()) {

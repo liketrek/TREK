@@ -10,14 +10,16 @@ import type { ZodTypeAny } from 'zod';
 import { CONTROL_POINTS_MAX, type TrackPoint } from './gpxConversion';
 import {
   controlPointBudget,
+  conversionPreview,
   gapsBetween,
   LARGE_GAP_M,
   largeGaps,
-  maxPiecesFor,
   mergedControlPoints,
   mergedTrack,
   mergeFrame,
+  minPointsOf,
   pieceTrack,
+  routingGrade,
   shouldReverse,
   splitBudget,
   withPieceMoved,
@@ -134,7 +136,6 @@ describe('mergeTracks', () => {
     expect(controlPointBudget('horse')).toBe(CONTROL_POINTS_MAX);
     expect(controlPointBudget(null)).toBe(CONTROL_POINTS_MAX);
     expect(controlPointBudget('toString')).toBe(CONTROL_POINTS_MAX);
-    expect(maxPiecesFor(25)).toBe(12);
   });
 
   it('MRG-31: splits one budget by length, two points each at least, adding up to the budget', () => {
@@ -157,6 +158,35 @@ describe('mergeTracks', () => {
       expect(points).toContainEqual({ lat: own[own.length - 1].lat, lng: own[own.length - 1].lng });
     }
     expect(mergedControlPoints(pieces, 9)).toEqual([]);
+  });
+
+  it('MRG-35: keeps a short loop beside a long track, with points on its way round', () => {
+    const radius = 0.24 / 111.2;
+    const loop = Array.from({ length: 73 }, (_, i) => ({
+      lat: 48 + radius * Math.sin((i * Math.PI) / 36),
+      lng: 11 + (radius * Math.cos((i * Math.PI) / 36)) / Math.cos((48 * Math.PI) / 180),
+    }));
+    expect(minPointsOf(loop)).toBe(5);
+    expect(minPointsOf(firstLeg)).toBe(2);
+    const points = mergedControlPoints([piece(1, northFrom(47, 100)), piece(2, loop)], 25);
+    expect(points.length).toBeLessThanOrEqual(25);
+    expect(points.some((point) => point.lng < 11 - 0.001)).toBe(true);
+    expect(points.filter((point) => point.lat > 47.99).length).toBeGreaterThanOrEqual(4);
+  });
+
+  it('MRG-36: routes with the hardest grade, and never below the default where one import has none', () => {
+    expect(routingGrade([2, 5])).toEqual({ difficulty: 5, ungraded: false });
+    expect(routingGrade([1, null])).toEqual({ difficulty: 3, ungraded: true });
+    expect(routingGrade([5, undefined])).toEqual({ difficulty: 5, ungraded: true });
+    expect(routingGrade([1])).toEqual({ difficulty: 1, ungraded: false });
+  });
+
+  it('MRG-37: draws the imports, then the suggestion on top of them', () => {
+    const [own, other, suggestion]: [number, number][][] = [[[47, 11]], [[48, 11]], [[47, 12]]];
+    expect(conversionPreview(own, null, null)).toEqual([own]);
+    expect(conversionPreview(own, suggestion, null)).toEqual([own, suggestion]);
+    expect(conversionPreview(own, null, [own, other])).toEqual([own, other]);
+    expect(conversionPreview(own, suggestion, [own, other])).toEqual([own, other, suggestion]);
   });
 
   it('MRG-33: flags the gaps longer than the limit, longest first, by the piece they lead into', () => {

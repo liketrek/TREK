@@ -32,7 +32,7 @@ export function offeredWaysOf(tourPlanner: TourPlanner, offering: boolean) {
   };
 }
 
-/** What frames the map: a picked wanderer trail itself, else round hikes or imports planned together being framed, else the planner. */
+/** What frames the map: a picked wanderer trail itself, else round hikes being framed, else the planner. */
 export function mapFocusKeyOf(
   wandererBrowser: Workspace['wandererBrowser'],
   frame: ReturnType<typeof offeredWaysOf>['frame'],
@@ -40,4 +40,20 @@ export function mapFocusKeyOf(
 ) {
   if (wandererBrowser.open && wandererBrowser.selected) return `wanderer:${wandererBrowser.selected.id}`;
   return frame?.key ?? plannerKey;
+}
+
+/**
+ * The planner's own focus. Imports planned together are framed as a whole
+ * under a key of their own, so a place searched for afterwards still moves the
+ * map; a wanderer trail being browsed comes first.
+ */
+export function plannerFocusOf(
+  plannerKey: number,
+  focusPoints: [number, number][],
+  merge: Workspace['tourConversion']['merge']['frame'],
+  browsing: boolean
+) {
+  return merge && !browsing
+    ? { key: `${plannerKey}:${merge.key}`, points: merge.points }
+    : { key: plannerKey, points: focusPoints };
 }

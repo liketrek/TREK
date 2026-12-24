@@ -4,6 +4,8 @@ import type { TourListItem } from '@trek/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen, within } from '../../../../tests/helpers/render';
 import { resetAllStores, seedStore } from '../../../../tests/helpers/store';
+import { plannerFocusOf } from '../../../pages/tripPlanner/tourMapFocus';
+import { useMapLocationSearch } from '../../../pages/tripPlanner/useMapLocationSearch';
 import { useSettingsStore } from '../../../store/settingsStore';
 import type { TourPlannerController } from '../planner/useTourPlanner';
 import type { TrackPoint } from './gpxConversion';
@@ -159,6 +161,7 @@ describe('TourMergeList', () => {
   it('MRG-20: adds an import, lists both in order and keeps the shown one from leaving', async () => {
     const user = userEvent.setup();
     render(<Card />);
+    await user.click(screen.getByRole('button', { name: 'Plan together with other tracks' }));
     await user.click(screen.getByRole('button', { name: 'Add Second day' }));
     const rows = within(screen.getByTestId('merge-pieces')).getAllByRole('listitem');
     expect(rows.map((row) => row.textContent)).toEqual([
@@ -173,6 +176,7 @@ describe('TourMergeList', () => {
   it('MRG-21: moves an import up and takes it out again', async () => {
     const user = userEvent.setup();
     render(<Card />);
+    await user.click(screen.getByRole('button', { name: 'Plan together with other tracks' }));
     await user.click(screen.getByRole('button', { name: 'Add Second day' }));
     const list = screen.getByTestId('merge-pieces');
     await user.click(within(within(list).getAllByRole('listitem')[1]).getByRole('button', { name: 'Move track up' }));
@@ -185,6 +189,7 @@ describe('TourMergeList', () => {
   it('MRG-22: shows the pieces and the closed gaps, and offers no replacing for a merge', async () => {
     const user = userEvent.setup();
     render(<Card />);
+    await user.click(screen.getByRole('button', { name: 'Plan together with other tracks' }));
     await user.click(screen.getByRole('button', { name: 'Add Second day' }));
     await user.click(screen.getByRole('button', { name: 'Plan an editable version' }));
     expect(await screen.findByText('Gaps closed')).toBeInTheDocument();
@@ -196,6 +201,7 @@ describe('TourMergeList', () => {
   it('MRG-23: shows each gap under the piece it leads into, flagged only where it is long', async () => {
     const user = userEvent.setup();
     render(<Card />);
+    await user.click(screen.getByRole('button', { name: 'Plan together with other tracks' }));
     await user.click(screen.getByRole('button', { name: 'Add Second day' }));
     const gap = screen.getByTestId('merge-gap');
     expect(gap).toHaveTextContent('300 m gap before this track');
@@ -218,6 +224,7 @@ describe('a long gap between two imports', () => {
   it('MRG-24: is flagged in the list and again above the buttons that adopt the tour', async () => {
     const user = userEvent.setup();
     render(<FarCard />);
+    await user.click(screen.getByRole('button', { name: 'Plan together with other tracks' }));
     await user.click(screen.getByRole('button', { name: 'Add Second day' }));
     expect(screen.getByTestId('merge-gap')).toHaveAttribute('data-large', 'true');
     await user.click(screen.getByRole('button', { name: 'Plan an editable version' }));
@@ -256,6 +263,7 @@ describe('the control point budget', () => {
       return <TourConversionSection conversion={conversion} />;
     }
     render(<Full />);
+    await user.click(screen.getByRole('button', { name: 'Plan together with other tracks' }));
     expect(screen.queryByTestId('merge-full')).toBeNull();
     for (let n = 0; n < 11; n += 1) await user.click(screen.getByRole('button', { name: `Add Day ${n + 2}` }));
     expect(within(screen.getByTestId('merge-pieces')).getAllByRole('listitem')).toHaveLength(12);
@@ -303,6 +311,7 @@ describe('review follow-ups', () => {
     routing.route.mockResolvedValue(null);
     const user = userEvent.setup();
     render(<Card />);
+    await user.click(screen.getByRole('button', { name: 'Plan together with other tracks' }));
     await user.click(screen.getByRole('button', { name: 'Add Second day' }));
     await user.click(screen.getByRole('button', { name: 'Plan an editable version' }));
     await user.click(await screen.findByRole('button', { name: 'Discard' }));
@@ -347,5 +356,89 @@ describe('review follow-ups', () => {
     const renamed = source.tours.map((tour) => (tour.place_id === 15 ? { ...tour, name: 'Day two' } : tour));
     rerender({ from: { ...source, tours: renamed } });
     expect(result.current.merge.pieces.map((piece) => piece.name)).toEqual(['Recorded ridge', 'Day two']);
+  });
+});
+
+describe('imports that differ from the one shown', () => {
+  const withSecond = (extra: Partial<TourListItem>, own = shown): MergeSource => ({
+    ...source,
+    tours: [own, importOf(15, 'Second day', { tour_type: own.tour_type, ...extra })],
+  });
+
+  it('MRG-45: routes a merge with the grade of its hardest piece and hands that to the draft', async () => {
+    const plan = planner();
+    const { result } = renderHook(() => useGpxConversion(plan, withSecond({ max_hiking_difficulty: 5 })));
+    act(() => result.current.merge.add(15));
+    await act(() => result.current.analyze());
+    expect(routing.route.mock.calls[0][2]).toBe(5);
+    act(() => {
+      result.current.adopt('new');
+    });
+    expect(vi.mocked(plan.startDerivedTour).mock.calls[0][0].difficulty).toBe(5);
+  });
+
+  it('MRG-46: tries harder paths for a merge in which one import has no grade', async () => {
+    routing.route.mockResolvedValue(null);
+    const { result } = renderHook(() => useGpxConversion(planner(), withSecond({ max_hiking_difficulty: null })));
+    act(() => result.current.merge.add(15));
+    await act(() => result.current.analyze());
+    expect(routing.route.mock.calls.map((call) => call[2])).toEqual([3, 6]);
+  });
+
+  it('MRG-47: offers a ride only the rides of its own profile', () => {
+    const ride = importOf(14, 'Road ride', { tour_type: 'bike', bike_profile: 'road' });
+    const offered = (extra: Partial<TourListItem>) =>
+      renderHook(() => useGpxConversion(planner(ride), withSecond(extra, ride))).result.current.merge.candidates;
+    expect(offered({ bike_profile: 'mtb' })).toEqual([]);
+    expect(offered({ bike_profile: 'road' })).toHaveLength(1);
+  });
+
+  it('MRG-48: offers no import whose track this device does not have', () => {
+    const { result } = renderHook(() => useGpxConversion(planner(), { ...source, trackOf: () => null }));
+    expect(result.current.merge.candidates).toEqual([]);
+    expect(result.current.merge.budgetSpent).toBe(false);
+  });
+
+  it('MRG-49: starts from the one import again once a merge was adopted', async () => {
+    const plan = planner();
+    const { result } = renderHook(() => useGpxConversion(plan, source));
+    act(() => result.current.merge.add(15));
+    await act(() => result.current.analyze());
+    act(() => {
+      result.current.adopt('new');
+    });
+    expect(result.current.merge.merging).toBe(false);
+    expect(result.current.importLines).toBeNull();
+  });
+});
+
+describe('what the map frames during a merge', () => {
+  const own: [number, number][] = [[47, 11]];
+  const frame = {
+    key: 'merge:14,15',
+    points: [
+      [47, 11],
+      [48, 12],
+    ] as [number, number][],
+  };
+
+  it('MRG-50: is all the imports, unless a wanderer trail is being browsed', () => {
+    expect(plannerFocusOf(3, own, frame, false)).toEqual({ key: '3:merge:14,15', points: frame.points });
+    expect(plannerFocusOf(3, own, frame, true)).toEqual({ key: 3, points: own });
+    expect(plannerFocusOf(3, own, null, false)).toEqual({ key: 3, points: own });
+  });
+
+  it('MRG-51: gives way to a place searched for, until another import joins', () => {
+    const { result, rerender } = renderHook(
+      ({ merge }) => {
+        const focus = plannerFocusOf(3, own, merge, false);
+        return useMapLocationSearch(focus.key, focus.points);
+      },
+      { initialProps: { merge: frame } }
+    );
+    act(() => result.current.locationSearch.onChange({ name: 'Hut', lat: 47.4, lng: 10.9 }));
+    expect(result.current.mapFocusPoints).toEqual([[47.4, 10.9]]);
+    rerender({ merge: { ...frame, key: 'merge:14,15,16' } });
+    expect(result.current.mapFocusPoints).toEqual(frame.points);
   });
 });

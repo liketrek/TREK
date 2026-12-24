@@ -1,4 +1,5 @@
 import { AlertTriangle, ArrowDown, ArrowLeftRight, ArrowUp, Plus, X } from 'lucide-react';
+import { useState } from 'react';
 import { useTranslation } from '../../../i18n';
 import { useSettingsStore } from '../../../store/settingsStore';
 import { formatDistance } from '../../../utils/units';
@@ -29,11 +30,20 @@ function GapNote({ metres }: { metres: number }) {
 /**
  * In an import's editable-version card: the other imports of the trip that can
  * be planned together with it, and those chosen so far, in the order the tour
- * runs through them. The first is the import shown; it can move but not leave.
+ * runs through them. The import shown can move but not leave. Until asked for,
+ * the card holds one button, as a trip can have many imports.
  */
 export default function TourMergeList({ merge }: { merge: MergePieces }) {
   const { t } = useTranslation();
-  if (!merge.merging && merge.candidates.length === 0 && !merge.budgetSpent) return null;
+  const [open, setOpen] = useState(false);
+  if (!merge.merging && merge.candidates.length === 0) return null;
+  if (!merge.merging && !open) {
+    return (
+      <CardAction onClick={() => setOpen(true)} icon={<Plus size={12} strokeWidth={2.2} />}>
+        {t('tours.conversion.mergeTitle')}
+      </CardAction>
+    );
+  }
   const last = merge.pieces.length - 1;
   return (
     <section
@@ -98,7 +108,7 @@ export default function TourMergeList({ merge }: { merge: MergePieces }) {
         </p>
       )}
       {merge.candidates.length > 0 && (
-        <div className="flex flex-wrap gap-1.5" data-testid="merge-candidates">
+        <div className="flex max-h-44 flex-wrap gap-1.5 overflow-y-auto p-px" data-testid="merge-candidates">
           {merge.candidates.map((tour) => (
             <CardAction
               key={tour.place_id}

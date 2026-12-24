@@ -1,4 +1,4 @@
-import type { TourListItem } from '@trek/shared';
+import type { TourListItem, TourMaxHikingDifficulty } from '@trek/shared';
 import { useCallback, useMemo, useState } from 'react';
 import { useTripStore } from '../../../store/tripStore';
 import type { Place } from '../../../types';
@@ -7,8 +7,8 @@ import type { TrackPoint } from './gpxConversion';
 import {
   gapsBetween,
   largeGaps,
-  maxPiecesFor,
   mergeFrame,
+  minPointsOf,
   pieceTrack,
   shouldReverse,
   withPieceMoved,
@@ -31,22 +31,27 @@ export function useMergeSource(
   tours: readonly TourListItem[],
   places: readonly Pick<Place, 'id' | 'route_geometry'>[]
 ) {
-  return useMemo<MergeSource>(
-    () => ({
+  return useMemo<MergeSource>(() => {
+    const read = new Map<string, TrackPoint[] | null>();
+    return {
       tours,
       trackOf: (placeId) => {
         const byId = (item: Pick<Place, 'id'>) => item.id === placeId;
-        const place = useTripStore.getState().places.find(byId) ?? places.find(byId);
-        const line = analyzeRouteGeometry(place?.route_geometry)?.routeCoordinates;
-        return line ? line.map(([lat, lng]) => ({ lat, lng })) : null;
+        const geometry = (useTripStore.getState().places.find(byId) ?? places.find(byId))?.route_geometry;
+        if (!geometry) return null;
+        const known = read.get(geometry);
+        if (known !== undefined) return known;
+        const line = analyzeRouteGeometry(geometry)?.routeCoordinates;
+        const track = line ? line.map(([lat, lng]) => ({ lat, lng })) : null;
+        read.set(geometry, track);
+        return track;
       },
-    }),
-    [places, tours]
-  );
+    };
+  }, [places, tours]);
 }
 
 /** The import shown, as the first piece of a merge. */
-export interface MergeOwner {
+interface MergeOwner {
   tour: TourListItem | null;
   track: readonly TrackPoint[] | null;
 }
@@ -57,16 +62,26 @@ interface PieceState {
   pieces: TrackPiece[];
 }
 
-/** The imports that can join this one: tracks of the same kind of tour in the same trip, not yet in. */
+/** Whether one router can plan both: imports of the same type and, for a ride or a run, the same profile. */
+function plansWith(tour: TourListItem, owner: TourListItem): boolean {
+  if (tour.has_waypoints !== false || tour.tour_type !== owner.tour_type) return false;
+  if (owner.tour_type === 'bike') return (tour.bike_profile ?? 'touring') === (owner.bike_profile ?? 'touring');
+  if (owner.tour_type === 'run') return (tour.run_profile ?? 'running') === (owner.run_profile ?? 'running');
+  return true;
+}
+
+function gradeOf(tour: TourListItem): TourMaxHikingDifficulty | null {
+  return (tour.max_hiking_difficulty ?? null) as TourMaxHikingDifficulty | null;
+}
+
+/** The imports that can join this one: tracks this device has, of the same kind of tour in the same trip, not yet in. */
 function candidatesOf(source: MergeSource | undefined, owner: TourListItem | null, taken: ReadonlySet<number>) {
   if (!source || !owner) return [];
-  return source.tours.filter(
-    (tour) =>
-      tour.has_waypoints === false &&
-      tour.tour_type === owner.tour_type &&
-      tour.place_id !== owner.place_id &&
-      !taken.has(tour.place_id)
-  );
+  return source.tours.flatMap((tour) => {
+    if (tour.place_id === owner.place_id || taken.has(tour.place_id) || !plansWith(tour, owner)) return [];
+    const track = source.trackOf(tour.place_id);
+    return track && track.length >= 2 ? [{ tour, points: minPointsOf(track) }] : [];
+  });
 }
 
 /**
@@ -80,15 +95,13 @@ function livePieces(stored: readonly TrackPiece[], owner: MergeOwner, source: Me
   const live: TrackPiece[] = [];
   for (const piece of stored) {
     if (piece.placeId === ownerTour.place_id) {
-      live.push({ ...piece, name: ownerTour.name, track: owner.track });
+      live.push({ ...piece, name: ownerTour.name, track: owner.track, maxDifficulty: gradeOf(ownerTour) });
       continue;
     }
-    const tour = source.tours.find(
-      (item) =>
-        item.place_id === piece.placeId && item.has_waypoints === false && item.tour_type === ownerTour.tour_type
-    );
+    const tour = source.tours.find((item) => item.place_id === piece.placeId && plansWith(item, ownerTour));
     const track = tour ? source.trackOf(piece.placeId) : null;
-    if (tour && track && track.length >= 2) live.push({ ...piece, name: tour.name, track });
+    if (tour && track && track.length >= 2)
+      live.push({ ...piece, name: tour.name, track, maxDifficulty: gradeOf(tour) });
   }
   return live;
 }
@@ -111,7 +124,7 @@ function piecesKey(pieces: readonly TrackPiece[]): string {
  * the import shown. The pieces are only a choice: nothing is stored, and any
  * change to them (`onChange`) makes an analysis made before stale. `budget`
  * is the control points the whole tour may have; no more pieces join than it
- * gives two points each.
+ * has points for.
  */
 export function useMergePieces(
   owner: MergeOwner,
@@ -130,18 +143,14 @@ export function useMergePieces(
   );
   const merging = live.length > 1;
   const pieces = useMemo(() => (merging ? live : []), [live, merging]);
-  /** No further piece fits the budget: the import shown counts as one before any joins it. */
-  const full = Math.max(pieces.length, 1) >= maxPiecesFor(budget);
-
-  const candidates = useMemo(
-    () => (full ? [] : candidatesOf(source, ownerTour, new Set(pieces.map((piece) => piece.placeId)))),
-    [full, source, ownerTour, pieces]
-  );
-  /** Whether other imports could join but the budget is spent: the list says so instead of offering them. */
-  const budgetSpent = useMemo(
-    () => full && candidatesOf(source, ownerTour, new Set(pieces.map((piece) => piece.placeId))).length > 0,
-    [full, source, ownerTour, pieces]
-  );
+  /** The imports the budget still has points for, and whether others are left out because it has not. */
+  const { candidates, budgetSpent } = useMemo(() => {
+    const taken = pieces.length ? pieces.map((piece) => piece.track) : ownerTrack ? [ownerTrack] : [];
+    const left = budget - taken.reduce((sum, track) => sum + minPointsOf(track), 0);
+    const others = candidatesOf(source, ownerTour, new Set(pieces.map((piece) => piece.placeId)));
+    const fitting = others.filter(({ points }) => points <= left).map(({ tour }) => tour);
+    return { candidates: fitting, budgetSpent: fitting.length < others.length };
+  }, [budget, source, ownerTour, ownerTrack, pieces]);
 
   const change = useCallback(
     (next: TrackPiece[]) => {
@@ -151,6 +160,8 @@ export function useMergePieces(
     },
     [onChange, ownerTour]
   );
+
+  const clear = useCallback(() => setState(null), []);
 
   /** Adds an import after the last piece, turned to run on from where that one ends. */
   const add = useCallback(
@@ -219,8 +230,25 @@ export function useMergePieces(
       remove,
       move,
       flip,
+      clear,
     }),
-    [ownerPlaceId, pieces, merging, key, candidates, budgetSpent, gapsM, large, lines, frame, add, remove, move, flip]
+    [
+      ownerPlaceId,
+      pieces,
+      merging,
+      key,
+      candidates,
+      budgetSpent,
+      gapsM,
+      large,
+      lines,
+      frame,
+      add,
+      remove,
+      move,
+      flip,
+      clear,
+    ]
   );
 }
 
