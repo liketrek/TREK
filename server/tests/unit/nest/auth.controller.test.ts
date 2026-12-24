@@ -641,7 +641,9 @@ describe('AuthController (authenticated)', () => {
         req,
       ),
     ).toEqual({ success: true });
-    expect(writeAudit).toHaveBeenCalledWith(expect.objectContaining({ action: 'user.account_delete' }));
+    expect(writeAudit).toHaveBeenCalledWith(
+      expect.objectContaining({ action: 'user.account_delete', details: { email: 'u@example.test' } }),
+    );
   });
 
   it('maps-key + api-keys pass straight through to the service', async () => {

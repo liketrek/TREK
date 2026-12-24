@@ -1,6 +1,6 @@
 /**
  * Unit tests for the DI-native audit domain — AUDIT-SVC-001 through
- * AUDIT-SVC-019 (001–007 are the getClientIp cases moved 1:1 from the legacy
+ * AUDIT-SVC-022 (001–007 are the getClientIp cases moved 1:1 from the legacy
  * tests/unit/services/auditLog.test.ts, which had no case IDs — the IDs are
  * introduced with the move; 008–014, 018, 019 cover writeAudit over a real
  * in-memory SQLite DB through AuditLogRepository/UsersRepository, which the
@@ -228,6 +228,14 @@ describe('writeAudit', () => {
     expect(logInfo).toHaveBeenCalledWith(expect.stringContaining('uid:1 logged in'));
     expect(logError).toHaveBeenCalledWith(expect.stringContaining('Audit email lookup ran with no request context'));
     spy.mockRestore();
+  });
+
+  it('AUDIT-SVC-022: an action by an account that is gone is still recorded, without the user id (#3496)', async () => {
+    await svc.writeAudit({ userId: 7, action: 'backup.restore', resource: 'backup.zip', ip: '1.2.3.4' });
+    const row = await auditRow();
+    expect({ user_id: row.user_id, resource: row.resource }).toEqual({ user_id: null, resource: 'backup.zip' });
+    expect(logInfo).toHaveBeenCalledWith('uid:7 backup.restore ip=1.2.3.4');
+    expect(logError).not.toHaveBeenCalled();
   });
 
   it('AUDIT-SVC-018: settings.api_keys_update names the changed keys and nothing else (#1939)', async () => {
