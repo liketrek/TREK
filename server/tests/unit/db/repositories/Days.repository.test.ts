@@ -120,13 +120,17 @@ describe('DaysRepository — Task 2 additions', () => {
     expect(await days.findById(999999)).toBeUndefined();
   });
 
-  it('DAYREPO-011: updateNotesAndTitle writes both columns verbatim (the presence-sentinel decision itself lives in the service)', async () => {
+  it('DAYREPO-011: updateNotesAndTitle writes the named columns verbatim and leaves the others (the presence-sentinel decision itself lives in the service)', async () => {
     const { user } = createUser(testDb);
     const trip = createTrip(testDb, user.id);
     const day = createDay(testDb, trip.id);
-    await days.updateNotesAndTitle(day.id, 'Walking day', 'Arrival');
+    await days.updateNotesAndTitle(day.id, { notes: 'Walking day', title: 'Arrival' });
     expect(await days.findById(day.id)).toMatchObject({ notes: 'Walking day', title: 'Arrival' });
-    await days.updateNotesAndTitle(day.id, null, null);
+    await days.updateNotesAndTitle(day.id, { notes: null });
+    expect(await days.findById(day.id)).toMatchObject({ notes: null, title: 'Arrival' });
+    await days.updateNotesAndTitle(day.id, { title: null });
+    expect(await days.findById(day.id)).toMatchObject({ notes: null, title: null });
+    await days.updateNotesAndTitle(day.id, {});
     expect(await days.findById(day.id)).toMatchObject({ notes: null, title: null });
   });
 
@@ -216,7 +220,7 @@ describe('DaysRepository — Task 2 additions', () => {
     const trip = createTrip(testDb, user.id);
     const day = createDay(testDb, trip.id);
     await t.repo(Days).find({}, { disableIdentityMap: false }); // populate the identity map with the managed `day` entity
-    await days.updateNotesAndTitle(day.id, 'Fresh notes', null);
+    await days.updateNotesAndTitle(day.id, { notes: 'Fresh notes' });
     expect(await days.findById(day.id)).toMatchObject({ notes: 'Fresh notes' });
   });
 

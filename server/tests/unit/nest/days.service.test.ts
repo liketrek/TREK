@@ -322,7 +322,7 @@ describe('update', () => {
     const { user } = createUser(testDb);
     const trip = createTrip(testDb, user.id);
     const day = createDay(testDb, trip.id) as any;
-    const updated = (await svc.update(day.id, day, { notes: 'Updated notes' })) as any;
+    const updated = (await svc.update(day.id, { notes: 'Updated notes' })) as any;
     expect(updated.notes).toBe('Updated notes');
     expect(Array.isArray(updated.assignments)).toBe(true);
   });
@@ -331,7 +331,7 @@ describe('update', () => {
     const { user } = createUser(testDb);
     const trip = createTrip(testDb, user.id);
     const day = createDay(testDb, trip.id) as any;
-    const updated = (await svc.update(day.id, day, { title: 'Day 1 - City Tour' })) as any;
+    const updated = (await svc.update(day.id, { title: 'Day 1 - City Tour' })) as any;
     expect(updated.title).toBe('Day 1 - City Tour');
   });
 });
@@ -450,13 +450,13 @@ describe('quirk fixes', () => {
     // Typed as the domain Day, not as the factory's row shape: the variable is
     // rebound to what update() returns, and only Day carries `notes`.
     let day: Day = createDay(testDb, trip.id);
-    day = await svc.update(day.id, day, { notes: 'Walking day' });
-    day = await svc.update(day.id, day, { title: 'Arrival' });
+    day = await svc.update(day.id, { notes: 'Walking day' });
+    day = await svc.update(day.id, { title: 'Arrival' });
     expect(day).toMatchObject({ title: 'Arrival', notes: 'Walking day' });
-    day = await svc.update(day.id, day, { notes: 'Museum day' });
+    day = await svc.update(day.id, { notes: 'Museum day' });
     expect(day).toMatchObject({ title: 'Arrival', notes: 'Museum day' });
     // A present key still clears via the legacy falsy coercion.
-    day = await svc.update(day.id, day, { notes: '' });
+    day = await svc.update(day.id, { notes: '' });
     expect(day.notes).toBeNull();
     expect(day.title).toBe('Arrival');
   });
@@ -471,8 +471,8 @@ describe('quirk fixes', () => {
     const { user } = createUser(testDb);
     const trip = createTrip(testDb, user.id);
     let day: Day = createDay(testDb, trip.id);
-    day = await svc.update(day.id, day, { title: 'Arrival' });
-    day = await svc.update(day.id, day, { title: '' });
+    day = await svc.update(day.id, { title: 'Arrival' });
+    day = await svc.update(day.id, { title: '' });
     expect(day.title).toBe('');
     expect((await findRow(await orm(), Days, { id: day.id }))?.title).toBe('');
   });
@@ -1068,7 +1068,7 @@ describe('setDefaultTransportMode', () => {
     const { user } = createUser(testDb);
     const trip = createTrip(testDb, user.id);
     const day = createDay(testDb, trip.id, { title: 'Arrival' });
-    await svc.update(day.id, day as never, { notes: 'Keep me' });
+    await svc.update(day.id, { notes: 'Keep me' });
 
     const set = await svc.setDefaultTransportMode(day.id, 'walk');
     expect(set).toMatchObject({ default_transport_mode: 'walk', title: 'Arrival', notes: 'Keep me' });
@@ -1131,8 +1131,8 @@ describe('day shaping', () => {
 
     // The MCP update_day tool clears a title by sending null, which must reach
     // the column instead of being treated as "key absent, keep the old title".
-    const titled = await svc.update(day.id, day as never, { title: 'Crossing' });
-    expect(await svc.update(day.id, titled as never, { title: null })).toMatchObject({
+    const titled = await svc.update(day.id, { title: 'Crossing' });
+    expect(await svc.update(day.id, { title: null })).toMatchObject({
       title: null,
       notes: 'Ferry to the island',
     });

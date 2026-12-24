@@ -70,12 +70,11 @@ export class DaysMcp {
   async updateDay({ tripId, dayId, ...fields }: { tripId: number; dayId: number } & DayUpdateRequest, ctx: McpContext) {
     if (!(await this.days.verifyTripAccess(tripId, ctx.userId))) return noAccess();
     if (!(await this.guards.hasTripPermission('day_edit', tripId, ctx.userId))) return permissionDenied();
-    const current = await this.days.getDay(dayId, tripId);
-    if (!current) return errorResult('Day not found.');
+    if (!(await this.days.getDay(dayId, tripId))) return errorResult('Day not found.');
     // The rest spread carries only the keys the caller actually sent, which is
     // what update()'s presence sentinels need: naming the two fields here would
     // hand it an undefined notes on a title-only call and wipe the day's notes.
-    const updated = await this.days.update(dayId, current, fields);
+    const updated = await this.days.update(dayId, fields);
     this.guards.safeBroadcast(tripId, 'day:updated', { day: updated });
     return ok({ day: updated });
   }

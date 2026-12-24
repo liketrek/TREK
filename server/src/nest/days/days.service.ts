@@ -353,21 +353,17 @@ export class DaysService {
     return await this.daysRepo.findInTrip(dayId, tid);
   }
 
-  async update(
-    id: string | number,
-    current: { notes?: string | null; title?: string | null },
-    fields: { notes?: string; title?: string | null },
-  ) {
+  async update(id: string | number, fields: { notes?: string; title?: string | null }) {
     const dayId = toRowId(id)!;
-    // Both columns use the presence sentinel: an absent key preserves the
-    // current value (the legacy version always wrote notes, so setting a title
-    // silently wiped the day's notes — the client sends the two fields in
-    // separate requests). Note the asymmetry: `notes` falls back through `||`
-    // (an empty string clears too), `title` through `??` (only null/undefined
-    // clear) — both byte-identical to the legacy statement's own coercions.
-    const notes = 'notes' in fields ? fields.notes || null : (current.notes ?? null);
-    const title = 'title' in fields ? (fields.title ?? null) : (current.title ?? null);
-    await this.daysRepo.updateNotesAndTitle(dayId, notes, title);
+    // Both columns use the presence sentinel: an absent key leaves its column
+    // out of the write, so it keeps what another member may be saving right now
+    // (the client sends the two fields in separate requests, #3504). Note the
+    // asymmetry: `notes` falls back through `||` (an empty string clears too),
+    // `title` through `??` (only null/undefined clear).
+    await this.daysRepo.updateNotesAndTitle(dayId, {
+      ...('notes' in fields ? { notes: fields.notes || null } : {}),
+      ...('title' in fields ? { title: fields.title ?? null } : {}),
+    });
     const updatedDay = (await this.daysRepo.findById(dayId))!;
     return { ...updatedDay, assignments: await this.getAssignmentsForDay(dayId) };
   }

@@ -59,11 +59,10 @@ export class DayNotesController {
     @Body() body: DayNoteUpdateDto,
     @Headers('x-socket-id') socketId?: string,
   ) {
-    const current = await this.notes.getNote(id, dayId, tripId);
-    if (!current) {
+    if (!(await this.notes.getNote(id, dayId, tripId))) {
       throw new HttpException({ error: 'Note not found' }, 404);
     }
-    const note = await this.notes.update(id, current as never, {
+    const note = await this.notes.update(id, {
       text: body.text,
       time: body.time,
       icon: body.icon,

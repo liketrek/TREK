@@ -6,7 +6,7 @@
     "@typescript-eslint/no-unsafe-function-type": 1,
     "@typescript-eslint/no-unused-vars": 34,
     "no-await-in-loop": 553,
-    "no-console": 228,
+    "no-console": 227,
     "no-empty": 6
   },
   "suppressed": {

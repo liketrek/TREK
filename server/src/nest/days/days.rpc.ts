@@ -63,9 +63,8 @@ export class DaysRpc {
     if (!parsed.success) throw new BadParams(`invalid day: ${schemaMessage(parsed.error)}`);
     await this.guards.requireTripEdit(tripId, actor, DAY_EDIT_ACTION);
     // getDay scopes the row to the trip before the write touches it.
-    const current = await this.days.getDay(dayId, tripId);
-    if (!current) throw new ForbiddenResource(`no day ${dayId} on trip ${tripId}`);
-    const day = await this.days.update(dayId, current, parsed.data as { notes?: string; title?: string | null });
+    if (!(await this.days.getDay(dayId, tripId))) throw new ForbiddenResource(`no day ${dayId} on trip ${tripId}`);
+    const day = await this.days.update(dayId, parsed.data as { notes?: string; title?: string | null });
     this.realtime.broadcast(tripId, 'day:updated', { day });
     return day;
   }

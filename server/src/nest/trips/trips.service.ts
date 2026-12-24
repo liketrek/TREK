@@ -432,6 +432,19 @@ export class TripsService {
    * are one transaction, so a failing `generateDays` or booking resync leaves all of them as they were.
    */
   async updateTrip(tripId: string | number, userId: number, data: UpdateTripData, userRole: string, rebase: CurrencyRebase | null = null): Promise<UpdateTripResult> {
+    const { vacayId, oldCover, ...written } = await this.uow.transactional(() => this.writeUpdate(tripId, userId, data, userRole, rebase));
+    if (vacayId !== undefined) await this.vacay.notifyPlanUsers(vacayId, undefined);
+    if (data.cover_image !== undefined && data.cover_image !== oldCover) await this.release.releaseValues([oldCover]);
+
+    // TP29 — every caller of updateTrip has already passed an access check for
+    // this exact trip (canAccessTrip / requireTripEdit), so the access
+    // predicate `findForViewer` applies is always trivially satisfied here —
+    // same reasoning as `create`'s TP19 re-select above.
+    return { updatedTrip: await this.tripsRepo.findForViewer(tripId, userId), ...written };
+  }
+
+  /** updateTrip's writes. The row is read in their transaction, so a field the request leaves out keeps a concurrent edit (#3504). */
+  private async writeUpdate(tripId: string | number, userId: number, data: UpdateTripData, userRole: string, rebase: CurrencyRebase | null) {
     const trip = await this.tripsRepo.findRaw(tripId); // TP24
     if (!trip) throw new NotFoundError('Trip not found');
 
@@ -439,7 +452,8 @@ export class TripsService {
     const { add_tags, remove_tags, date_shift_mode, ...details } = data;
     const patchTags = !!(add_tags?.length || remove_tags?.length);
     const onlyPatchingTags = patchTags && Object.values(details).every(value => value === undefined);
-    let tags = data.tags === undefined ? undefined : uniqueTripTags(data.tags);
+    const newTags = data.tags === undefined ? undefined : uniqueTripTags(data.tags);
+    const tags = patchTags ? patchTripTags(trip.tags ?? [], add_tags, remove_tags) : newTags;
     const { newStart, newEnd, dayCount, regenerate } = this.resolveRange(trip, data);
 
     const newTitle = title || trip.title;
@@ -461,67 +475,56 @@ export class TripsService {
     let removedDays: DayGridRemoval[] = [];
     let boundaries: RoadtripDayBoundary[] | null = null; // the road trip day boundaries, when they moved with their days
     let vacayId: number | undefined; // the vacay plan whose leave days moved along (#2604)
-    await this.uow.transactional(async () => {
-      if (patchTags) {
-        // Read within the serialized write transaction so concurrent tag edits
-        // merge against the latest tags and keep each other's changes.
-        const current = (await this.tripsRepo.findRaw(tripIdNum))?.tags ?? [];
-        tags = patchTripTags(current, add_tags, remove_tags);
-      }
-
-      // Before the row: the rebase reads the outgoing currency off it (#1543).
-      if (rebase) await this.budget.applyCurrencyRebase(tripId, rebase);
-      await this.tripsRepo.updateTripRow(tripIdNum, onlyPatchingTags ? { tags } : { // TP25
-        title: newTitle,
-        description: newDesc ?? null,
-        ...(tags === undefined ? {} : { tags }),
-        start_date: newStart || null,
-        end_date: newEnd || null,
-        currency: newCurrency,
-        // Task 7 security review L1 (absorbed here): `newArchived` is already
-        // `trip.is_archived` verbatim when `data.is_archived` was never sent —
-        // the legacy statement bound that value AS-IS, including a stored
-        // `NULL`. A `?? 0` fold here would write `0` in that case instead,
-        // silently un-nulling a column the caller never asked to change.
-        is_archived: newArchived,
-        cover_image: newCover ?? null,
-        reminder_days: newReminder,
-        costs_mode: newCostsMode,
-      });
-
-      if (regenerate) {
-        // Accommodations have no absolute date columns, so their pre-change dates must be
-        // snapshotted before generateDays re-dates the day rows in place.
-        const prevDays = await this.daysRepo.listOrderedForReorder(tripIdNum); // TP26
-        const prevDateByDayId = new Map(prevDays.map(d => [d.id, d.date]));
-        // Unless everything shifts, a range that still holds every day (one more day
-        // before the start or after the end) leaves each day, and all on it, on its
-        // date (#3119); only a moved or shorter range re-dates the days by position.
-        const shiftAll = date_shift_mode === 'shift_all';
-        const grid = await this.generateDays(tripId, newStart || null, newEnd || null, dayCount, !shiftAll);
-        removedDays = grid.removed;
-        boundaries = grid.boundaries;
-        const newDays = await this.daysRepo.listOrderedForReorder(tripIdNum); // TP27
-        const newDateByDayId = new Map(newDays.map(d => [d.id, d.date]));
-        // The owner's leave days follow the plan, not the new start (#3119).
-        const leaveStart = leaveStartFor(trip.start_date, prevDays, newDateByDayId, newStart);
-        if (trip.start_date && trip.end_date && leaveStart && leaveStart !== trip.start_date)
-          vacayId = await this.vacay.shiftOwnerEntriesForTripWindow(trip.user_id, trip.start_date, trip.end_date, leaveStart);
-        if (shiftAll) {
-          // Explicit "shift everything": bookings stay glued to their (re-dated) day rows,
-          // so re-stamp reservation_time to follow — same rules as reorderDays/insertDay.
-          await this.days.restampReservationDates(tripIdNum, prevDateByDayId, newDateByDayId);
-        } else {
-          // Default: generateDays re-dates day rows positionally; re-anchor dated bookings to
-          // the day matching their absolute reservation_time, and accommodations (+ their
-          // linked hotel reservations) to the days now holding their pre-change dates (#1288).
-          await this.reservations.resyncReservationDays(tripId);
-          await this.days.resyncAccommodationDays(tripIdNum, prevDateByDayId);
-        }
-      }
+    // Before the row: the rebase reads the outgoing currency off it (#1543).
+    if (rebase) await this.budget.applyCurrencyRebase(tripId, rebase);
+    await this.tripsRepo.updateTripRow(tripIdNum, onlyPatchingTags ? { tags } : { // TP25
+      title: newTitle,
+      description: newDesc ?? null,
+      ...(tags === undefined ? {} : { tags }),
+      start_date: newStart || null,
+      end_date: newEnd || null,
+      currency: newCurrency,
+      // Task 7 security review L1 (absorbed here): `newArchived` is already
+      // `trip.is_archived` verbatim when `data.is_archived` was never sent —
+      // the legacy statement bound that value AS-IS, including a stored
+      // `NULL`. A `?? 0` fold here would write `0` in that case instead,
+      // silently un-nulling a column the caller never asked to change.
+      is_archived: newArchived,
+      cover_image: newCover ?? null,
+      reminder_days: newReminder,
+      costs_mode: newCostsMode,
     });
-    if (vacayId !== undefined) await this.vacay.notifyPlanUsers(vacayId, undefined);
-    if (cover_image !== undefined && cover_image !== trip.cover_image) await this.release.releaseValues([trip.cover_image]);
+
+    if (regenerate) {
+      // Accommodations have no absolute date columns, so their pre-change dates must be
+      // snapshotted before generateDays re-dates the day rows in place.
+      const prevDays = await this.daysRepo.listOrderedForReorder(tripIdNum); // TP26
+      const prevDateByDayId = new Map(prevDays.map(d => [d.id, d.date]));
+      // Unless everything shifts, a range that still holds every day (one more day
+      // before the start or after the end) leaves each day, and all on it, on its
+      // date (#3119); only a moved or shorter range re-dates the days by position.
+      const shiftAll = date_shift_mode === 'shift_all';
+      const grid = await this.generateDays(tripId, newStart || null, newEnd || null, dayCount, !shiftAll);
+      removedDays = grid.removed;
+      boundaries = grid.boundaries;
+      const newDays = await this.daysRepo.listOrderedForReorder(tripIdNum); // TP27
+      const newDateByDayId = new Map(newDays.map(d => [d.id, d.date]));
+      // The owner's leave days follow the plan, not the new start (#3119).
+      const leaveStart = leaveStartFor(trip.start_date, prevDays, newDateByDayId, newStart);
+      if (trip.start_date && trip.end_date && leaveStart && leaveStart !== trip.start_date)
+        vacayId = await this.vacay.shiftOwnerEntriesForTripWindow(trip.user_id, trip.start_date, trip.end_date, leaveStart);
+      if (shiftAll) {
+        // Explicit "shift everything": bookings stay glued to their (re-dated) day rows,
+        // so re-stamp reservation_time to follow — same rules as reorderDays/insertDay.
+        await this.days.restampReservationDates(tripIdNum, prevDateByDayId, newDateByDayId);
+      } else {
+        // Default: generateDays re-dates day rows positionally; re-anchor dated bookings to
+        // the day matching their absolute reservation_time, and accommodations (+ their
+        // linked hotel reservations) to the days now holding their pre-change dates (#1288).
+        await this.reservations.resyncReservationDays(tripId);
+        await this.days.resyncAccommodationDays(tripIdNum, prevDateByDayId);
+      }
+    }
 
     const changes: Record<string, unknown> = {};
     if (title && title !== trip.title) changes.title = title;
@@ -538,13 +541,7 @@ export class TripsService {
       ownerEmail = (await this.em.getRepository(Users).getEmail(trip.user_id)) ?? undefined; // TP28
     }
 
-    // TP29 — every caller of updateTrip has already passed an access check for
-    // this exact trip (canAccessTrip / requireTripEdit), so the access
-    // predicate `findForViewer` applies is always trivially satisfied here —
-    // same reasoning as `create`'s TP19 re-select above.
-    const updatedTrip = await this.tripsRepo.findForViewer(tripId, userId);
-
-    return { updatedTrip, changes, isAdminEdit, ownerEmail, newTitle, newReminder, oldReminder, removedDays, boundaries };
+    return { vacayId, oldCover: trip.cover_image, changes, isAdminEdit, ownerEmail, newTitle, newReminder, oldReminder, removedDays, boundaries };
   }
 
   /**
@@ -612,7 +609,9 @@ export class TripsService {
 
   /** TP35 — `TripsRepository.setCoverImage`. */
   async updateCoverImage(tripId: string | number, coverUrl: string): Promise<void> {
-    await this.tripsRepo.setCoverImage(Number(tripId), coverUrl); // safe: only called after `getRaw`/`getOwner` matched the same id through the raw-bind seam
+    // In a transaction for its write lock: an update of the trip that is under way writes the whole row.
+    // The id is safe: only called after `getRaw`/`getOwner` matched the same one through the raw-bind seam.
+    await this.uow.transactional(() => this.tripsRepo.setCoverImage(Number(tripId), coverUrl));
   }
 
   // ── Copy / duplicate ─────────────────────────────────────────────────────

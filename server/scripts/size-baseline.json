@@ -15,6 +15,6 @@
   "src/nest/places/places.service.ts": 1507,
   "src/nest/plugins/plugin-runtime.service.ts": 1456,
   "src/nest/plugins/runtime/plugin-sdk.ts": 1093,
-  "src/nest/reservations/reservations.service.ts": 1159,
-  "src/nest/vacay/vacay.service.ts": 1391
+  "src/nest/reservations/reservations.service.ts": 1152,
+  "src/nest/vacay/vacay.service.ts": 1390
 }

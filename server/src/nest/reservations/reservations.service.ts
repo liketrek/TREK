@@ -20,6 +20,7 @@ import { ADDON_IDS } from '../../addons';
 import { isDerivedCostCategory, typeToCostCategory } from '@trek/shared';
 import { NotificationsService } from '../notifications/notifications.service';
 import { AccommodationsService, noStayMirror, type AccommodationMirror } from '../accommodations/accommodations.service';
+import { DomainError } from '../common/domain-error';
 import { toRowId, legacyBoundIntegerText } from '../common/row-id';
 import { Reservations } from '../../db/entities/Reservations.entity';
 import type { ReservationsRepository } from '../../db/repositories/Reservations.repository';
@@ -566,9 +567,10 @@ export class ReservationsService {
   }
 
   /** update and the linked cost it moves, as one write, the way createWithCost is. */
-  async updateWithCost(id: string, tripId: string, data: UpdateReservationData, current: Reservation, entry: BudgetEntry) {
+  async updateWithCost(id: string, tripId: string, data: UpdateReservationData, seen: Reservation, entry: BudgetEntry) {
     const costEvents: CostEvent[] = [];
     const { stayMirror, ...written } = await this.uow.transactional(async () => {
+      const current = await this.readAgain(seen, tripId);
       const done = await this.updateInTx(id, tripId, data, current);
       if (await this.costsOn(tripId)) await this.syncBudgetOnUpdate(tripId, id, data.title ?? '', data.type, current.title, current.type ?? undefined, await this.dated(entry, done.reservation), undefined, costEvents);
       return done;
@@ -768,10 +770,20 @@ export class ReservationsService {
 
   /** The accommodation upsert, the reservation update, the endpoint replace
    *  and the metadata sync are one logical write — all-or-nothing. */
-  async update(id: string | number, tripId: string | number, data: UpdateReservationData, current: Reservation): Promise<{ reservation: ReservationRow; accommodationChanged: boolean }> {
-    const { stayMirror, ...written } = await this.uow.transactional(() => this.updateInTx(id, tripId, data, current));
+  async update(id: string | number, tripId: string | number, data: UpdateReservationData, seen: Reservation): Promise<{ reservation: ReservationRow; accommodationChanged: boolean }> {
+    const { stayMirror, ...written } = await this.uow.transactional(async () => this.updateInTx(id, tripId, data, await this.readAgain(seen, tripId)));
     await this.announceStayMirror(tripId, stayMirror);
     return written;
+  }
+
+  /**
+   * The booking an edit starts from, read under its write lock: what the request leaves out is filled from
+   * this row, and the one the caller saw may miss another member's edit since (#3504).
+   */
+  private async readAgain(seen: Reservation, tripId: string | number): Promise<Reservation> {
+    const current = await this.getReservation(seen.id, tripId);
+    if (!current) throw new DomainError(404, 'Reservation not found');
+    return current;
   }
 
   private async updateInTx(id: string | number, tripId: string | number, data: UpdateReservationData, current: Reservation) {
@@ -787,32 +799,14 @@ export class ReservationsService {
 
     // Update or create accommodation for hotel reservations.
     //
-    // `resolvedAccId` deliberately keeps BOTH shapes alive, exactly as the
-    // legacy code's own type lie did at runtime (`Reservation
-    // .accommodation_id` claimed `number` while the raw row underneath was
-    // always the TEXT column's string; `UpdateReservationData.accommodation_id`
-    // carries the same lie for the INCOMING payload — the wire schema is
-    // `z.union([z.number(), z.string()])`, so a string reaches here despite
-    // the declared `number` type): when the payload names `accommodation_id`
-    // it is USER INPUT and goes through `toRowId` (L2, Plan 3d Task 7
-    // review — `Number('0x1')` used to coerce a hex-spelled link and pass
-    // the existence check below where the legacy raw-bind statement's own
-    // affinity never would; `toRowId` returns `null` for any non-canonical
-    // shape, including a `'1.0'`/`' 1'` string — an ACCEPTED rule-15
-    // narrowing here, since a payload value is untrusted input, unlike the
-    // fallback below); when it falls back to `current.accommodation_id` it
-    // is the UNCONVERTED string this reservation already stored (R2 — a
-    // `"14.0"`-shaped value must round-trip byte-identical through a no-op
-    // update, which running it through `toRowId` — or a `Number()`/
-    // `String()` round-trip — would break: `toRowId('14.0')` is `null`,
-    // which would silently drop the link on every edit that doesn't touch
-    // `accommodation_id`; OUR OWN previously-written data is not the input
-    // L2 is about). `accIdForRead(...)` below is the READ-only numeric form
-    // every repository call needs; the final write formats a genuine
-    // `number` through `legacyBoundIntegerText` (H1, Plan 3d Task 7 review —
-    // a bare `String(...)` stored `'<id>'`, not the legacy's REAL-bound
-    // `'<id>.0'`) and passes an already-string value through unchanged, a
-    // no-op.
+    // `resolvedAccId` deliberately keeps BOTH shapes alive: `Reservation.accommodation_id` claims `number`
+    // while the row underneath always holds the TEXT column's string, and the payload may carry a string
+    // too. A payload value is untrusted input and goes through `toRowId`, which answers null for any
+    // non-canonical spelling (`'0x1'`, `'1.0'`, `' 1'`). The fallback `current.accommodation_id` is the
+    // UNCONVERTED string this booking already stored: `"14.0"` must survive an edit that does not touch
+    // it, and `toRowId('14.0')` is null, which would silently drop the link. `accIdForRead(...)` is the
+    // READ-only numeric form the repository calls need; the final write formats a genuine `number`
+    // through `legacyBoundIntegerText` (`'<id>.0'`) and passes an already stored string through unchanged.
     let resolvedAccId: number | string | null = accommodation_id !== undefined
       ? (accommodation_id == null ? null : toRowId(accommodation_id))
       : (current.accommodation_id ?? null);
@@ -944,8 +938,7 @@ export class ReservationsService {
       }
     }
 
-    // The caller passed the pre-checked `current` row, so the re-select can't
-    // miss (legacy typed this any).
+    // `current` was read in this transaction, so the re-select can't miss.
     const reservation = (await this.getReservationWithJoins(id, tripId))!;
     return { reservation, accommodationChanged, accommodationCreated: !hadStay && Boolean(resolvedAccId), stayMirror };
   }

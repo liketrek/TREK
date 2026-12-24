@@ -62,8 +62,6 @@
   "src/nest/budget/budget.service.ts": 2,
   "src/nest/calendar/calendar.service.ts": 5,
   "src/nest/collections/collections.service.ts": 1,
-  "src/nest/day-notes/day-notes.mcp.ts": 1,
-  "src/nest/day-notes/day-notes.service.ts": 1,
   "src/nest/doc-sync/doc-sync.helpers.ts": 6,
   "src/nest/files/files.controller.ts": 1,
   "src/nest/integrations/airtrail.mapper.ts": 4,
