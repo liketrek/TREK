@@ -42,12 +42,27 @@ describe('GooglePlacesProvider', () => {
       .provider({ key: 'secret', source: 'instance', userId: 7 })
       .searchText('dom', 'de', { lat: 50, lng: 7, radius: 900000 });
     expect(places).toEqual([expect.objectContaining({ google_place_id: 'ChIJ1', name: 'Dom', source: 'google' })]);
+    // No userRatingCount in the payload: the record still carries the key, null.
+    expect(places[0].rating_count).toBeNull();
     expect(q.record).toHaveBeenCalledTimes(1);
     const [url, init] = fetchMock.mock.calls[0];
     expect(url).toBe('https://places.googleapis.com/v1/places:searchText');
     expect((init?.headers as Record<string, string>)['X-Goog-Api-Key']).toBe('secret');
     // Google caps the bias circle at 50 km and answers a wider one with a 400.
     expect(JSON.parse(String(init?.body)).locationBias.circle.radius).toBe(50000);
+  });
+
+  it('GPROV-002b: a text search asks for the rating count and answers it as rating_count', async () => {
+    const fetchMock = vi.fn(async (_url: string, _init?: RequestInit) =>
+      ok({ places: [{ id: 'ChIJ1', displayName: { text: 'Dom' }, rating: 4.6, userRatingCount: 3210 }] }),
+    );
+    vi.stubGlobal('fetch', fetchMock);
+    const { client: c } = client();
+    const places = await c.provider({ key: 'k', source: 'instance', userId: 1 }).searchText('dom');
+    const [, init] = fetchMock.mock.calls[0];
+    // The field has to be asked for, or the record below can never carry it.
+    expect((init?.headers as Record<string, string>)['X-Goog-FieldMask']).toContain('places.userRatingCount');
+    expect(places[0]).toMatchObject({ rating: 4.6, rating_count: 3210 });
   });
 
   it('GPROV-003: PLACES_API_BASE moves the call to the operator gateway, path untouched', async () => {
