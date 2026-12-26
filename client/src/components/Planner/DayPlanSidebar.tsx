@@ -7,7 +7,7 @@ declare global { interface Window { __dragData: DragDataPayload | null } }
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react'
 import { avatarSrc } from '../../utils/avatarSrc'
 import { safeHttpUrl } from '../../utils/safeUrl'
-import { ChevronDown, ChevronRight, ChevronUp, Compass, RotateCcw, ExternalLink, Pencil, GripVertical, Ticket, Plus, FileText, Trash2, Car, Hotel, Eraser, Route as RouteIcon, RouteOff, Bookmark, StickyNote, TramFront, Zap, MapPin, Globe } from 'lucide-react'
+import { ChevronDown, ChevronRight, ChevronUp, Compass, RotateCcw, ExternalLink, Pencil, GripVertical, Ticket, Plus, FileText, Trash2, Car, Hotel, Eraser, Route as RouteIcon, RouteOff, Bookmark, TramFront, Zap, MapPin, Globe } from 'lucide-react'
 import type { PlannedTransitLeg } from './transitLeg'
 import { useTransitLegPlanner } from './useTransitLegPlanner'
 import { useDayPlanDragState } from './useDayPlanDragState'
@@ -91,7 +91,7 @@ import { TourDayRowAvatar } from '../Tours/TourDayRowFacts'
 import { LockOverlay } from './LockOverlay'
 import { StopNumber } from './StopNumber'
 import { stopNumbersOfDay } from './stopNumbers'
-import { DayPlanPlaceSubline } from './DayPlanPlaceSubline'
+import { DayPlanPlaceSubline, DayPlanStopNote } from './DayPlanPlaceSubline'
 import { DAY_HEAD_DROP, DAY_HEAD_HOVER, DAY_HEAD_SELECTED, LOCKED_ROW, ROUTE_TOOL, ROW_ROUND } from './dayPlanSurfaces'
 import { PlanFlightLiveLine } from './flightLive/FlightLiveStrip'
 
@@ -1963,17 +1963,7 @@ const DayPlanSidebar = React.memo(function DayPlanSidebar(props: DayPlanSidebarP
                               <DayPlanPlaceSubline place={place} cat={cat} tourTimes={tourTimes} isTourPlace={!!isTourPlace} timeFormat={timeFormat} assignmentId={assignment.id} tourStageKey={assignment.tour_stage_key} />
                               {/* TIME-02: the tour's end runs past the start of the day's next timed item. */}
                               {dayRowTour && <TourOverrunLine overrun={dayItemOverrun(merged, idx, day.id, tourOfPlace)} />}
-                              {assignment.notes && (
-                                // Day-specific note on this stop (#2163) — one muted
-                                // caption line so the timeline shows the note exists
-                                // without swallowing the row.
-                                <Tooltip label={t('places.assignmentNotes')}>
-                                  <div className="mt-0.5 flex min-w-0 items-center gap-1 text-content-muted" style={fs(10.5)}>
-                                    <StickyNote size={10} strokeWidth={2} className="flex-none" />
-                                    <span className="truncate">{assignment.notes}</span>
-                                  </div>
-                                </Tooltip>
-                              )}
+                              {assignment.notes && <DayPlanStopNote text={assignment.notes} />}
                               {(() => {
                                 const linked = getAssignmentReservations(reservations, assignment.id)
                                 if (linked.length === 0) return null

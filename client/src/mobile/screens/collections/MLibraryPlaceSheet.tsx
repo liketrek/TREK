@@ -8,6 +8,7 @@ import { usePlaceRating } from '../../../components/Collections/usePlaceRating';
 import { usePlaceSheet } from '../../../components/Collections/usePlaceSheet';
 import { usePlaceTags } from '../../../components/Collections/usePlaceTags';
 import { getNavigationTargets, openNavigationTarget } from '../../../components/Planner/placeNavigation';
+import MarkdownText from '../../../components/shared/MarkdownText';
 import { NavigationMenu } from '../../../components/shared/NavigationMenu';
 import type { Category, TranslationFn } from '../../../types';
 import MIconBtn from '../../components/MIconBtn';
@@ -184,12 +185,9 @@ export default function MLibraryPlaceSheet({
             <PlaceRatingRow rating={rating} />
           </div>
           {description && (
-            <p
-              dir="auto"
-              className="m-0 mt-3 whitespace-pre-wrap rounded-xl bg-m-ic px-3 py-2.5 text-control leading-snug text-m-ink"
-            >
+            <MarkdownText className="mt-3 rounded-xl bg-m-ic px-3 py-2.5 text-control leading-snug text-m-ink">
               {description}
-            </p>
+            </MarkdownText>
           )}
           <MPlaceSheetTabs
             sheet={sheet}

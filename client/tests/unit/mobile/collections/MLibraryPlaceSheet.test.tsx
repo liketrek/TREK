@@ -1,4 +1,4 @@
-// FE-MOB-LIBPLACESHEET-001 to FE-MOB-LIBPLACESHEET-011: one place of All places on the phone,
+// FE-MOB-LIBPLACESHEET-001 to FE-MOB-LIBPLACESHEET-012: one place of All places on the phone,
 // in the one place view a list's place opens too.
 import type { PlacesLibraryDetailResponse } from '@trek/shared';
 import type { ComponentProps } from 'react';
@@ -161,6 +161,22 @@ describe('MLibraryPlaceSheet: the place', () => {
     expect(screen.getByTestId('rating-row')).toBeInTheDocument();
     expect(screen.getAllByRole('tab')).toHaveLength(5);
     expect(document.querySelector('[role="dialog"] img')).toHaveAttribute('src', '/uploads/cover.jpg');
+  });
+
+  it('FE-MOB-LIBPLACESHEET-012: the description reads as markdown, its links open in their own tab (#3521)', () => {
+    const data = fullDetail();
+    data.details = [
+      listDetail({
+        info: libraryInfo({
+          description: 'Ancient **arena**\n\n- north gate\n\n[tickets](https://example.com/tickets)',
+        }),
+      }),
+    ];
+    setup({ data });
+    expect(screen.getByText('arena').tagName).toBe('STRONG');
+    expect(screen.getByText('north gate').closest('li')).not.toBeNull();
+    expect(screen.getByRole('link', { name: 'tickets' })).toHaveAttribute('target', '_blank');
+    expect(screen.queryByText(/\*\*/)).toBeNull();
   });
 
   it('FE-MOB-LIBPLACESHEET-004: the tabs, the tags and the votes read the open place, and a save there reads it again', () => {

@@ -1,4 +1,4 @@
-// FE-COMP-LIBPLACEDETAIL-001 to FE-COMP-LIBPLACEDETAIL-012: one place of All places in the
+// FE-COMP-LIBPLACEDETAIL-001 to FE-COMP-LIBPLACEDETAIL-013: one place of All places in the
 // one place view of the desktop (a wide dialog: the place beside its tabs).
 import type { PlacesLibraryDetailResponse } from '@trek/shared';
 import type { ComponentProps } from 'react';
@@ -156,6 +156,22 @@ describe('LibraryPlaceDetail: the place', () => {
     expect(document.querySelector('.col-detail-cover-cat')).toBeNull();
     expect(screen.getByText('places.noCoordinates')).toBeInTheDocument();
     expect(screen.queryByText('placeSheet.noDescription')).toBeNull();
+  });
+
+  it('FE-COMP-LIBPLACEDETAIL-013: the description reads as markdown, its links open in their own tab (#3521)', () => {
+    const data = fullDetail();
+    data.details = [
+      listDetail({
+        info: libraryInfo({
+          description: 'Ancient **arena**\n\n- north gate\n\n[tickets](https://example.com/tickets)',
+        }),
+      }),
+    ];
+    setup({ data });
+    expect(screen.getByText('arena').tagName).toBe('STRONG');
+    expect(screen.getByText('north gate').closest('li')).not.toBeNull();
+    expect(screen.getByRole('link', { name: 'tickets' })).toHaveAttribute('target', '_blank');
+    expect(screen.queryByText(/\*\*/)).toBeNull();
   });
 
   it('FE-COMP-LIBPLACEDETAIL-004: the tabs, the tags and the votes read the open place, and a save there reads it again', () => {

@@ -903,15 +903,6 @@ html:has(.m-shell) ::-webkit-scrollbar {
 .m-seg[data-tight='true'] > * {
   padding-inline: var(--m-seg-tight-padding, 10px);
 }
-/* A one-line Markdown caption (MarkdownText clamp: an address, a note in a
-   row) ends in an ellipsis. The clamp sits on the wrapper, but the text is in
-   the paragraph inside it, so the line was cut off mid-letter at the row's
-   edge or under its buttons with nothing to say it went on. */
-.m-root .collab-note-md.truncate > * {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
 
 /* The trip's shared links in the touch shell (CollabLinks in MCollabTab). Their
    edit, pin and delete buttons are always out on a touch screen, so a link in

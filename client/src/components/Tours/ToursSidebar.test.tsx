@@ -76,6 +76,15 @@ describe('ToursSidebar', () => {
     expect(row).toHaveClass('bg-surface-selected')
   })
 
+  it('shows markdown in the description line as text, not as syntax (#3521)', () => {
+    const listed = { ...tour, description: 'A **quiet** path, [details](https://example.com/path)' }
+    render(<ToursSidebar tripId={1} days={[]} tours={[listed]} onAssignToDay={vi.fn()} onSelectTour={vi.fn()} />)
+    const description = screen.getByTestId('tour-description-preview')
+    expect(description).toHaveTextContent('A quiet path, details')
+    // The row itself is the control, so the line holds no link of its own.
+    expect(within(description).queryByRole('link')).toBeNull()
+  })
+
   it('RS-01: puts the description on its own line between the name and the badges', () => {
     const listed = { ...tour, description: 'A quiet path above the lake', website: 'https://www.komoot.com/tour/42', planned_duration_minutes: 95 }
     render(<ToursSidebar tripId={1} days={[]} tours={[listed]} onAssignToDay={vi.fn()} onSelectTour={vi.fn()} />)
@@ -86,7 +95,7 @@ describe('ToursSidebar', () => {
     const description = within(row).getByTestId('tour-description-preview')
     expect(line).not.toContainElement(description)
     expect(description).toHaveTextContent('A quiet path above the lake')
-    expect(description).toHaveClass('truncate')
+    expect(description.firstElementChild).toHaveClass('truncate')
     expect(description.compareDocumentPosition(line) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     // The information link belongs to the detail, not the list row.
     expect(row).not.toHaveTextContent('Komoot')

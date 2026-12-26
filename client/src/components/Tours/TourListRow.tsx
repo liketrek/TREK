@@ -9,6 +9,7 @@ import { endPlaceDrag, startPlaceDrag } from '../Map/markerDrag'
 import { TourDayRowPills } from './TourDayRowFacts'
 import { StageCountCorner, TourStagesBadge } from './stages/StageParts'
 import { useTourDays } from './tourDays'
+import MarkdownText from '../shared/MarkdownText'
 import { Tooltip } from '../shared/Tooltip'
 import { useTranslation } from '../../i18n'
 
@@ -65,13 +66,9 @@ function TourRowBody({ tour, nameId, tourDays, dimmed }: {
         <span id={nameId} className="block min-w-0 truncate font-semibold leading-tight text-content"
           style={fs(13, 'body')}>{tour.name}</span>
         {tour.description && (
-          <span
-            data-testid="tour-description-preview"
-            className="mt-0.5 block min-w-0 truncate text-content-faint"
-            style={fs(10.5)}
-          >
-            {tour.description}
-          </span>
+          <div data-testid="tour-description-preview" className="mt-0.5 min-w-0 text-content-faint" style={fs(10.5)}>
+            <MarkdownText clamp>{tour.description}</MarkdownText>
+          </div>
         )}
         {/* One line of whole badges, most important first: one that does not fit wraps onto a
             second line the fixed height hides, so a narrow sidebar shows two and never half of one.

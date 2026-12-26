@@ -51,6 +51,15 @@ describe('MarkdownText', () => {
     expect(wrapper.querySelector('bdi')).toBeNull()
   })
 
+  it('FE-MDTEXT-009: a clamped row reads on over breaks and paragraphs, so the cut ends in an ellipsis (#3521)', () => {
+    const { container } = render(<MarkdownText clamp>{'Gate B\nTicket 123\n\nAsk for Ana'}</MarkdownText>)
+    const wrapper = container.firstElementChild as HTMLElement
+    expect(wrapper.querySelector('br')).toBeNull()
+    expect(wrapper).toHaveTextContent('Gate B Ticket 123 Ask for Ana')
+    // jsdom lays nothing out: the ellipsis only covers text that runs inline in the clamped box.
+    expect(wrapper).toHaveClass('[&>*]:inline')
+  })
+
   it('FE-MDTEXT-008: in a full view each paragraph runs in its own direction, inside its block', () => {
     const text = ["Kyoto's kitchen: pickles and matcha everything.", 'Second paragraph?'].join('\n\n')
     const { container } = render(<MarkdownText>{text}</MarkdownText>)

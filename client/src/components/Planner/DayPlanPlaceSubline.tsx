@@ -1,4 +1,5 @@
 import type { TourListItem } from '@trek/shared';
+import { StickyNote } from 'lucide-react';
 import Markdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { useTranslation } from '../../i18n';
@@ -6,6 +7,8 @@ import '../../styles/fadeEnd.css';
 import type { Category, Place } from '../../types';
 import { formatTime } from '../../utils/formatters';
 import { fs } from '../shared/DialogShell';
+import MarkdownText from '../shared/MarkdownText';
+import { Tooltip } from '../shared/Tooltip';
 import { stageNumberOf } from '../Tours/stages/stageNames';
 import { TourStageDayPills } from '../Tours/stages/TourStageDayPills';
 import { TourDayRowPill, TourDayRowPills } from '../Tours/TourDayRowFacts';
@@ -106,6 +109,21 @@ function SublineDescription({ text, isTourPlace, fade }: { text: string; isTourP
     >
       <Markdown remarkPlugins={[remarkGfm]}>{text}</Markdown>
     </div>
+  );
+}
+
+// The day's own note on a stop (#2163), one muted line that shows it exists without swallowing the row.
+export function DayPlanStopNote({ text }: { text: string }) {
+  const { t } = useTranslation();
+  return (
+    <Tooltip label={t('places.assignmentNotes')}>
+      <div className="mt-0.5 flex min-w-0 items-center gap-1 text-content-muted" style={fs(10.5)}>
+        <StickyNote size={10} strokeWidth={2} className="flex-none" />
+        <MarkdownText clamp className="min-w-0">
+          {text}
+        </MarkdownText>
+      </div>
+    </Tooltip>
   );
 }
 

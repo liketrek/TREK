@@ -2,6 +2,7 @@ import type { ComponentProps } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi, type Mock } from 'vitest'
 import type { CollectionLabel, CollectionPlace } from '@trek/shared'
 import { fireEvent, render, screen, waitFor } from '../../../helpers/render'
+import { markdownLinkComponents } from '../../../../src/components/shared/markdownLink'
 import MCollPlaceSheet from '../../../../src/mobile/screens/collections/MCollPlaceSheet'
 import { mapsApi } from '../../../../src/api/client'
 import type { Category } from '../../../../src/types'
@@ -12,8 +13,12 @@ import { useTranslation } from '../../../../src/i18n'
 
 // react-markdown ships ESM-only chunks jsdom chokes on; the sheet only needs
 // the raw description text to reach the renderer.
+const markdown = vi.hoisted(() => ({ components: undefined as unknown }))
 vi.mock('react-markdown', () => ({
-  default: ({ children }: { children: string }) => <span data-testid="md">{children}</span>,
+  default: ({ children, components }: { children: string; components?: unknown }) => {
+    markdown.components = components
+    return <span data-testid="md">{children}</span>
+  },
 }))
 vi.mock('remark-gfm', () => ({ default: () => ({}) }))
 vi.mock('remark-breaks', () => ({ default: () => ({}) }))
@@ -171,6 +176,8 @@ describe('MCollPlaceSheet', () => {
   it('FE-MOB-CPLSH-007: the description is rendered as markdown', () => {
     setup()
     expect(screen.getByTestId('md')).toHaveTextContent('Two stars, book early')
+    // Links in it open in their own tab, as in the desktop view.
+    expect(markdown.components).toMatchObject(markdownLinkComponents)
   })
 
   it('FE-MOB-CPLSH-008: links show their label, falling back to the bare host', () => {

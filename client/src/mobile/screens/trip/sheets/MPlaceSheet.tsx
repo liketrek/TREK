@@ -460,7 +460,7 @@ export default function MPlaceSheet({ planner, shell }: MTripSheetsProps) {
                           {day.title || t('planner.dayN', { n: (day.day_number ?? planner.days.indexOf(day) + 1) || '?' })}
                         </div>
                       )}
-                      <div className="whitespace-pre-wrap text-caption leading-snug text-m-ink [overflow-wrap:anywhere]">{assignment.notes}</div>
+                      <MarkdownText className="text-caption leading-snug text-m-ink [overflow-wrap:anywhere]">{assignment.notes ?? ''}</MarkdownText>
                     </div>
                   ))}
                 </div>

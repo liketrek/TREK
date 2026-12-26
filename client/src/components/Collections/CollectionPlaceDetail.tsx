@@ -13,10 +13,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import React, { useId, useRef, useState } from 'react';
-import Markdown from 'react-markdown';
 import { useNavigate } from 'react-router';
-import remarkBreaks from 'remark-breaks';
-import remarkGfm from 'remark-gfm';
 import { useTranslation } from '../../i18n';
 import { STATUS_META, STATUS_ORDER, normalizeLinkUrl } from '../../pages/collections/collectionsModel';
 import type { Category, TranslationFn } from '../../types';
@@ -27,7 +24,7 @@ import { getNavigationTargets, navigationTargetLabel, openNavigationTarget } fro
 import { getCategoryIcon } from '../shared/categoryIcons';
 import { focusRevealedEditor } from '../shared/dialogFocus';
 import { DialogShell } from '../shared/DialogShell';
-import { markdownLinkComponents } from '../shared/markdownLink';
+import MarkdownText from '../shared/MarkdownText';
 import { NavigationMenu } from '../shared/NavigationMenu';
 import { NumericInput } from '../shared/NumericInput';
 import PlaceRating from '../shared/StarRating';
@@ -498,13 +495,7 @@ export default function CollectionPlaceDetail({
             <EditForm form={form} t={t} />
           ) : (
             <>
-              {place.description ? (
-                <div className="col-detail-md collab-note-md">
-                  <Markdown remarkPlugins={[remarkGfm, remarkBreaks]} components={markdownLinkComponents}>
-                    {place.description}
-                  </Markdown>
-                </div>
-              ) : null}
+              {place.description ? <MarkdownText className="col-detail-md">{place.description}</MarkdownText> : null}
               {place.links && place.links.length > 0 && (
                 <div className="col-detail-links">
                   {place.links.map((l, i) => (

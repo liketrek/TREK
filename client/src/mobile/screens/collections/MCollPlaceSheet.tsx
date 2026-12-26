@@ -1,16 +1,14 @@
 import type { CollectionLabel, CollectionLink, CollectionPlace, CollectionStatus } from '@trek/shared';
 import { Camera, Copy, ExternalLink, Loader2, Navigation, Pencil, Trash2 } from 'lucide-react';
 import { useRef, useState } from 'react';
-import Markdown from 'react-markdown';
 import { useNavigate } from 'react-router';
-import remarkBreaks from 'remark-breaks';
-import remarkGfm from 'remark-gfm';
 import { originPairs } from '../../../components/Collections/libraryPairs';
 import { useCollectionPlaceForm } from '../../../components/Collections/useCollectionPlaceForm';
 import { useLibraryPlace } from '../../../components/Collections/useLibraryPlace';
 import { usePlaceSheet } from '../../../components/Collections/usePlaceSheet';
 import { usePlaceTags } from '../../../components/Collections/usePlaceTags';
 import { getNavigationTargets, openNavigationTarget } from '../../../components/Planner/placeNavigation';
+import MarkdownText from '../../../components/shared/MarkdownText';
 import { NavigationMenu } from '../../../components/shared/NavigationMenu';
 import PlaceRating from '../../../components/shared/StarRating';
 import { useTranslation } from '../../../i18n';
@@ -348,9 +346,7 @@ export default function MCollPlaceSheet({
             </div>
           )}
           {held.description && (
-            <div className="collab-note-md mt-3 text-body leading-[1.55] text-m-ink">
-              <Markdown remarkPlugins={[remarkGfm, remarkBreaks]}>{held.description}</Markdown>
-            </div>
+            <MarkdownText className="mt-3 text-body leading-[1.55] text-m-ink">{held.description}</MarkdownText>
           )}
           {held.links && held.links.length > 0 && (
             <div className="mt-3 flex flex-wrap gap-[6px]">

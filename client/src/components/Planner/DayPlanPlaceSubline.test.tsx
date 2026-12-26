@@ -5,7 +5,7 @@ import { buildPlace } from '../../../tests/helpers/factories';
 import { render, screen } from '../../../tests/helpers/render';
 import { useTripStore } from '../../store/tripStore';
 import { tourPlannedTimes } from '../Tours/tourPresentation';
-import { DayPlanPlaceSubline } from './DayPlanPlaceSubline';
+import { DayPlanPlaceSubline, DayPlanStopNote } from './DayPlanPlaceSubline';
 
 describe('DayPlanPlaceSubline', () => {
   it('a regular stop keeps its description faint and fades its end', () => {
@@ -47,5 +47,14 @@ describe('DayPlanPlaceSubline', () => {
       cleanup();
       expect(row(around, { stage_count: 3 })).toBeUndefined();
     });
+  });
+});
+
+describe('DayPlanStopNote', () => {
+  it('reads markdown as text on one line, past a line break (#3521)', () => {
+    render(<DayPlanStopNote text={'Gate B\nUse the **side entrance**'} />);
+    const words = screen.getByText('side entrance');
+    expect(words.tagName).toBe('STRONG');
+    expect(words.closest('.truncate')?.querySelector('br')).toBeNull();
   });
 });

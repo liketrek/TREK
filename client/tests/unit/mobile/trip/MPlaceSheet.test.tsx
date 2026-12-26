@@ -631,7 +631,7 @@ describe('MPlaceSheet', () => {
   })
 
   it('shows the selected visit near the top and keeps notes from other visits below', () => {
-    const first = { ...dayAssignment(10, 2), notes: 'An earlier visit' }
+    const first = { ...dayAssignment(10, 2), notes: 'An **earlier** visit' }
     const selected = dayAssignment(11, 2)
     renderSheet(makePlanner({
       selectedAssignmentId: selected.id,
@@ -648,6 +648,7 @@ describe('MPlaceSheet', () => {
     expect(screen.getAllByText('side entrance')).toHaveLength(1)
     expect(visit.queryByText('Bring the printed ticket')).not.toBeInTheDocument()
     expect(screen.getByText('Bring the printed ticket')).toBeInTheDocument()
+    expect(screen.getByText('earlier').tagName).toBe('STRONG')
   })
 
   it('FE-MOB-PLSH-031: a booking on another assignment is not shown here', () => {
