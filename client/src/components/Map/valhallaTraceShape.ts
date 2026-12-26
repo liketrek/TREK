@@ -10,6 +10,11 @@ const TRACE_MAX_POINTS = 4000;
  */
 const TRACE_FILL_M = 500;
 
+/** The line with points put along its long straight stretches; the line itself does not change. */
+export function fillLongStretches(line: readonly [number, number][]): [number, number][] {
+  return densifyLine(line, TRACE_FILL_M);
+}
+
 /** A point as Valhalla takes it. */
 export interface TracePoint {
   lat: number;
@@ -23,5 +28,5 @@ export interface TracePoint {
 export function traceShape(line: readonly [number, number][]): TracePoint[] {
   const step = Math.max(1, Math.ceil(line.length / TRACE_MAX_POINTS));
   const thinned = line.filter((_, index) => index % step === 0 || index === line.length - 1);
-  return densifyLine(thinned, TRACE_FILL_M).map(([lat, lon]) => ({ lat, lon }));
+  return fillLongStretches(thinned).map(([lat, lon]) => ({ lat, lon }));
 }

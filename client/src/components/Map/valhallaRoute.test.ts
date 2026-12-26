@@ -911,7 +911,7 @@ describe('through the TREK services (routing relay)', () => {
       bodies.push(await request.json() as Record<string, unknown>)
       return HttpResponse.json({ edges: [] })
     }))
-    await expect(valhallaTraceAttributes(SHAPE_POINTS)).resolves.toEqual({ edges: [] })
+    await expect(valhallaTraceAttributes(SHAPE_POINTS.slice(0, 2))).resolves.toEqual({ edges: [] })
     expect(bodies[0]).not.toHaveProperty('shape')
     expect(bodies[0]).toMatchObject({ encoded_polyline: expect.any(String), costing: 'bicycle', shape_match: 'map_snap' })
   })

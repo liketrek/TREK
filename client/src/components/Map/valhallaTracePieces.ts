@@ -1,5 +1,6 @@
 import { cumulativeMetres, encodePolyline6 } from '@trek/shared';
 import { decodePolyline } from './transitGeometry';
+import { fillLongStretches } from './valhallaTraceShape';
 
 /**
  * The longest line asked about in one description. Valhalla refuses one past 200 km
@@ -69,13 +70,14 @@ export function joinTraceAnswers(answers: readonly TraceAnswer[]): TraceAnswer {
  * another: a long tour is a dozen questions or more, which sent at once would eat into
  * the relay's allowance for everybody on the instance. All or nothing, since the
  * shares of a line with a piece missing would read as those of the whole; the first
- * piece without an answer ends it, and the rest is not asked.
+ * piece without an answer ends it, and the rest is not asked. A piece can only end on
+ * a point, so a long crossing drawn as one segment gets points to be cut at first.
  */
 export async function traceInPieces(
   line: readonly [number, number][],
   ask: (piece: readonly [number, number][]) => Promise<unknown>
 ): Promise<unknown> {
-  const pieces = cutForTrace(line);
+  const pieces = cutForTrace(fillLongStretches(line));
   if (pieces.length === 1) return ask(line);
   const answers: TraceAnswer[] = [];
   for (const piece of pieces) {

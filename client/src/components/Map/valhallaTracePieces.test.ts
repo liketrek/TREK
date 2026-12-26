@@ -72,4 +72,13 @@ describe('traceInPieces', () => {
     await expect(traceInPieces(northward(1980), ask)).resolves.toBeNull();
     expect(ask).toHaveBeenCalledTimes(2);
   });
+
+  it('TRACE-PIECES-007: cuts a crossing drawn as one segment longer than the limit along its way', async () => {
+    const line: [number, number][] = [...northward(100), [43.1, 11], [43.11, 11]];
+    const ask = vi.fn(async (piece: Line) => matchedOn(piece));
+    const answer = await traceInPieces(line, ask);
+    expect(ask).toHaveBeenCalledTimes(3);
+    for (const [piece] of ask.mock.calls) expect(lengthOf(piece)).toBeLessThan(155_000);
+    expect(lengthOf(routeWaysFrom(answer)?.line ?? [])).toBeCloseTo(lengthOf(line), -2);
+  });
 });
