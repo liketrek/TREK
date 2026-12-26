@@ -1,9 +1,12 @@
 import { useRef } from 'react';
 import type { MediaTarget, usePlaceMedia } from './usePlaceMedia';
 
+/** The pictures a list can keep, as the place's cover button offers them. */
+const LIST_ACCEPT = 'image/jpeg,image/png,image/gif,image/webp,.heic,.heif';
+
 /**
  * Adding a picture or file: one target opens the file dialog at once; several ask
- * first where it goes (a trip keeps any file, a list a picture of the place).
+ * first where it goes (a trip keeps any file, a list one picture of the place).
  * The trigger is the card's action, or the empty card's own wide button.
  */
 export function useMediaAdd(m: ReturnType<typeof usePlaceMedia>) {
@@ -14,7 +17,10 @@ export function useMediaAdd(m: ReturnType<typeof usePlaceMedia>) {
     target.current = next === 'all' ? m.targets : [next];
     m.setChoosing(false);
     if (input.current) {
-      input.current.accept = target.current.every((x) => x.kind === 'list') ? 'image/*' : '';
+      // A list keeps one picture, so its dialog does not offer to pick more.
+      const listsOnly = target.current.every((x) => x.kind === 'list');
+      input.current.multiple = !listsOnly;
+      input.current.accept = listsOnly ? LIST_ACCEPT : '';
       input.current.click();
     }
   };
@@ -26,7 +32,6 @@ export function useMediaAdd(m: ReturnType<typeof usePlaceMedia>) {
     <input
       ref={input}
       type="file"
-      multiple
       className="hidden"
       onChange={(e) => {
         const files = Array.from(e.target.files ?? []);

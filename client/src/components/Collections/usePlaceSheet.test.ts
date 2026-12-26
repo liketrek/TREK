@@ -1,4 +1,4 @@
-// FE-COMP-PLACESHEET-001 to FE-COMP-PLACESHEET-005: everything the one place view shows
+// FE-COMP-PLACESHEET-001 to FE-COMP-PLACESHEET-006: everything the one place view shows
 // beside the place, for the desktop dialog and the phone sheet.
 import { act, renderHook } from '@testing-library/react';
 import type { PlacesLibraryDetailResponse } from '@trek/shared';
@@ -14,6 +14,7 @@ const parts = vi.hoisted(() => ({
   media: { photos: [] as unknown[], files: [] as unknown[], targets: [] as unknown[] },
   history: { entries: [] as unknown[] },
   visits: { count: 0 },
+  revisions: { history: undefined as unknown, media: undefined as unknown },
   calls: {
     notes: [] as unknown[],
     visits: [] as unknown[],
@@ -36,14 +37,16 @@ vi.mock('./usePlaceActivities', () => ({
   },
 }));
 vi.mock('./usePlaceHistory', () => ({
-  usePlaceHistory: (entry: unknown) => {
+  usePlaceHistory: (entry: unknown, revision: unknown) => {
     parts.calls.history.push(entry);
+    parts.revisions.history = revision;
     return parts.history;
   },
 }));
 vi.mock('./usePlaceMedia', () => ({
-  usePlaceMedia: (entry: unknown) => {
+  usePlaceMedia: (entry: unknown, _t: unknown, _onChanged: unknown, revision: unknown) => {
     parts.calls.media.push(entry);
+    parts.revisions.media = revision;
     return parts.media;
   },
 }));
@@ -150,5 +153,13 @@ describe('usePlaceSheet', () => {
     rerender({ data: null });
     expect(result.current.entry).toBeNull();
     expect(result.current.tab).toBe('overview');
+  });
+
+  it('FE-COMP-PLACESHEET-006: the pictures and the changes follow each reading of the place', () => {
+    const { rerender } = setup(bothOrigins());
+    const again = bothOrigins();
+    rerender({ data: again });
+    expect(parts.revisions.media).toBe(again);
+    expect(parts.revisions.history).toBe(again);
   });
 });

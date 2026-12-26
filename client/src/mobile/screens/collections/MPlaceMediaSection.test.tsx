@@ -1,8 +1,8 @@
-// FE-M-PLACEMEDIASECTION-001 to FE-M-PLACEMEDIASECTION-005: the pictures and trip files of
+// FE-M-PLACEMEDIASECTION-001 to FE-M-PLACEMEDIASECTION-007: the pictures and trip files of
 // a place on the phone (PLC-19, PLC-20), against a mocked hook.
-import { mediaFile, mediaState, photos } from '../../../../tests/helpers/placeExtras';
+import { listTarget, mediaFile, mediaState, photos, tripTarget } from '../../../../tests/helpers/placeExtras';
 import { libraryEntry } from '../../../../tests/helpers/placesLibrary';
-import { fireEvent, render, screen } from '../../../../tests/helpers/render';
+import { cleanup, fireEvent, render, screen } from '../../../../tests/helpers/render';
 import { usePlaceMedia } from '../../../components/Collections/usePlaceMedia';
 import MPlaceMediaSection from './MPlaceMediaSection';
 
@@ -68,5 +68,41 @@ describe('MPlaceMediaSection', () => {
     expect(screen.getByRole('dialog', { name: 'Colosseum' })).toHaveTextContent('2 from 1');
     fireEvent.click(screen.getByRole('button', { name: 'close lightbox' }));
     expect(state.close).toHaveBeenCalledTimes(1);
+  });
+
+  /** Presses the button and answers what the file dialog it opened allows. */
+  function dialogOf(name: string) {
+    const opened: { multiple: boolean; accept: string }[] = [];
+    const click = vi.spyOn(HTMLInputElement.prototype, 'click').mockImplementation(function (this: HTMLInputElement) {
+      opened.push({ multiple: this.multiple, accept: this.accept });
+    });
+    fireEvent.click(screen.getByRole('button', { name }));
+    click.mockRestore();
+    return opened;
+  }
+
+  it('FE-M-PLACEMEDIASECTION-006: a list alone lets the file dialog pick one picture, a trip any number of files', () => {
+    const upload = vi.fn().mockResolvedValue(undefined);
+    show(mediaState({ photos: photos(1), targets: [listTarget], upload }));
+    expect(dialogOf('placeMedia.add')).toEqual([
+      { multiple: false, accept: 'image/jpeg,image/png,image/gif,image/webp,.heic,.heif' },
+    ]);
+    const picture = new File(['x'], 'a.png', { type: 'image/png' });
+    const input = document.querySelector('input[type="file"]');
+    if (!input) throw new Error('no file input');
+    fireEvent.change(input, { target: { files: [picture] } });
+    expect(upload).toHaveBeenCalledWith([listTarget], [picture]);
+    cleanup();
+    show(mediaState({ photos: photos(1), targets: [tripTarget] }));
+    expect(dialogOf('placeMedia.add')).toEqual([{ multiple: true, accept: '' }]);
+  });
+
+  it('FE-M-PLACEMEDIASECTION-007: with a trip among the targets everywhere takes several files, its list still one', () => {
+    show(mediaState({ photos: photos(1), targets: [tripTarget, listTarget], choosing: true }));
+    expect(dialogOf('placeMedia.everywhere')).toEqual([{ multiple: true, accept: '' }]);
+    expect(dialogOf('placeMedia.toList')).toEqual([
+      { multiple: false, accept: 'image/jpeg,image/png,image/gif,image/webp,.heic,.heif' },
+    ]);
+    expect(dialogOf('placeMedia.toTrip')).toEqual([{ multiple: true, accept: '' }]);
   });
 });

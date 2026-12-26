@@ -1,4 +1,4 @@
-// FE-COMP-LIGHTBOX-001 to FE-COMP-LIGHTBOX-030
+// FE-COMP-LIGHTBOX-001 to FE-COMP-LIGHTBOX-031
 
 // Plyr needs a real media pipeline, so the player is stubbed here.
 vi.mock('./VideoPlayer', () => ({
@@ -357,5 +357,14 @@ describe('PhotoLightbox', () => {
     expect(screen.getByTestId('lightbox-loading')).toBeInTheDocument();
     fireEvent.error(document.querySelector('img[src="/b.jpg"]') as HTMLImageElement);
     expect(screen.queryByTestId('lightbox-loading')).not.toBeInTheDocument();
+  });
+
+  it('FE-COMP-LIGHTBOX-031: closes when the photo on show is taken away, not when another one is', () => {
+    const onClose = vi.fn();
+    const view = render(<PhotoLightbox photos={samplePhotos} startIndex={1} onClose={onClose} />);
+    view.rerender(<PhotoLightbox photos={samplePhotos.slice(0, 2)} startIndex={1} onClose={onClose} />);
+    expect(onClose).not.toHaveBeenCalled();
+    view.rerender(<PhotoLightbox photos={samplePhotos.slice(0, 1)} startIndex={1} onClose={onClose} />);
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

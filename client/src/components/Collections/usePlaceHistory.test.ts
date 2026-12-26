@@ -1,4 +1,4 @@
-// FE-COMP-PLACEHISTORY-001 to FE-COMP-PLACEHISTORY-007: the change history of a place of
+// FE-COMP-PLACEHISTORY-001 to FE-COMP-PLACEHISTORY-010: the change history of a place of
 // All places (PLC-14), behind the desktop section and the phone section.
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { PlaceHistoryPageResponse, PlacesLibraryEntry } from '@trek/shared';
@@ -94,5 +94,58 @@ describe('usePlaceHistory', () => {
     await waitFor(() => expect(view.result.current.entries).toHaveLength(2));
     view.rerender({ e: libraryEntry({ origins: [listOrigin()] }) });
     expect(view.result.current.entries).toEqual([]);
+  });
+
+  it('FE-COMP-PLACEHISTORY-008: the place read again reads its history again, and a failed read keeps it', async () => {
+    const entry = libraryEntry();
+    history.mockResolvedValueOnce(page(1, 1, null));
+    const view = renderHook(({ rev }: { rev: unknown }) => usePlaceHistory(entry, rev), { initialProps: { rev: 'a' } });
+    await waitFor(() => expect(view.result.current.entries).toHaveLength(1));
+    history.mockResolvedValueOnce(page(1, 2, null));
+    view.rerender({ rev: 'b' });
+    await waitFor(() => expect(view.result.current.entries).toHaveLength(2));
+    history.mockRejectedValueOnce(new Error('offline'));
+    view.rerender({ rev: 'c' });
+    await waitFor(() => expect(history).toHaveBeenCalledTimes(3));
+    await act(async () => undefined);
+    expect(view.result.current.entries).toHaveLength(2);
+  });
+
+  it('FE-COMP-PLACEHISTORY-009: a page still on its way is not put behind a first page read again', async () => {
+    const entry = libraryEntry();
+    history.mockResolvedValueOnce(page(1, 2, '10'));
+    const view = renderHook(({ rev }: { rev: unknown }) => usePlaceHistory(entry, rev), { initialProps: { rev: 'a' } });
+    await waitFor(() => expect(view.result.current.hasMore).toBe(true));
+    let answer: (value: PlaceHistoryPageResponse) => void = () => undefined;
+    history.mockReturnValueOnce(new Promise((resolve) => (answer = resolve)));
+    act(() => {
+      void view.result.current.more();
+    });
+    history.mockResolvedValueOnce(page(1, 3, '11'));
+    view.rerender({ rev: 'b' });
+    await waitFor(() => expect(view.result.current.entries).toHaveLength(3));
+    await act(async () => answer(page(3, 1, null)));
+    expect(view.result.current.entries.map((e) => e.id)).toEqual([1, 2, 3]);
+    expect(view.result.current.hasMore).toBe(true);
+  });
+
+  it('FE-COMP-PLACEHISTORY-010: read again, a history opened with "more" stays open that far', async () => {
+    const first = libraryEntry();
+    history.mockResolvedValueOnce(page(1, 20, '20')).mockResolvedValueOnce(page(21, 5, null));
+    const view = renderHook(({ e, rev }) => usePlaceHistory(e, rev), { initialProps: { e: first, rev: 'a' } });
+    await waitFor(() => expect(view.result.current.hasMore).toBe(true));
+    await act(() => view.result.current.more());
+    expect(view.result.current.entries).toHaveLength(25);
+
+    history.mockResolvedValueOnce(page(1, 26, null));
+    view.rerender({ e: first, rev: 'b' });
+    expect(history).toHaveBeenLastCalledWith('trip', 42, { limit: 40 }, expect.any(AbortSignal));
+    await waitFor(() => expect(view.result.current.entries).toHaveLength(26));
+
+    // Another place starts on its first page.
+    history.mockResolvedValueOnce(page(1, 1, null));
+    view.rerender({ e: libraryEntry({ origins: [listOrigin()] }), rev: 'c' });
+    expect(history).toHaveBeenLastCalledWith('list', 900, { limit: 20 }, expect.any(AbortSignal));
+    await waitFor(() => expect(view.result.current.entries).toHaveLength(1));
   });
 });

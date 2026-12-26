@@ -58,8 +58,9 @@ export function usePlaceSheet({
   const visits = usePlaceVisits({ entry });
   const notes = useOriginNotes({ data, onSaved: onChanged, t });
   const activities = usePlaceActivities({ entry, t });
-  const history = usePlaceHistory(entry);
-  const media = usePlaceMedia(entry, t, onChanged);
+  // Each reading of the place, after a save here or a remote change, refreshes these two as well.
+  const history = usePlaceHistory(entry, data);
+  const media = usePlaceMedia(entry, t, onChanged, data);
   // The tab is picked for one place: another place starts on its overview.
   const key = entry?.key ?? null;
   const [picked, setPicked] = useState<{ key: string | null; tab: PlaceTab }>({ key, tab: 'overview' });

@@ -75,6 +75,9 @@ export default function PhotoLightbox({ photos, startIndex = 0, onClose, label }
   }, [])
 
   const photo = photos[idx]
+  // The photo on show can be taken away while the viewer is open; an empty viewer would keep the page locked.
+  const gone = !photo
+  useEffect(() => { if (gone) onClose() }, [gone, onClose])
   // Zoom starts over on every photo (#1484).
   const zoom = usePhotoZoom(photo?.id)
   const isImage = !!photo && photo.mediaType !== 'video'

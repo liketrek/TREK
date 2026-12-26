@@ -11,7 +11,7 @@ import { vi } from 'vitest';
 
 import type { usePlaceActivities } from '../../src/components/Collections/usePlaceActivities';
 import type { usePlaceHistory } from '../../src/components/Collections/usePlaceHistory';
-import type { usePlaceMedia } from '../../src/components/Collections/usePlaceMedia';
+import type { MediaTarget, usePlaceMedia } from '../../src/components/Collections/usePlaceMedia';
 
 /*
  * Builders for the extras of a place of All places: its tours and bookings
@@ -189,6 +189,20 @@ export function mediaState(over: Partial<ReturnType<typeof usePlaceMedia>> = {})
     ...over,
   };
 }
+
+/** Trip place 42 and saved place 900, as places an upload can go to. */
+export const tripTarget: MediaTarget = {
+  key: 'trip:42',
+  kind: 'trip',
+  source: 'Rome 2026',
+  ref: { kind: 'trip', trip_id: 5, place_id: 42 },
+};
+export const listTarget: MediaTarget = {
+  key: 'list:900',
+  kind: 'list',
+  source: 'Favourites',
+  ref: { kind: 'list', collection_place_id: 900 },
+};
 
 /** `count` pictures as the media hook hands them out. */
 export function photos(count: number): ReturnType<typeof usePlaceMedia>['photos'] {
