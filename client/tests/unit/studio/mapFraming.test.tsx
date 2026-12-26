@@ -150,6 +150,19 @@ describe('cutting the map to the land', () => {
     expect(container.querySelectorAll('img').length).toBeGreaterThan(0)
   })
 
+  /* The base styles cap an img at the width of its box, and a tile may be larger than a small map (#3535). */
+  it('draws a tile at its own size where it is wider than the frame', () => {
+    const { container } = draw(map({
+      source: 'tiles',
+      tileUrl: 'https://tile.example/{z}/{x}/{y}.png',
+      zoom: 3,
+      frame: { x: 0, y: 0, w: 40, h: 30 },
+    }))
+    const tile = container.querySelector('img') as HTMLImageElement
+    expect(parseFloat(tile.style.width)).toBeGreaterThan(40)
+    expect(tile.style.maxWidth).toBe('none')
+  })
+
   /* A country-shaped hole cut in a city-sized view is a coloured rectangle. */
   it('shows the whole country when cutting, whatever the fit said', () => {
     const cut = pinSpread(draw(map({

@@ -523,9 +523,8 @@ function MapView({ el, frameStyle, big = false }: {
 
         Each tile is placed rather than flowed: a grid of images with no gaps
         between them is not something CSS layout gives you for free at
-        fractional millimetre sizes. They are drawn past their own square on
-        purpose — see `tileOverlapMm`, which is what keeps the seams closed at
-        every zoom the canvas offers.
+        fractional millimetre sizes. `tileOverlapMm` draws them past their own
+        square, which keeps the seams closed at every zoom of the canvas.
       */}
       {tiled && !cutToLand && tiled.tiles.map(t => (
         <img
@@ -539,6 +538,7 @@ function MapView({ el, frameStyle, big = false }: {
             top: `${round3(tiled.originY + t.y * tiled.size)}mm`,
             width: `${round3(tiled.size + tileOverlapMm(tiled.size))}mm`,
             height: `${round3(tiled.size + tileOverlapMm(tiled.size))}mm`,
+            maxWidth: 'none', // a tile can be wider than a small map, and the base styles cap an img at its box
             display: 'block',
           }}
         />

@@ -129,6 +129,18 @@ describe('the photo look on the page', () => {
     expect(img.parentElement?.style.transform).toBe('scaleX(-1)');
   });
 
+  it.each([false, true])(
+    'FE-STUDIO-PHOTO-011: a zoomed picture is not capped at the width of its frame (#3535), print view: %s',
+    (print) => {
+      const { container } = draw([photo({ zoom: 2, focalX: 1 })], print);
+      const img = container.querySelector('img') as HTMLImageElement;
+      expect(img.style.width).toBe('200%');
+      // The app's base styles cap every img at 100% of its box; without this the picture is
+      // no wider than the frame and the shift for the focal point leaves a bar beside it.
+      expect(img.style.maxWidth).toBe('none');
+    }
+  );
+
   it('FE-STUDIO-PHOTO-008: filters the picture with the adjustments and an SVG filter for warmth and duotone', () => {
     const { container } = draw([
       photo({

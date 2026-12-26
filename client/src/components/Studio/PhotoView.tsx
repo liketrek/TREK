@@ -183,6 +183,8 @@ function Picture({
       style={{
         width: zoom?.size ?? '100%',
         height: zoom?.size ?? '100%',
+        // The base styles cap an img at the width of its box, which a zoomed picture is wider than (#3535).
+        maxWidth: 'none',
         transform: zoom?.transform,
         objectFit: el.fit,
         objectPosition: `${el.focalX * 100}% ${el.focalY * 100}%`,
