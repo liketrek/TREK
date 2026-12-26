@@ -529,12 +529,12 @@ access-control-expose-headers: Mcp-Session-Id,MCP-Protocol-Version,WWW-Authentic
 
 If `mcp-session-id` is missing, the proxy is stripping it. If `access-control-expose-headers` is missing, you are on an affected version — upgrade.
 
-On current versions the server also warns on every session-less request, which is the same signal:
+The server also warns when a client that should have a session id sends a call without one, which is the same signal. TREK 5.3.0 and earlier logged this line on every new connection too, so there it only means something if it repeats on every tool call:
 
 ```
-[MCP] POST without mcp-session-id for user 1 — starting a new session. If this
-repeats on every tool call, the Mcp-Session-Id response header is not reaching
-the client (check that your reverse proxy forwards it).
+[MCP] POST without mcp-session-id for user 1. If this repeats on every tool call,
+the Mcp-Session-Id response header is not reaching the client (check that your
+reverse proxy forwards it).
 ```
 
 ---

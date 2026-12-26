@@ -370,6 +370,61 @@ describe('MCP session management', () => {
     expect(String(res.headers['access-control-expose-headers'] ?? '').toLowerCase()).toContain('mcp-session-id');
   });
 
+  describe('MCP: the warning about a missing mcp-session-id', () => {
+    const ACCEPT = 'application/json, text/event-stream';
+    const INITIALIZE = {
+      jsonrpc: '2.0',
+      method: 'initialize',
+      id: 1,
+      params: { protocolVersion: '2025-06-18', capabilities: {}, clientInfo: { name: 'test', version: '1' } },
+    };
+
+    /** POST to /mcp without a session id: the status, and whether the log blames a lost id. */
+    async function postWithoutSession(body: object, headers: Record<string, string> = {}) {
+      const { user } = await makeUser(orm);
+      await setAddonEnabled(orm, 'mcp', true);
+      const warn = vi.spyOn(console, 'warn').mockImplementation(() => {});
+      try {
+        const res = await request(app)
+          .post('/mcp')
+          .set({ Authorization: `Bearer ${generateToken(user.id)}`, Accept: ACCEPT, ...headers })
+          .send(body);
+        const warned = warn.mock.calls.some(([msg]) => String(msg).includes('POST without mcp-session-id'));
+        return { status: res.status, warned };
+      } finally {
+        warn.mockRestore();
+      }
+    }
+
+    it('MCP-WARN-001: stays quiet for an initialize, which never has an id yet', async () => {
+      expect(await postWithoutSession(INITIALIZE)).toEqual({ status: 200, warned: false });
+    });
+
+    it('MCP-WARN-002: stays quiet for an initialize the SDK turns away', async () => {
+      expect(await postWithoutSession(INITIALIZE, { Accept: 'application/json' })).toEqual({
+        status: 406,
+        warned: false,
+      });
+    });
+
+    it('MCP-WARN-003: stays quiet for a newer client asking for a protocol the SDK does not speak', async () => {
+      const discover = { jsonrpc: '2.0', method: 'server/discover', id: 1, params: {} };
+      expect(await postWithoutSession(discover, { 'MCP-Protocol-Version': '2026-07-28' })).toEqual({
+        status: 400,
+        warned: false,
+      });
+    });
+
+    it('MCP-WARN-004: warns when a call or the initialized notification comes without the id', async () => {
+      const call = { jsonrpc: '2.0', method: 'tools/list', id: 2, params: {} };
+      const initialized = { jsonrpc: '2.0', method: 'notifications/initialized' };
+      const version = { 'MCP-Protocol-Version': '2025-06-18' };
+      expect(await postWithoutSession(call)).toEqual({ status: 400, warned: true });
+      expect(await postWithoutSession(call, version)).toEqual({ status: 400, warned: true });
+      expect(await postWithoutSession(initialized, version)).toEqual({ status: 400, warned: true });
+    });
+  });
+
   it('MCP — GET without mcp-session-id returns 400', async () => {
     const { user } = await makeUser(orm);
     await setAddonEnabled(orm, 'mcp', true);

@@ -97,9 +97,9 @@ Skip this section if you don't use the MCP addon.
 MCP is session-based. On the first request the server replies with an `Mcp-Session-Id` response header, and the client sends that value back as a request header on every subsequent call. **Both directions must survive the proxy.** If the response header is stripped, the client never learns its session id, so every single tool call looks like a brand-new connection; the server opens a fresh session each time, sessions pile up, and once the user hits `MCP_MAX_SESSION_PER_USER` the oldest session is evicted to make room for each new one. The connection keeps working, but it is churning sessions instead of reusing one, and you will see this warning on every tool call:
 
 ```
-[MCP] POST without mcp-session-id for user 1 — starting a new session. If this
-repeats on every tool call, the Mcp-Session-Id response header is not reaching
-the client (check that your reverse proxy forwards it).
+[MCP] POST without mcp-session-id for user 1. If this repeats on every tool call,
+the Mcp-Session-Id response header is not reaching the client (check that your
+reverse proxy forwards it).
 ```
 
 Nginx and Caddy both forward custom headers in both directions by default, so **the standard configs above already work**. You only need to act if you have deliberately restricted headers:
