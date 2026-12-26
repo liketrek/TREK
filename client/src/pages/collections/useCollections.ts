@@ -18,6 +18,7 @@ import { addListener, removeListener } from '../../api/websocket'
 import { useCollectionStore, ALL_SAVED } from '../../store/collectionStore'
 import { copiesOf, distinctPlaces } from '../../store/collectionUnion'
 import type { ActiveCollectionId } from '../../store/collectionStore'
+import { useSaveToCollectionStore } from '../../store/saveToCollectionStore'
 import { categoriesApi } from '../../api/client'
 import type { Collection, CollectionStatus, CollectionFile } from '@trek/shared'
 import type { Category, Place } from '../../types'
@@ -223,6 +224,29 @@ export function useCollections({ placeLinkState }: { placeLinkState?: unknown } 
     if (wsReloadTimer.current !== null) clearTimeout(wsReloadTimer.current)
   }, [])
 
+  // A change made in this tab (a place added, saved, copied into a trip, merged) has no
+  // echo: read the lists again, which brings their counts and those of the rail. Over the
+  // overview the open list's rows wait until they are on screen.
+  const rowsStale = useRef(false)
+  useEffect(() => useSaveToCollectionStore.subscribe((now, before) => {
+    // An event from the server bumps the version too; its own reload is on the way.
+    if (now.version === before.version || wsReloadTimer.current !== null) return
+    loadAll().catch(() => {
+      // Offline or refused: the counts on screen stand until the next read.
+      return undefined
+    })
+    // A copy into a trip changes the counts, not the rows of a list.
+    if (now.listsVersion === before.listsVersion) return
+    if (isLibrary) rowsStale.current = true
+    else void refreshActive()
+  }), [isLibrary, loadAll, refreshActive])
+  useEffect(() => {
+    if (isLibrary || !rowsStale.current) return
+    rowsStale.current = false
+    // Another list is read as it opens; only All saved was open behind the overview.
+    if (!routeId) void refreshActive()
+  }, [isLibrary, routeId, refreshActive])
+
   // ── Derived ─────────────────────────────────────────────────────────
   const activeCollection = useMemo(
     () => (typeof activeId === 'number' ? collections.find(c => c.id === activeId) ?? null : null),
@@ -321,7 +345,8 @@ export function useCollections({ placeLinkState }: { placeLinkState?: unknown } 
     navigate(placesPath(id))
   }, [navigate])
 
-  const handlePlaceAdded = useCallback(() => { refreshActive() }, [refreshActive])
+  // Saved past the store by the add and import dialogs, which may stay open for the next place.
+  const handlePlaceAdded = useSaveToCollectionStore(s => s.bumpVersion)
   // The place sheet writes tags, notes and pictures past the store, and this tab hears no echo of it.
   const handlePlaceChanged = useCallback(() => { void refreshActive() }, [refreshActive])
 

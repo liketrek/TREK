@@ -43,23 +43,31 @@ interface SaveToCollectionState {
   target: SaveToCollectionTarget | null
   /** The tour currently shown in the keep dialog, or null when it is closed. */
   tour: SaveTourToCollectionTarget | null
-  /** Bumped after every add/remove so other surfaces (the inspector bookmark
-   *  indicator) can re-check membership without prop threading. */
+  /** Bumped after every change to the user's places that does not go through
+   *  collectionStore's own reload (an add, a copy into a trip, a merge), so the
+   *  views over them (the inspector bookmark, All places, the rail's counts, the
+   *  duplicates) read again without prop threading. */
   version: number
+  /** Counts only the changes that may have altered the lists' own places. */
+  listsVersion: number
   open: (target: SaveToCollectionTarget) => void
   close: () => void
   openTour: (tour: SaveTourToCollectionTarget) => void
   closeTour: () => void
   bumpVersion: () => void
+  /** For a change that leaves the places of the lists on screen as they are. */
+  bumpLibraryVersion: () => void
 }
 
 export const useSaveToCollectionStore = create<SaveToCollectionState>((set, get) => ({
   target: null,
   tour: null,
   version: 0,
+  listsVersion: 0,
   open: (target) => set({ target }),
   close: () => set({ target: null }),
   openTour: (tour) => set({ tour }),
   closeTour: () => set({ tour: null }),
-  bumpVersion: () => set({ version: get().version + 1 }),
+  bumpVersion: () => set({ version: get().version + 1, listsVersion: get().listsVersion + 1 }),
+  bumpLibraryVersion: () => set({ version: get().version + 1 }),
 }))

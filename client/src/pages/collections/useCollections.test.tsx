@@ -1,4 +1,4 @@
-// FE-PAGE-COLL-001 to FE-PAGE-COLL-101
+// FE-PAGE-COLL-001 to FE-PAGE-COLL-103
 // The Collections page hook. The collection store is replaced by a fixture so
 // every handler/branch can be driven directly; the categories request goes
 // through MSW, and the websocket module is already mocked in tests/setup.ts.
@@ -12,6 +12,7 @@ import { useSettingsStore } from '../../store/settingsStore'
 import { addListener, removeListener } from '../../api/websocket'
 import { seedStore } from '../../../tests/helpers/store'
 import { server } from '../../../tests/helpers/msw/server'
+import { useSaveToCollectionStore } from '../../store/saveToCollectionStore'
 import { useCollections } from './useCollections'
 
 const navigate = vi.fn()
@@ -969,6 +970,28 @@ describe('useCollections — websocket sync', () => {
     expect(store.loadAll).toHaveBeenCalledTimes(1)
     expect(store.loadCollection).toHaveBeenCalledTimes(1)
     expect(store.loadCollection).toHaveBeenCalledWith(4)
+  })
+
+  it('FE-PAGE-COLL-102: a change made in this tab reads the lists and the open one again at once (#3532)', async () => {
+    store.activeId = 4
+    await setup()
+    store.loadAll.mockClear()
+    store.refreshActive.mockClear()
+    act(() => useSaveToCollectionStore.getState().bumpVersion())
+    expect(store.loadAll).toHaveBeenCalledTimes(1)
+    expect(store.refreshActive).toHaveBeenCalledTimes(1)
+  })
+
+  it('FE-PAGE-COLL-103: a change the server also announced is read once, by the settled reload', async () => {
+    store.activeId = 4
+    await setup()
+    store.loadAll.mockClear()
+    vi.useFakeTimers()
+    act(() => wsHandler()({ type: 'collections:updated', collectionId: 4 }))
+    act(() => useSaveToCollectionStore.getState().bumpVersion())
+    expect(store.loadAll).not.toHaveBeenCalled()
+    act(() => { vi.advanceTimersByTime(WS_SETTLE_MS) })
+    expect(store.loadAll).toHaveBeenCalledTimes(1)
   })
 
   it('FE-PAGE-COLL-092: the settled reload reads the list that is open by then', async () => {

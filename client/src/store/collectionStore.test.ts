@@ -1,4 +1,4 @@
-// FE-STORE-COLLECTION-001 to FE-STORE-COLLECTION-067
+// FE-STORE-COLLECTION-001 to FE-STORE-COLLECTION-071
 //
 // The store owns the optimistic updates (status, labels, reorder, bulk delete) and the
 // reload chains that follow every mutation, so the API layer is mocked here and the
@@ -46,6 +46,7 @@ vi.mock('../api/collections', () => ({
 
 import { collectionsApi } from '../api/collections'
 import { useCollectionStore, ALL_SAVED } from './collectionStore'
+import { useSaveToCollectionStore } from './saveToCollectionStore'
 
 const listA: Collection = { id: 1, owner_id: 1, name: 'Tokyo' }
 const listB: Collection = { id: 2, owner_id: 1, name: 'Kyoto' }
@@ -113,6 +114,21 @@ describe('collectionStore — loading', () => {
 
     expect(store().collections).toEqual([listA, listB])
     expect(store().incomingInvites[0].name).toBe('Osaka')
+    expect(store().loading).toBe(false)
+  })
+
+  it('FE-STORE-COLLECTION-069: loadAll() drops an answer that a later read has overtaken', async () => {
+    let answerFirst: (v: CollectionListResponse) => void = () => undefined
+    vi.mocked(collectionsApi.list)
+      .mockReturnValueOnce(new Promise((resolve) => { answerFirst = resolve }))
+      .mockResolvedValueOnce(listResponse({ collections: [{ ...listA, place_count: 2 }] }))
+
+    const first = store().loadAll()
+    await store().loadAll()
+    answerFirst(listResponse({ collections: [{ ...listA, place_count: 1 }] }))
+    await first
+
+    expect(store().collections[0].place_count).toBe(2)
     expect(store().loading).toBe(false)
   })
 
@@ -443,6 +459,23 @@ describe('collectionStore — place mutations', () => {
     expect(store().places).toEqual([buildPlace({ id: 10 })])
   })
 
+  it('FE-STORE-COLLECTION-070: updatePlace() announces a new name or position, not other details (#3532)', async () => {
+    const place = buildPlace({ id: 10, lat: 35, lng: 139 })
+    useCollectionStore.setState({ places: [place] })
+    const before = useSaveToCollectionStore.getState().version
+    const save = async (patch: Partial<CollectionPlace>) => {
+      vi.mocked(collectionsApi.updatePlace).mockResolvedValue({ ...store().places[0], ...patch })
+      await store().updatePlace(10, patch)
+      return useSaveToCollectionStore.getState().version - before
+    }
+
+    // The form always sends the name, changed or not.
+    expect(await save({ name: place.name, description: 'x' })).toBe(0)
+    expect(await save({ name: 'Shibuya Sky' })).toBe(1)
+    expect(await save({ lat: 36 })).toBe(2)
+    expect(await save({ lng: 140 })).toBe(3)
+  })
+
   it('FE-STORE-COLLECTION-026: uploadPlaceImage() sends an "image" form field and swaps the place', async () => {
     useCollectionStore.setState({ places: [buildPlace({ id: 10 }), buildPlace({ id: 11 })] })
     const file = new File(['x'], 'p.jpg', { type: 'image/jpeg' })
@@ -544,6 +577,18 @@ describe('collectionStore — place mutations', () => {
     expect(collectionsApi.copyToTrip).toHaveBeenCalledWith({ trip_id: 7, place_ids: [10, 11], force: true })
     expect(res.copied).toBe(1)
     expect(res.skipped).toEqual([{ id: 11, name: 'Shibuya' }])
+  })
+
+  it('FE-STORE-COLLECTION-071: copyToTrip() announces the new trip places, and nothing when all were there (#3534)', async () => {
+    const before = useSaveToCollectionStore.getState().version
+
+    vi.mocked(collectionsApi.copyToTrip).mockResolvedValue({ copied: 0, skipped: [{ id: 10, name: 'Shibuya' }] })
+    await store().copyToTrip(7, [10])
+    expect(useSaveToCollectionStore.getState().version).toBe(before)
+
+    vi.mocked(collectionsApi.copyToTrip).mockResolvedValue({ copied: 1, skipped: [] })
+    await store().copyToTrip(7, [10])
+    expect(useSaveToCollectionStore.getState().version).toBe(before + 1)
   })
 
   it('FE-STORE-COLLECTION-032: moveToList() re-points each place and reloads the active list', async () => {

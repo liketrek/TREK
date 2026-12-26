@@ -552,12 +552,7 @@ export default function MPlacesLibrary({ categories, language, dark, view, onVie
         carryOptions={copyCarry}
         open={copyId != null}
         count={1}
-        onCopy={(tripId, carry) =>
-          copyToTrip(tripId, copyId != null ? [copyId] : [], undefined, carry).then((res) => {
-            lib.reload();
-            return res;
-          })
-        }
+        onCopy={(tripId, carry) => copyToTrip(tripId, copyId != null ? [copyId] : [], undefined, carry)}
         onClose={() => setCopyId(null)}
         t={t}
       />

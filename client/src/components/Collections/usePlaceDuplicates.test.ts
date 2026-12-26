@@ -1,4 +1,4 @@
-// FE-COMP-PLACEDUPES-001 to FE-COMP-PLACEDUPES-019: the logic behind the duplicates dialog and sheet.
+// FE-COMP-PLACEDUPES-001 to FE-COMP-PLACEDUPES-021: the logic behind the duplicates dialog and sheet.
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { PlacesLibraryDuplicate } from '@trek/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -6,6 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { duplicatePair, duplicateSide } from '../../../tests/helpers/placesLibrary';
 import { OnlineOnlyError } from '../../repo/onlineOnly';
 import { placeIdentitiesRepo } from '../../repo/placeIdentitiesRepo';
+import { useSaveToCollectionStore } from '../../store/saveToCollectionStore';
 import { pairKey, usePlaceDuplicates } from './usePlaceDuplicates';
 
 // The toasts the hook shows, read through a module mock rather than the window hook.
@@ -265,6 +266,36 @@ describe('usePlaceDuplicates', () => {
     await waitFor(() => expect(result.current.pairs).toEqual([OTHER_PAIR]));
     expect(result.current.hasMore).toBe(true);
     expect(duplicates).toHaveBeenCalledTimes(2);
+  });
+
+  it('FE-COMP-PLACEDUPES-020: a burst of changes to the places reads the pairs again once, the old ones standing', async () => {
+    const { result } = await loaded([PAIR]);
+    duplicates.mockResolvedValue(page([PAIR, OTHER_PAIR]));
+    act(() => useSaveToCollectionStore.getState().bumpVersion());
+    act(() => useSaveToCollectionStore.getState().bumpVersion());
+    expect(result.current.pairs).toEqual([PAIR]);
+    expect(result.current.loading).toBe(false);
+    await waitFor(() => expect(result.current.pairs).toEqual([PAIR, OTHER_PAIR]));
+    expect(duplicates).toHaveBeenCalledTimes(2);
+  });
+
+  it('FE-COMP-PLACEDUPES-021: an answer from before a dismissal does not bring the pair back', async () => {
+    dismiss.mockResolvedValue(undefined);
+    const { result } = await loaded();
+    let answer: (v: ReturnType<typeof page>) => void = () => undefined;
+    duplicates.mockReturnValueOnce(
+      new Promise((resolve) => {
+        answer = resolve;
+      })
+    );
+    act(() => result.current.reload());
+    await act(async () => {
+      await result.current.dismiss(PAIR);
+    });
+    await act(async () => {
+      answer(page([PAIR, OTHER_PAIR]));
+    });
+    expect(result.current.pairs).toEqual([OTHER_PAIR]);
   });
 
   it('FE-COMP-PLACEDUPES-019: an answer that arrives after unmounting is ignored', async () => {

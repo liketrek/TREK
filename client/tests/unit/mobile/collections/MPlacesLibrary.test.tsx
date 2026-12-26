@@ -380,8 +380,8 @@ describe('MPlacesLibrary: the place sheet', () => {
       await picker.onCopy(7, carry);
     });
     expect(copyToTrip).toHaveBeenCalledWith(7, [900], undefined, carry);
-    // The copy adds an origin, so the place is read again; a saved note does the same.
-    expect(captured(seen.lib).reload).toHaveBeenCalledTimes(1);
+    // The store announces the copy itself, so nothing is read twice; a saved note asks for the reload.
+    expect(captured(seen.lib).reload).not.toHaveBeenCalled();
     expect(captured(seen.sheet).onNotesSaved).toBe(captured(seen.lib).reload);
 
     act(() => picker.onClose());

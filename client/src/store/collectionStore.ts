@@ -1,6 +1,7 @@
 import { create } from 'zustand'
 import { collectionsApi } from '../api/collections'
 import { loadUnionPlaces } from './collectionUnion'
+import { useSaveToCollectionStore } from './saveToCollectionStore'
 import type {
   Collection,
   CollectionPlace,
@@ -123,6 +124,13 @@ const activeLoad = {
   unionAgain: false,
 }
 
+/** Counts the reads of the lists, so a slow answer cannot put older counts over newer ones. */
+const listsLoad = { asked: 0, answered: 0 }
+
+function sameIdentity(a: CollectionPlace, b: CollectionPlace): boolean {
+  return a.name === b.name && (a.lat ?? null) === (b.lat ?? null) && (a.lng ?? null) === (b.lng ?? null)
+}
+
 /** True once a newer setActive has turned away from what a read started at `seq` was for. */
 function overtaken(seq: number, id: ActiveCollectionId): boolean {
   return activeLoad.seq !== seq && activeLoad.target !== id
@@ -204,9 +212,12 @@ export const useCollectionStore = create<CollectionState>((set, get) => ({
   placesLoading: false,
 
   loadAll: async () => {
+    const seq = ++listsLoad.asked
     set({ loading: true })
     try {
       const data = await collectionsApi.list()
+      if (seq < listsLoad.answered) return
+      listsLoad.answered = seq
       set({ collections: data.collections, incomingInvites: data.incomingInvites })
     } finally {
       set({ loading: false })
@@ -312,8 +323,12 @@ export const useCollectionStore = create<CollectionState>((set, get) => ({
 
   updatePlace: async (placeId, body) => {
     // The endpoint returns the updated place directly (not wrapped in { place }).
+    const before = get().places.find(p => p.id === placeId)
     const updated = await collectionsApi.updatePlace(placeId, body)
-    if (updated) set({ places: get().places.map(p => (p.id === placeId ? updated : p)) })
+    if (!updated) return
+    set({ places: get().places.map(p => (p.id === placeId ? updated : p)) })
+    // All places groups a saved place with its trip place by name and position, so either can change its count.
+    if (before && !sameIdentity(before, updated)) useSaveToCollectionStore.getState().bumpLibraryVersion()
   },
 
   uploadPlaceImage: async (placeId: number, file: File) => {
@@ -358,6 +373,8 @@ export const useCollectionStore = create<CollectionState>((set, get) => ({
 
   copyToTrip: async (tripId: number, placeIds: number[], force?: boolean, carry?: CopyToTripCarry) => {
     const res = await collectionsApi.copyToTrip({ trip_id: tripId, place_ids: placeIds, force, ...carry })
+    // The lists stay as they are, but All places holds a new place now.
+    if (res.copied > 0) useSaveToCollectionStore.getState().bumpLibraryVersion()
     return res
   },
 

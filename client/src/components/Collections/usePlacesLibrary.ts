@@ -386,10 +386,10 @@ export function usePlacesLibrary({
   initialFilters?: PlacesLibraryFilters;
   initialKey?: string;
 }) {
-  const [ownSeq, setReloadSeq] = useState(0);
-  // A place saved to a list from here or anywhere else adds an origin: read again then too.
-  const savedVersion = useSaveToCollectionStore((st) => st.version);
-  const reloadSeq = ownSeq + savedVersion;
+  // One signal for every change to the user's places, made here or anywhere else: the
+  // overview, the rail's counts and the duplicates all read again on it.
+  const reloadSeq = useSaveToCollectionStore((st) => st.version);
+  const reload = useSaveToCollectionStore((st) => st.bumpVersion);
   const toast = useToast();
   const pages = useLibraryPages(active, reloadSeq, t, initialFilters);
   // One place that cannot be read (gone, offline) says so and leaves the list as it is.
@@ -399,7 +399,6 @@ export function usePlacesLibrary({
   );
   const sel = useLibraryDetail(pages.page.entries, reloadSeq, onDetailError, initialKey);
   const cover = useLibraryCover(sel.detail);
-  const reload = useCallback(() => setReloadSeq((n) => n + 1), []);
   const { entries, total, counts, error, offline } = pages.page;
   const mappable = useMemo(() => entries.filter(entryHasPosition), [entries]);
   const tagOptions = useTagOptions(entries, pages.controls.tagNames);

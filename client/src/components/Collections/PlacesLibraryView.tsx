@@ -330,12 +330,7 @@ export default function PlacesLibraryView({
           isOpen
           placeIds={[copyId]}
           onClose={() => setCopyId(null)}
-          onCopy={(tripId, carry) =>
-            copyToTrip(tripId, [copyId], undefined, carry).then((res) => {
-              lib.reload();
-              return res;
-            })
-          }
+          onCopy={(tripId, carry) => copyToTrip(tripId, [copyId], undefined, carry)}
           t={t}
         />
       )}
