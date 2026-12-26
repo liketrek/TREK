@@ -152,12 +152,14 @@ export function usePlaceFormModal(props: PlaceFormModalProps) {
     removeImage,
   } = usePlaceForm({ t, toast, canUploadFiles, initialForm: proposal?.initialForm });
   const image = usePlaceImageField({
+    open: isOpen,
     place,
     imageUrl: form.image_url,
     pendingImage,
     canUploadFiles,
     stageUpload,
     stageAttached,
+    pickImage,
     removeImage,
   });
   const tagField = usePlaceTags({ tripId, place, tags: form.tags, setForm, t, toast });

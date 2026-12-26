@@ -1,4 +1,4 @@
-// FE-PLANNER-PLIMGPICK-001 to FE-PLANNER-PLIMGPICK-016: the editor's picture picker, the one
+// FE-PLANNER-PLIMGPICK-001 to FE-PLANNER-PLIMGPICK-021: the editor's picture picker, the one
 // place a place's picture is chosen: the upload tile, the current picture, the images
 // attached to the place, the sources' photos, the credit line and "Remove image".
 import { fireEvent, render, screen, waitFor } from '@testing-library/react';
@@ -223,7 +223,7 @@ describe('PlaceImagePicker', () => {
     expect(screen.queryByRole('button', { name: 'places.removeImage' })).not.toBeInTheDocument();
   });
 
-  it('FE-PLANNER-PLIMGPICK-013: "Remove image" leaves the place without a picture', () => {
+  it('FE-PLANNER-PLIMGPICK-013: "Remove image" hands the removal over once', () => {
     const mine = own({ currentUrl: CURRENT });
     renderPicker({ own: mine, photos: [COMMONS], chosen: { kind: 'url', url: COMMONS.url } });
     fireEvent.click(screen.getByRole('button', { name: 'places.removeImage' }));
@@ -241,6 +241,56 @@ describe('PlaceImagePicker', () => {
 
     renderPicker({ photos: [COMMONS], dialog: true });
     expect(screen.getByRole('button', { name: 'places.details.pickImage: Alice' })).not.toHaveAttribute('title');
+  });
+});
+
+describe('PlaceImagePicker, the name beside "Remove image" (#3523)', () => {
+  const removeRow = () => screen.getByRole('button', { name: 'places.removeImage' }).parentElement as HTMLElement;
+
+  it('FE-PLANNER-PLIMGPICK-017: it stays with the chosen picture while another tile is hovered or focused', async () => {
+    const mine = own({ currentUrl: CURRENT, attached: [ATTACHED] });
+    renderPicker({ photos: [COMMONS], own: mine, chosen: { kind: 'current' }, dialog: true });
+    const attached = screen.getByRole('button', { name: 'facade.png' });
+    fireEvent.focus(attached);
+    fireEvent.mouseEnter(attached);
+    expect(removeRow()).toHaveTextContent('places.image.current');
+    expect(removeRow()).not.toHaveTextContent('facade.png');
+    // The hovered tile is named in a tooltip of its own.
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('facade.png');
+    fireEvent.mouseLeave(attached);
+
+    // A source's photo keeps its author and licence within reach the same way.
+    fireEvent.mouseEnter(screen.getByRole('button', { name: 'places.details.pickImage: Alice' }));
+    expect(removeRow()).toHaveTextContent('places.image.current');
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Alice, CC BY-SA 4.0');
+  });
+
+  it('FE-PLANNER-PLIMGPICK-018: the current picture goes by the file it was made from, where that is known', () => {
+    renderPicker({ own: own({ currentUrl: CURRENT, currentName: 'E-tree.jpg' }), chosen: { kind: 'current' } });
+    expect(removeRow()).toHaveTextContent('E-tree.jpg');
+    expect(removeRow()).not.toHaveTextContent('places.image.current');
+  });
+
+  it("FE-PLANNER-PLIMGPICK-019: a current picture that is a source's photo is ticked, credited and dropped there", () => {
+    const mine = own({ currentUrl: GOOGLE.url });
+    const { onPickUrl } = renderPicker({ photos: [COMMONS, GOOGLE], own: mine, chosen: { kind: 'current' } });
+    const tile = screen.getByRole('button', { name: 'places.details.pickImage: Google' });
+    expect(tile).toHaveAttribute('aria-pressed', 'true');
+    expect(removeRow()).toHaveTextContent('Google');
+    fireEvent.click(tile);
+    expect(mine.onRemove).toHaveBeenCalledTimes(1);
+    expect(onPickUrl).not.toHaveBeenCalled();
+  });
+
+  it('FE-PLANNER-PLIMGPICK-020: a chosen picture no tile stands for borrows no other name', () => {
+    renderPicker({ photos: [COMMONS], own: own(), chosen: { kind: 'url', url: '/not/among/them.jpg' } });
+    expect(removeRow()).not.toHaveTextContent('Alice');
+  });
+
+  it('FE-PLANNER-PLIMGPICK-021: with nothing to remove the credit line follows the hovered tile', () => {
+    renderPicker({ photos: [COMMONS], own: own({ attached: [ATTACHED] }), chosen: { kind: 'none' } });
+    fireEvent.mouseEnter(screen.getByRole('button', { name: 'facade.png' }));
+    expect(screen.getByText('facade.png')).toBeInTheDocument();
   });
 });
 

@@ -393,7 +393,7 @@ const SCRIPTS: Record<string, GuideScript> = {
           await settle(p)
         },
       },
-      // Pointed at the label, not a tile: a hovered tile puts its own credit under the grid.
+      // Pointed at the label, not a tile: a hovered tile opens its tooltip over the grid.
       { target: picker, hover: p => picker(p).getByText('Pick a picture', { exact: true }).hover() },
       { target: updateButton, act: p => saveWithPicture(p, 'Arashiyama Bamboo Grove') },
     ],

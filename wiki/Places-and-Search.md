@@ -234,7 +234,7 @@ The column shows what it can find:
 - **Good to know**: facts such as cuisine, outdoor seating, takeaway, step-free access, Wi-Fi or a menu link, where OpenStreetMap carries them.
 - **Description**, when one is available. It is *not* written into the place automatically. Use **Use this text** to copy it into the description field; the button is disabled with *Clear the description field first* while you have a description of your own, so nothing you wrote gets overwritten.
 
-One credit line sits under the picture grid, and it belongs to the picture in play: the tile you are hovering, or failing that the one you picked, or the first picture before you have done either. It names the author, links that name to the source page, and adds the licence with a link to its terms. The other tiles carry author and licence as a tooltip only, without the links. Google's pictures get an author line and nothing else, because Google grants no reusable licence for them. Most Wikimedia Commons pictures are CC BY or CC BY-SA, which means the credit has to travel with the picture, so once you pick one, the credit stays visible under the thumbnail in the place inspector too.
+One credit line sits under the picture grid, and it belongs to the picture in play: the one that is chosen, or while none is, the tile you are hovering or else the first picture. It names the author, links that name to the source page, and adds the licence with a link to its terms. The other tiles carry author and licence as a tooltip only, without the links. Google's pictures get an author line and nothing else, because Google grants no reusable licence for them. Most Wikimedia Commons pictures are CC BY or CC BY-SA, which means the credit has to travel with the picture, so once you pick one, the credit stays visible under the thumbnail in the place inspector too.
 
 ### Where the information comes from
 
@@ -307,10 +307,12 @@ Click the round photo in the head band of the place inspector, or the photo in t
 By default a place's thumbnail is fetched automatically (from Google or Wikimedia when the place was imported or matched, otherwise it shows a category icon). The picture is changed in the place editor, under **Pick a picture** (open the place and click **Edit**). It is a grid of tiles:
 
 - **Upload image** takes a picture from your device. It is left out when you may not upload files to the trip. Accepted formats are JPG, PNG, GIF and WebP (HEIC is converted automatically), up to 20 MB. Once you have chosen a file, the tile shows it as a preview.
-- **Current picture** is the picture the place has now. Click it again to drop it. A place has one picture: choosing another replaces it, so a photo you want to keep belongs in the place's **Files**, where it stays on offer.
+- **Current picture** is the picture the place has now. Where it was made from an attached image, the line under the grid names that file. Click it again to drop it. A place has one picture: choosing another replaces it, so a photo you want to keep belongs in the place's **Files**, where it stays on offer.
 - **Images attached to the place**, from the place or one of its bookings (JPG, PNG, GIF or WebP), so a photo already on the trip can be reused without uploading it again. The one the place shows now is left out here, because it is the current picture.
 - **The pictures its sources know**, with their credit line, see [Place details while searching](#place-details-while-searching).
-- **Remove image**, beside the credit line, leaves the place without a picture.
+- **Remove image**, beside the credit line, acts on the picture named there. If you have just picked another one, it lets go of that pick and the place keeps the picture it has; with the current picture chosen, it leaves the place without one.
+
+The tile at the top of the dialog shows the chosen picture, or the category icon while there is none.
 
 Nothing is saved before you click **Update**: **Cancel** keeps the old picture, and a new place can get one too. A picture needs a connection; offline, the form says *A new picture needs a connection. Save again once you are online.* The chosen picture becomes the place's thumbnail everywhere (list, map marker, itinerary, PDF export and shared trips). The same control is available on saved places in [Collections](Collections#place-detail). Where place details are switched off, the same tiles sit in the form itself under **Pick a picture**.
 

@@ -25,7 +25,7 @@ import { PlaceContactFields } from './PlaceContactFields';
 import PlaceDetailsColumn from './PlaceDetailsColumn';
 import { HeaderPills } from './PlaceFormHeaderPills';
 import { PlaceFormLocation } from './PlaceFormLocation';
-import { PendingFiles, PlaceImageSection } from './PlaceFormMedia';
+import { PendingFiles, PlaceFormPicture, PlaceImageSection } from './PlaceFormMedia';
 import { PlaceFormTags } from './PlaceFormTags';
 import { PlaceFormTexts } from './PlaceFormTexts';
 import { TimeSection } from './PlaceFormTimeSection';
@@ -98,8 +98,8 @@ export default function PlaceFormModal(props: PlaceFormModalProps) {
   // place's own name is typed into the band under it, as on a booking.
   const title =
     place || proposal ? t('places.editPlace') : serviceStop ? t('roadtrip.stop.addTitle') : t('places.addPlace');
-  // The tile wears what the place is: the kind of stop on a drive, otherwise
-  // the chosen category, otherwise a plain pin.
+  // The tile wears the place's picture, or without one what the place is: the kind of
+  // stop on a drive, otherwise the chosen category, otherwise a plain pin.
   const kind = serviceStop && form.stop_type ? STOP_KIND_BY_KEY[form.stop_type] : undefined;
   const category = serviceStop ? undefined : (categories || []).find((c) => String(c.id) === form.category_id);
   const tone = kind?.color ?? (category ? safeHexColor(category.color, '') : '');
@@ -118,7 +118,9 @@ export default function PlaceFormModal(props: PlaceFormModalProps) {
     <DialogHeader
       tile={
         <DialogTile>
-          <TileIcon size={20} strokeWidth={1.9} style={{ color: tone || 'var(--text-muted)' }} />
+          <PlaceFormPicture src={S.image.preview}>
+            <TileIcon size={20} strokeWidth={1.9} style={{ color: tone || 'var(--text-muted)' }} />
+          </PlaceFormPicture>
         </DialogTile>
       }
       tint={tone ? tintOf(tone) : NEUTRAL_TINT}

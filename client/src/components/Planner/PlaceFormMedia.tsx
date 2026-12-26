@@ -1,5 +1,5 @@
 import { ImagePlus, Paperclip, X } from 'lucide-react';
-import React from 'react';
+import React, { useState } from 'react';
 import type { TranslationFn, TripFile } from '../../types';
 import { fs } from '../shared/DialogShell';
 import { Tooltip } from '../shared/Tooltip';
@@ -84,6 +84,21 @@ export function PendingFiles({
         </div>
       )}
     </div>
+  );
+}
+
+/** The place's picture in the tile of the form's header; `children`, its icon, while there is none to show. */
+export function PlaceFormPicture({ src, children }: { src: string | null; children: React.ReactNode }) {
+  const [failed, setFailed] = useState<string | null>(null);
+  if (!src || failed === src) return <>{children}</>;
+  return (
+    <img
+      src={src}
+      alt=""
+      data-testid="place-form-picture"
+      onError={() => setFailed(src)}
+      className="h-full w-full rounded-[inherit] object-cover"
+    />
   );
 }
 

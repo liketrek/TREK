@@ -1,17 +1,19 @@
 import type { PlacePhotoCandidate } from '@trek/shared';
 import { Check, ImageOff, ImagePlus, Loader2 } from 'lucide-react';
-import React, { useEffect, useRef, useState } from 'react';
-import { placePictureRepo } from '../../repo/placePictureRepo';
+import React, { useRef, useState } from 'react';
 import type { TranslationFn, TripFile } from '../../types';
 import { normalizeImageFile } from '../../utils/convertHeic';
 import { Tooltip } from '../shared/Tooltip';
 import { offersPictures, type ChosenImage } from './placeImageChoice';
 import { creditOf } from './placePhotoCredit';
+import { useAttachedImage } from './useAttachedImage';
 
 /** The place's own pictures beside the sources' ones: what it has, what it can get, what waits for the save. */
 export interface PlaceImageOwn {
   /** The picture the place has now; null on a new place or one without. */
   currentUrl: string | null;
+  /** The attached file that picture was made from, by name; missing where none is known. */
+  currentName?: string | null;
   /** Images attached to the place that can stand as its picture. */
   attached: TripFile[];
   /** The picture from the device that waits for the save, as a preview. */
@@ -30,7 +32,7 @@ interface PlaceImagePickerProps {
   onPickUrl: (url: string | null) => void;
   /** Left out where only the sources' pictures are offered. */
   own?: PlaceImageOwn;
-  /** On a white card, without native tooltips: hovering moves the credit line instead. */
+  /** On a white card, with the app's tooltips in place of the native ones. */
   dialog?: boolean;
   mobile?: boolean;
   t: TranslationFn;
@@ -59,8 +61,9 @@ type Credit = { kind: 'photo'; photo: PlacePhotoCandidate } | { kind: 'own'; lab
  * The one place a place's picture is chosen, in the editor: a tile to upload
  * one from the device, the picture it has now, the images attached to it and
  * the pictures its sources know. The chosen tile is ringed and ticked; a
- * second tap on a source's photo lets go of it, and "Remove picture" leaves
- * the place without one. Nothing is sent before the form is saved.
+ * second tap on a source's photo lets go of it, and "Remove image" lets go of
+ * a pick, or drops the picture the place has when that is the chosen one.
+ * Nothing is sent before the form is saved.
  */
 export default function PlaceImagePicker({
   photos,
@@ -72,12 +75,16 @@ export default function PlaceImagePicker({
   t,
 }: PlaceImagePickerProps): React.ReactElement | null {
   const [hovered, setHovered] = useState<Credit>(null);
-  const current = own?.currentUrl && !photos.some((p) => p.url === own.currentUrl) ? own.currentUrl : null;
+  const current = currentWithoutPhoto(own, photos);
   const attached = own?.attached ?? [];
   if (!offersPictures(photos, own)) return null;
 
-  const shown = hovered ?? creditFor(chosen, photos, attached, own, t);
   const removable = !!own && chosen.kind !== 'none';
+  const choice = creditFor(chosen, photos, attached, own, t);
+  // Beside "Remove image" stands the picture it acts on; the other tiles are named in tooltips there.
+  const shown = removable ? choice : (hovered ?? choice);
+  const tips = dialog && removable;
+  const currentLabel = currentLabelOf(own, t);
   const upload = own?.canUpload && (
     <UploadTile
       own={own}
@@ -98,18 +105,16 @@ export default function PlaceImagePicker({
           <div className={`grid grid-cols-3 gap-1.5 ${showUploadRow && upload ? 'mt-2' : ''}`}>
             {!showUploadRow && upload}
             {current && (
-              <button
-                type="button"
-                onClick={() => (chosen.kind === 'current' ? own?.onRemove() : onPickUrl(current))}
-                aria-pressed={chosen.kind === 'current'}
-                aria-label={t('places.image.current')}
-                onMouseEnter={() => setHovered({ kind: 'own', label: t('places.image.current') })}
-                onMouseLeave={() => setHovered(null)}
-                className={`${TILE} ${ring(chosen.kind === 'current', dialog)}`}
-              >
-                <img src={current} alt="" className="h-full w-full object-cover" />
-                {chosen.kind === 'current' && <Picked />}
-              </button>
+              <CurrentTile
+                src={current}
+                label={currentLabel}
+                selected={chosen.kind === 'current'}
+                onPick={() => (chosen.kind === 'current' ? own?.onRemove() : onPickUrl(current))}
+                onHover={(on) => setHovered(on ? { kind: 'own', label: currentLabel } : null)}
+                dialog={dialog}
+                tips={tips}
+                t={t}
+              />
             )}
             {attached.map((file) => (
               <AttachedTile
@@ -119,16 +124,18 @@ export default function PlaceImagePicker({
                 onPick={() => own?.onPickAttached(file)}
                 onHover={(on) => setHovered(on ? { kind: 'own', label: file.original_name } : null)}
                 dialog={dialog}
+                tips={tips}
               />
             ))}
             {photos.map((photo) => (
               <PhotoTile
                 key={photo.key}
                 photo={photo}
-                selected={chosen.kind === 'url' && chosen.url === photo.url}
-                onPick={onPickUrl}
+                selected={photo.url === chosenPhotoUrl(chosen, own)}
+                onPick={chosen.kind === 'current' && photo.url === own?.currentUrl ? own.onRemove : onPickUrl}
                 onHover={(on) => setHovered(on ? { kind: 'photo', photo } : null)}
                 dialog={dialog}
+                tips={tips}
                 t={t}
               />
             ))}
@@ -146,6 +153,44 @@ export default function PlaceImagePicker({
         <CreditLine shown={shown} onRemove={removable ? own?.onRemove : undefined} dialog={dialog} t={t} />
       )}
     </>
+  );
+}
+
+/** The picture the place has now, named by its file where that is known. */
+function CurrentTile({
+  src,
+  label,
+  selected,
+  onPick,
+  onHover,
+  dialog,
+  tips,
+  t,
+}: {
+  src: string;
+  label: string;
+  selected: boolean;
+  onPick: () => void;
+  onHover: (on: boolean) => void;
+  dialog: boolean;
+  tips: boolean;
+  t: TranslationFn;
+}): React.ReactElement {
+  return (
+    <Tooltip label={label} placement="top" disabled={!tips}>
+      <button
+        type="button"
+        onClick={onPick}
+        aria-pressed={selected}
+        aria-label={t('places.image.current')}
+        onMouseEnter={() => onHover(true)}
+        onMouseLeave={() => onHover(false)}
+        className={`${TILE} ${ring(selected, dialog)}`}
+      >
+        <img src={src} alt="" className="h-full w-full object-cover" />
+        {selected && <Picked />}
+      </button>
+    </Tooltip>
   );
 }
 
@@ -233,7 +278,7 @@ function UploadTile({
   );
 }
 
-/** Who the chosen picture is from, and the way to leave the place without one. */
+/** Who the chosen picture is from, and the way to let go of it. */
 function CreditLine({
   shown,
   onRemove,
@@ -267,6 +312,23 @@ function CreditLine({
   );
 }
 
+/** The picture the place has, unless a source's photo already stands for it in the grid. */
+function currentWithoutPhoto(own: PlaceImageOwn | undefined, photos: PlacePhotoCandidate[]): string | null {
+  const url = own?.currentUrl ?? null;
+  return photos.some((p) => p.url === url) ? null : url;
+}
+
+/** What the picture the place has goes by: its file's name where that is known. */
+function currentLabelOf(own: PlaceImageOwn | undefined, t: TranslationFn): string {
+  return own?.currentName ?? t('places.image.current');
+}
+
+/** The source's photo that is chosen: a fresh pick, or the picture the place has when it came from there. */
+function chosenPhotoUrl(chosen: ChosenImage, own: PlaceImageOwn | undefined): string | null {
+  if (chosen.kind === 'url') return chosen.url;
+  return chosen.kind === 'current' ? (own?.currentUrl ?? null) : null;
+}
+
 /** The credit line for the chosen tile: a source's photo, the place's own picture, or nothing to say. */
 function creditFor(
   chosen: ChosenImage,
@@ -275,17 +337,17 @@ function creditFor(
   own: PlaceImageOwn | undefined,
   t: TranslationFn
 ): Credit {
-  if (chosen.kind === 'url') {
-    const photo = photos.find((p) => p.url === chosen.url);
-    if (photo) return { kind: 'photo', photo };
-  }
-  if (chosen.kind === 'current') return { kind: 'own', label: t('places.image.current') };
+  const chosenPhoto = photos.find((p) => p.url === chosenPhotoUrl(chosen, own));
+  if (chosenPhoto) return { kind: 'photo', photo: chosenPhoto };
+  if (chosen.kind === 'current') return { kind: 'own', label: currentLabelOf(own, t) };
   if (chosen.kind === 'upload') return { kind: 'own', label: t('places.image.own') };
   if (chosen.kind === 'attached') {
     const file = attached.find((f) => f.id === chosen.fileId);
     if (file) return { kind: 'own', label: file.original_name };
   }
   if (chosen.kind === 'none' && own?.currentUrl) return { kind: 'own', label: t('places.image.none') };
+  // A chosen picture without a tile, such as a photo its source no longer lists, borrows no other's credit.
+  if (own && chosen.kind !== 'none') return null;
   return photos[0] ? { kind: 'photo', photo: photos[0] } : null;
 }
 
@@ -295,6 +357,7 @@ function PhotoTile({
   onPick,
   onHover,
   dialog,
+  tips,
   t,
 }: {
   photo: PlacePhotoCandidate;
@@ -302,30 +365,34 @@ function PhotoTile({
   onPick: (url: string | null) => void;
   onHover: (on: boolean) => void;
   dialog: boolean;
+  tips: boolean;
   t: TranslationFn;
 }): React.ReactElement {
   const credit = creditOf(photo);
+  const label = photo.license ? `${credit}, ${photo.license}` : credit;
   return (
-    <button
-      type="button"
-      onClick={() => onPick(selected ? null : photo.url)}
-      onMouseEnter={() => onHover(true)}
-      onMouseLeave={() => onHover(false)}
-      onFocus={() => onHover(true)}
-      onBlur={() => onHover(false)}
-      aria-pressed={selected}
-      aria-label={`${t('places.details.pickImage')}: ${credit}`}
-      title={dialog ? undefined : photo.license ? `${credit}, ${photo.license}` : credit}
-      className={`${TILE} ${ring(selected, dialog)}`}
-    >
-      <img
-        src={photo.url}
-        alt=""
-        loading="lazy"
-        className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.06]"
-      />
-      {selected && <Picked />}
-    </button>
+    <Tooltip label={label} placement="top" disabled={!tips}>
+      <button
+        type="button"
+        onClick={() => onPick(selected ? null : photo.url)}
+        onMouseEnter={() => onHover(true)}
+        onMouseLeave={() => onHover(false)}
+        onFocus={() => onHover(true)}
+        onBlur={() => onHover(false)}
+        aria-pressed={selected}
+        aria-label={`${t('places.details.pickImage')}: ${credit}`}
+        title={dialog ? undefined : label}
+        className={`${TILE} ${ring(selected, dialog)}`}
+      >
+        <img
+          src={photo.url}
+          alt=""
+          loading="lazy"
+          className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.06]"
+        />
+        {selected && <Picked />}
+      </button>
+    </Tooltip>
   );
 }
 
@@ -336,43 +403,34 @@ function AttachedTile({
   onPick,
   onHover,
   dialog,
+  tips,
 }: {
   file: TripFile;
   selected: boolean;
   onPick: () => void;
   onHover: (on: boolean) => void;
   dialog: boolean;
+  tips: boolean;
 }): React.ReactElement {
-  const [src, setSrc] = useState<string | null>(null);
-  useEffect(() => {
-    let current = true;
-    placePictureRepo
-      .attachedImage(file.url)
-      .then((url) => {
-        if (current) setSrc(url);
-      })
-      .catch(() => {
-        if (current) setSrc(null);
-      });
-    return () => {
-      current = false;
-    };
-  }, [file.url]);
+  const src = useAttachedImage(file.url);
   return (
-    <button
-      type="button"
-      onClick={onPick}
-      onMouseEnter={() => onHover(true)}
-      onMouseLeave={() => onHover(false)}
-      onFocus={() => onHover(true)}
-      onBlur={() => onHover(false)}
-      aria-pressed={selected}
-      aria-label={file.original_name}
-      className={`${TILE} bg-surface-card ${ring(selected, dialog)}`}
-    >
-      {src && <img src={src} alt="" className="h-full w-full object-cover" />}
-      {selected && <Picked />}
-    </button>
+    <Tooltip label={file.original_name} placement="top" disabled={!tips}>
+      <button
+        type="button"
+        onClick={onPick}
+        onMouseEnter={() => onHover(true)}
+        onMouseLeave={() => onHover(false)}
+        onFocus={() => onHover(true)}
+        onBlur={() => onHover(false)}
+        aria-pressed={selected}
+        aria-label={file.original_name}
+        title={dialog ? undefined : file.original_name}
+        className={`${TILE} bg-surface-card ${ring(selected, dialog)}`}
+      >
+        {src && <img src={src} alt="" className="h-full w-full object-cover" />}
+        {selected && <Picked />}
+      </button>
+    </Tooltip>
   );
 }
 

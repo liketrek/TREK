@@ -31,7 +31,7 @@ import PlFileAttach from './PlFileAttach'
 import { useAttachedPlaceFiles } from '../../../../components/Planner/usePlaceFileRemoval'
 import MLinkedCosts from './MLinkedCosts'
 import PlaceDetailsColumn from '../../../../components/Planner/PlaceDetailsColumn'
-import { PlaceImageSection } from '../../../../components/Planner/PlaceFormMedia'
+import { PlaceFormPicture, PlaceImageSection } from '../../../../components/Planner/PlaceFormMedia'
 import { usePlaceImageField } from '../../../../components/Planner/usePlaceImageField'
 import { useTranslation } from '../../../../i18n'
 import { useAuthStore } from '../../../../store/authStore'
@@ -62,6 +62,17 @@ function findVisit(stored: AssignmentsMap, assignmentId: number | null): Assignm
   return Object.values(stored).flat().find(a => a.id === assignmentId) ?? null
 }
 
+/** The sheet's head tile: the place's picture, or a pin while it has none. */
+function HeaderPicture({ src }: { src: string | null }) {
+  return (
+    <span className="grid h-10 w-10 flex-none place-items-center overflow-hidden rounded-[13px] bg-[color:var(--m-ic)]">
+      <PlaceFormPicture src={src}>
+        <MapPin size={19} strokeWidth={1.8} aria-hidden />
+      </PlaceFormPicture>
+    </span>
+  )
+}
+
 /**
  * Add/edit place sheet — the mobile counterpart of PlaceFormModal, driven by
  * the planner's own editor flags (showPlaceForm / editingPlace / prefillCoords /
@@ -88,9 +99,6 @@ export default function MPlaceEditSheet({ planner, onOpenExpense }: MPlaceEditSh
     duplicateWarning, detailsSelection, setDetailsSelection, openForm, handleChange, pickImage, adoptDescription,
     warnIfDuplicate, pendingImage, stageUpload, stageAttached, removeImage,
   } = usePlaceForm({ t, toast, canUploadFiles })
-  const image = usePlaceImageField({
-    place: editingPlace, imageUrl: form.image_url, pendingImage, canUploadFiles, stageUpload, stageAttached, removeImage,
-  })
   const nameId = useId()
   const addressId = useId()
   const [resolvingPick, setResolvingPick] = useState(false)
@@ -108,6 +116,10 @@ export default function MPlaceEditSheet({ planner, onOpenExpense }: MPlaceEditSh
   const [sheetPlace, setSheetPlace] = useState<Place | null>(null)
   const [sheetAssignmentId, setSheetAssignmentId] = useState<number | null>(null)
   const placeFiles = useAttachedPlaceFiles(sheetPlace?.id, sheetAssignmentId)
+  const image = usePlaceImageField({
+    open: showPlaceForm, place: sheetPlace, imageUrl: form.image_url, pendingImage, canUploadFiles,
+    stageUpload, stageAttached, pickImage, removeImage,
+  })
   const [sheetDayId, setSheetDayId] = useState<number | null>(null)
   const [selectedTripPlaceId, setSelectedTripPlaceId] = useState<number | null>(null)
   const tagField = usePlaceTags({ tripId: planner.tripId, place: sheetPlace, tags: form.tags, setForm, t, toast })
@@ -299,7 +311,7 @@ export default function MPlaceEditSheet({ planner, onOpenExpense }: MPlaceEditSh
       discardGuard={showPlaceForm ? { form, files: pendingFiles.length } : undefined}
     >
       <FormSheetHeader
-        icon={MapPin}
+        leading={<HeaderPicture src={image.preview} />}
         title={sheetPlace ? t('places.editPlace') : t('collections.addPlace')}
         subtitle={dayLabel}
         onClose={handleClose}
