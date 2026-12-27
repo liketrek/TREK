@@ -3,7 +3,7 @@
 import 'fake-indexeddb/auto';
 import { http, HttpResponse } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { buildBudgetItem } from '../../tests/helpers/factories';
+import { buildBudgetItem, buildTripFile } from '../../tests/helpers/factories';
 import { server } from '../../tests/helpers/msw/server';
 import type { QueuedMutation } from '../db/offlineDb';
 import { clearAll, offlineDb } from '../db/offlineDb';
@@ -121,6 +121,32 @@ describe('budgetRepo expenses — offline', () => {
     expect(item.total_price).toBe(200);
     const [mutation] = await queue();
     expect(mutation).toMatchObject({ method: 'PUT', url: '/trips/4/budget/70', entityId: 70 });
+  });
+
+  it('FE-REPO-BUDGET-OFF-011: the cached files stop naming an expense that dropped them or is gone, offline and online', async () => {
+    const receipts = [7, 8].map((id) => ({ id, filename: 'a', original_name: 'a.pdf', url: '/a' }));
+    const items = [50, 51].map((id) => buildBudgetItem({ id, trip_id: 4, receipts }));
+    server.use(
+      http.put('/api/trips/4/budget/51', () => HttpResponse.json({ item: { ...items[1], receipts: [receipts[1]] } })),
+      http.delete('/api/trips/4/budget/51', () => HttpResponse.json({ success: true }))
+    );
+    const links = async () => (await offlineDb.tripFiles.toArray()).map((file) => file.linked_budget_item_ids);
+
+    for (const [online, id] of [
+      [false, 50],
+      [true, 51],
+    ] as const) {
+      await offlineDb.mutationQueue.clear();
+      await offlineDb.budgetItems.bulkPut(items);
+      await offlineDb.tripFiles.bulkPut(
+        [7, 8].map((f) => buildTripFile({ id: f, trip_id: 4, linked_budget_item_ids: [id, 60] }))
+      );
+      setOnline(online);
+      await budgetRepo.update(4, id, { receipt_file_ids: [8] });
+      expect(await links()).toEqual([[60], [id, 60]]);
+      await budgetRepo.delete(4, id);
+      expect(await links()).toEqual([[60], [60]]);
+    }
   });
 
   it('FE-REPO-BUDGET-OFF-004: the split and the paid tick are written here and queued', async () => {

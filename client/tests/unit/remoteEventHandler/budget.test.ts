@@ -1,7 +1,9 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import 'fake-indexeddb/auto';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { offlineDb } from '../../../src/db/offlineDb';
 import { useTripStore } from '../../../src/store/tripStore';
 import { resetAllStores } from '../../helpers/store';
-import { buildBudgetItem, buildTripFile } from '../../helpers/factories';
+import { buildBudgetItem, buildTrip, buildTripFile } from '../../helpers/factories';
 import type { BudgetItemMember } from '../../../src/types';
 
 beforeEach(() => {
@@ -215,5 +217,19 @@ describe('remoteEventHandler > budget', () => {
       useTripStore.getState().handleRemoteEvent({ type: 'budget:reordered' });
       expect(useTripStore.getState().budgetItems.map(i => i.id)).toEqual([1, 2]);
     });
+  });
+
+  it('FE-WSEVT-BUDGET-021: the cached files stop naming the expense too, so an offline reopen reads the same', async () => {
+    seedData();
+    const file = buildTripFile({ id: 7, trip_id: 1, linked_budget_item_ids: [1, 2] });
+    useTripStore.setState({ trip: buildTrip({ id: 1 }), files: [file] });
+    await offlineDb.tripFiles.put(file);
+    const cached = async () => (await offlineDb.tripFiles.get(7))?.linked_budget_item_ids;
+    const send = useTripStore.getState().handleRemoteEvent;
+
+    send({ type: 'budget:updated', item: buildBudgetItem({ id: 1, trip_id: 1, receipts: [] }) });
+    await vi.waitFor(async () => expect(await cached()).toEqual([2]));
+    send({ type: 'budget:deleted', itemId: 2 });
+    await vi.waitFor(async () => expect(await cached()).toEqual([]));
   });
 });

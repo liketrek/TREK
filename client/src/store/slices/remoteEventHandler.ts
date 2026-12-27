@@ -2,6 +2,7 @@ import type { StoreApi } from 'zustand'
 import type { TrekWsTripEventName } from '@trek/shared'
 import type { TripStoreState } from '../tripStore'
 import type { Assignment, AssignmentParticipant, Place, Day, DayNote, PackingItem, TodoItem, BudgetItem, BudgetItemMember, Reservation, Trip, TripFile, WebSocketEvent } from '../../types'
+import { cacheReceiptsOf } from '../../db/cacheReceipts'
 import { offlineDb } from '../../db/offlineDb'
 import { useAuthStore } from '../authStore'
 import { mergeAssignmentPlace } from './placesSlice'
@@ -218,9 +219,15 @@ export const DEXIE_WRITERS: Partial<Record<TrekWsTripEventName, DexieWriter>> = 
 
   // ── Budget ───────────────────────────────────────────────────────────────
   'budget:created': putBudgetItem,
-  'budget:updated': putBudgetItem,
-  'budget:deleted': async payload => {
-    await offlineDb.budgetItems.delete(payload.itemId as number)
+  'budget:updated': async (payload, state) => {
+    await putBudgetItem(payload, state)
+    const item = payload.item as BudgetItem
+    if (item.receipts) await cacheReceiptsOf(item.trip_id, item.id, item.receipts)
+  },
+  'budget:deleted': async (payload, state) => {
+    const itemId = Number(payload.itemId)
+    await offlineDb.budgetItems.delete(itemId)
+    if (state.trip) await cacheReceiptsOf(state.trip.id, itemId, [])
   },
   'budget:members-updated': putCanonicalBudgetItem,
   'budget:member-paid-updated': putCanonicalBudgetItem,
