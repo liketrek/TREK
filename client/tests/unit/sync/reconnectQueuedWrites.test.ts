@@ -14,6 +14,7 @@ import { packingRepo } from '../../../src/repo/packingRepo';
 import { placeRepo } from '../../../src/repo/placeRepo';
 import { reservationRepo } from '../../../src/repo/reservationRepo';
 import { todoRepo } from '../../../src/repo/todoRepo';
+import { tourPackingLinkRepo } from '../../../src/repo/tourPackingLinkRepo';
 import { tripRepo } from '../../../src/repo/tripRepo';
 import { useTripStore } from '../../../src/store/tripStore';
 import { setAuthed } from '../../../src/sync/authGate';
@@ -348,6 +349,19 @@ describe('a reconnect that leaves writes queued', () => {
       [20, 'Changed here'],
       [23, 'New name'],
     ]);
+  });
+
+  it('FE-SYNC-QUEUED-011: letting go of a packing list that waits leaves the place of the tour alone', async () => {
+    await replaceTripTours(1, [{ place_id: 20, name: 'Ridge walk' } as TourListItem]);
+    setOnline(false);
+    await tourPackingLinkRepo.unlink(1, 20);
+    await placeRepo.delete(1, 21);
+    setOnline(true);
+
+    await useTripStore.getState().loadTrip(1);
+    await settle();
+    expect(useTripStore.getState().places.map((p) => p.id)).toEqual([20]);
+    expect((await offlineDb.places.toArray()).map((p) => p.id)).toEqual([20]);
   });
 
   it('FE-SYNC-QUEUED-005: a trip taken off the device is downloaded although it holds queued writes', async () => {

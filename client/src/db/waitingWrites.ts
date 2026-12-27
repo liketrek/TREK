@@ -114,7 +114,10 @@ export function layWaitingWrites<T extends { id: number }>(
   }
 
   const written = new Set(own.map((m) => m.entityId ?? m.tempId));
-  const deleted = new Set(own.filter((m) => m.method === 'DELETE').map((m) => m.entityId));
+  // Letting go of a tour's packing list is a DELETE too, but not one of its place.
+  const deleted = new Set(
+    own.filter((m) => m.method === 'DELETE' && (m.resource ?? table) === table).map((m) => m.entityId)
+  );
   // A new order is one write for many rows and names none of them.
   const all = written.has(undefined);
   const listed = new Set(rows.map((row) => row.id));
