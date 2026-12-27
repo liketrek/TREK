@@ -14,6 +14,7 @@ import type { UsersRepository } from '../../../src/db/repositories/Users.reposit
 import { PluginGuards } from '../../../src/nest-rpc/plugin-guards.service';
 import { createTestPluginRegistry } from '../../../src/nest-rpc/rpc-kit/testing';
 import type { AddonsService } from '../../../src/nest/addons/addons.service';
+import type { TripWriter } from '../../../src/nest/common/trip-writer';
 import { FilesModule } from '../../../src/nest/files/files.module';
 import { FilesRpc } from '../../../src/nest/files/files.rpc';
 import { FilesService } from '../../../src/nest/files/files.service';
@@ -64,7 +65,10 @@ function build(
     ),
     findForeignLinkTarget: vi.fn(() => opts.foreign ?? null),
     createFile: vi.fn((_t: number, meta: Record<string, unknown>) => ({ id: 130, ...meta })),
-    createFileLink: vi.fn(() => [{ file_id: 2 }]),
+    linkFile: vi.fn(async (id: number, targets: Record<string, unknown>, writer: TripWriter) => {
+      writer.events.emit('file:updated', { file: { id, ...targets } } as never);
+      return [{ file_id: id }];
+    }),
     updateFile: vi.fn((id: number) => ({ id })),
     softDeleteFile: vi.fn(),
     isAttached: vi.fn(async () => opts.attached ?? false),
@@ -405,7 +409,7 @@ describe('FilesRpc writes', () => {
       .host('db:write:files')
       .dispatch(req('files.createLink', { tripId: 1, fileId: 2, opts: { place_id: 7 } }), 42)) as RpcError;
     expect(res.error.message).toBe('place 7 does not belong to trip 1');
-    expect(f.files.createFileLink).not.toHaveBeenCalled();
+    expect(f.files.linkFile).not.toHaveBeenCalled();
   });
 
   it('M1: files.createLink stringifies a provided place_id and files.update leaves an entirely absent reservation_id as undefined', async () => {
@@ -413,11 +417,11 @@ describe('FilesRpc writes', () => {
     await f
       .host('db:write:files')
       .dispatch(req('files.createLink', { tripId: 1, fileId: 2, opts: { place_id: 11 } }), 42);
-    expect(f.files.createFileLink).toHaveBeenCalledWith(2, {
-      reservation_id: null,
-      assignment_id: null,
-      place_id: '11',
-    });
+    expect(f.files.linkFile).toHaveBeenCalledWith(
+      2,
+      { reservation_id: null, assignment_id: null, place_id: '11' },
+      expect.objectContaining({ userId: 42 }),
+    );
 
     await f
       .host('db:write:files')
@@ -530,7 +534,25 @@ describe('FilesRpc writes', () => {
     await f
       .host('db:write:files')
       .dispatch(req('files.createLink', { tripId: 1, fileId: 2, opts: { reservation_id: 9, assignment_id: 3 } }), 42);
-    expect(f.files.createFileLink).toHaveBeenCalledWith(2, { reservation_id: '9', assignment_id: '3', place_id: null });
+    expect(f.files.linkFile).toHaveBeenCalledWith(
+      2,
+      { reservation_id: '9', assignment_id: '3', place_id: null },
+      expect.objectContaining({ userId: 42 }),
+    );
+  });
+
+  it('FILES-RPC-025 a new link reaches every open tab of the trip, and the plugin gets the links', async () => {
+    const f = build();
+    const res = (await f
+      .host('db:write:files')
+      .dispatch(req('files.createLink', { tripId: 1, fileId: 2, opts: { reservation_id: 9 } }), 42)) as RpcResponse;
+    expect(res.result).toEqual([{ file_id: 2 }]);
+    expect(f.realtime.broadcast).toHaveBeenCalledExactlyOnceWith(
+      1,
+      'file:updated',
+      { file: expect.objectContaining({ id: 2, reservation_id: '9' }) },
+      undefined,
+    );
   });
 
   it('FILES-RPC-016d create stores its optional link ids as strings', async () => {

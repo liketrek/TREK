@@ -10,6 +10,7 @@ import type { PluginRpcContext } from '../../nest-rpc/rpc-kit/types';
 import { asPayload, rowIdParam } from '../../nest-rpc/rpc-params';
 import { AddonsService } from '../addons/addons.service';
 import { isDemoEmail } from '../common/demo';
+import { restTripWriter } from '../common/trip-writer';
 import { RealtimeService } from '../realtime/realtime.service';
 import { StorageService } from '../storage/storage.service';
 import { BLOCKED_EXTENSIONS } from './files.constants';
@@ -197,11 +198,16 @@ export class FilesRpc {
     // A link target on another trip would otherwise attach this trip's file to it.
     const foreign = await this.files.findForeignLinkTarget(tripId, opts);
     if (foreign) throw new ForbiddenResource(`${foreign} does not belong to trip ${tripId}`);
-    return await this.files.createFileLink(fileId, {
-      reservation_id: opts.reservation_id != null ? String(opts.reservation_id) : null,
-      assignment_id: opts.assignment_id != null ? String(opts.assignment_id) : null,
-      place_id: opts.place_id != null ? String(opts.place_id) : null,
-    });
+    const role = (await this.users.getRole(actor)) ?? 'user';
+    return await this.files.linkFile(
+      fileId,
+      {
+        reservation_id: opts.reservation_id != null ? String(opts.reservation_id) : null,
+        assignment_id: opts.assignment_id != null ? String(opts.assignment_id) : null,
+        place_id: opts.place_id != null ? String(opts.place_id) : null,
+      },
+      restTripWriter(this.realtime, tripId, { id: actor, role }, undefined),
+    );
   }
 
   @PluginMethod('files.update', { permission: 'db:write:files' })
