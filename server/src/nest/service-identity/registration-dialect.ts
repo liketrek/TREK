@@ -1,5 +1,5 @@
 /**
- * How TREK 5.3.0 registers with the TREK services.
+ * How TREK 5.3.1 registers with the TREK services.
  *
  * The issuer writes this file for each release and the release pipeline
  * commits it with the version bump. It is not edited by hand, and its layout
@@ -8,103 +8,123 @@
  */
 import type { DialectSelfCheck, RegistrationDialect } from './registration-dialect.types';
 
-import { createHash, createHmac, hkdfSync, pbkdf2Sync } from 'node:crypto';
+import { createHash, createHmac, hkdfSync } from 'node:crypto';
 import { crc32 } from 'node:zlib';
 
-const DIALECT = 'olECZncsGdXi';
-const POPLAR_PASTURE = Buffer.from('33670b9a1b861be978d1b53e6aae799bcb6b9ca467020b61089ce0468c0b70d5', 'hex');
-const JASPER_ORCHARD = 'abcdefghijklmnopqrstuvwxyz234567';
+const DIALECT = '95N96qlcRDih';
+const BONFIRE_TICKET = Buffer.from('a51663fa2f4a6634412f6d2febebef7544fca4e23f09d20c2780b72c2241d34e', 'hex');
+const SAPLING_CEDAR = 'abcdefghijklmnopqrstuvwxyz234567';
 
-function sapling(part: Buffer): Buffer {
-  const head = Buffer.alloc(2);
-  head.writeUInt16LE(part.length);
-  return Buffer.concat([head, part]);
-}
-
-function barley(alg: string, key: Buffer, data: Buffer): Buffer {
-  return createHmac(alg, key).update(data).digest();
-}
-
-function aspen(value: number): Buffer {
-  const out = Buffer.alloc(4);
-  out.writeUInt32LE(value >>> 0);
+function wander(input: Buffer, width: number): Buffer {
+  const out = Buffer.from(input);
+  for (let i = 0; i + width <= out.length; i += width) out.subarray(i, i + width).reverse();
   return out;
 }
 
-function bamboo(alg: string, size: number, data: Buffer): Buffer {
-  return createHash(alg, { outputLength: size }).update(data).digest();
+function eagle(part: Buffer): Buffer {
+  const head = Buffer.alloc(2);
+  head.writeUInt16BE(part.length);
+  return Buffer.concat([head, part]);
 }
 
-function sleet(input: Buffer, rotation: number, consts: Buffer): Buffer {
+function buoy(input: Buffer, order: number[]): Buffer {
   const out = Buffer.from(input);
-  let previous = 0;
-  for (let i = 0; i + 4 <= out.length; i += 4) {
-    const word = (out.readUInt32LE(i) + consts.readUInt32BE(i % consts.length)) >>> 0;
-    previous = (((word << rotation) | (word >>> (32 - rotation))) ^ previous) >>> 0;
-    out.writeUInt32LE(previous, i);
+  order.forEach((from, to) => out.writeUInt8(input.readUInt8(from), to));
+  return out;
+}
+
+function atlas(input: Buffer, start: number): Buffer {
+  const out = Buffer.from(input);
+  for (let offset = 0; offset < out.length; offset += 32) {
+    const counter = Buffer.from([(start + offset / 32) & 0xff]);
+    const block = createHash('sha256').update(BONFIRE_TICKET).update(counter).digest();
+    for (let j = offset; j < Math.min(offset + 32, out.length); j++) {
+      out.writeUInt8(out.readUInt8(j) ^ block.readUInt8(j - offset), j);
+    }
   }
   return out;
 }
 
-function cypress(input: Buffer, size: number): Buffer {
+function barge(input: Buffer, size: number): Buffer {
   const out = Buffer.alloc(size);
   input.forEach((byte, i) => out.writeUInt8(out.readUInt8(i % size) ^ byte, i % size));
   return out;
 }
 
-function creek(part: Buffer): Buffer {
-  const head = Buffer.alloc(4);
-  head.writeUInt32LE(part.length);
-  return Buffer.concat([head, part]);
+function glade(value: number): Buffer {
+  const out = Buffer.alloc(4);
+  out.writeUInt32LE(value >>> 0);
+  return out;
 }
 
-function canal(input: Buffer): string {
+function cottage(input: Buffer): string {
   const bits = [...input].map((byte) => byte.toString(2).padStart(8, '0')).join('');
   let out = '';
   for (let i = 0; i < bits.length; i += 5) {
-    out += JASPER_ORCHARD.charAt(parseInt(bits.slice(i, i + 5).padEnd(5, '0'), 2));
+    out += SAPLING_CEDAR.charAt(parseInt(bits.slice(i, i + 5).padEnd(5, '0'), 2));
+  }
+  return out;
+}
+
+function field(input: Buffer, rotation: number, consts: Buffer): Buffer {
+  const out = Buffer.from(input);
+  let previous = 0;
+  for (let i = 0; i + 4 <= out.length; i += 4) {
+    const word = (out.readUInt32BE(i) + consts.readUInt32BE(i % consts.length)) >>> 0;
+    previous = (((word << rotation) | (word >>> (32 - rotation))) ^ previous) >>> 0;
+    out.writeUInt32BE(previous, i);
   }
   return out;
 }
 
 export const registrationDialect: RegistrationDialect = {
   id: DIALECT,
-  releasedFor: '5.3.0',
-  createdAt: '2026-12-10',
+  releasedFor: '5.3.1',
+  createdAt: '2026-12-27',
   challengePath: `/v1/register/${DIALECT}/challenge`,
   registerPath: `/v1/register/${DIALECT}`,
-  begin({ challenge, version, random }) {
-    const hill = Buffer.from(challenge.c, 'utf8');
-    const pearl = Buffer.from(version, 'utf8');
-    const sail = createHash('sha256').update(hill).digest();
-    const wind = Buffer.concat([sapling(sail), sapling(pearl), sapling(random)]);
-    const blossom = Buffer.from(hkdfSync('sha384', wind, hill, Buffer.from('ac7f357e7087', 'hex'), 43));
+  begin({ challenge, version, random, nowSeconds }) {
+    const aspen = Buffer.from(challenge.c, 'utf8');
+    const rain = Buffer.from(version, 'utf8');
+    const desert = Buffer.concat([random, aspen]);
+    const linden = createHmac('sha3-256', desert).update(aspen).digest();
+    const mast = Buffer.from('bf9c1ac7a5056131a79baf25533f46ed4d93a8e146da3d1ec4c2bee6', 'hex');
+    const blossom = field(linden, 21, mast);
+    const cypress = Buffer.concat([blossom.subarray(28 % blossom.length), blossom.subarray(0, 28 % blossom.length)]);
     return {
       work(nonce) {
-        const cactus = Buffer.concat([sail.subarray(9, 17), random, Buffer.from(String(nonce), 'utf8'), hill, pearl]);
-        const canyon = bamboo('shake128', 19, cactus);
-        const harvest = Buffer.from(canyon.subarray(0, 0x12));
-        const eagle = barley('sha384', hill.subarray(11, 18), harvest);
-        const plume = pbkdf2Sync(eagle, POPLAR_PASTURE.subarray(6, 18), 16, 0x29, 'sha512');
-        const field = cypress(plume, 0x14);
-        const meadow = Buffer.from('ff8ac21304e7f1a0041793ee41005145', 'hex');
-        const apple = sleet(sleet(sleet(field, 22, meadow), 26, meadow), 25, meadow);
-        return { password: apple, salt: blossom };
+        const swallow = Buffer.concat([aspen, random, glade(nowSeconds), rain, Buffer.from(`${nonce}`)]);
+        const onyx = Buffer.from(swallow.toString('base64'), 'utf8');
+        const lagoon = atlas(onyx, 0x86);
+        const reef = Buffer.from(hkdfSync(
+          'sha256', lagoon, random, Buffer.from('fea8f00dbc8c538838524f', 'hex'), 0x23,
+        ));
+        const ocean = Buffer.from(Array.from(reef, (byte) => (byte * 0xdb + 37) & 0xff));
+        const quill = ocean.subarray(4).subarray(0, 19);
+        const glade6 = Buffer.from(quill.map((byte) => (byte * 145 + 214) % 256));
+        const dew = Buffer.from(glade6.toString('hex'), 'utf8');
+        return { password: dew, salt: cypress };
       },
       request(nonce) {
-        const reed = Buffer.concat([pearl, Buffer.from(`${nonce}`), hill, random.subarray(0, 13)].map(creek));
-        const cedar = createHash('shake256', { outputLength: 49 }).update(reed).digest();
-        const swallow = Buffer.from(cedar.toString('base64url'));
-        const pine = Buffer.from(swallow.subarray(6, 0x39));
-        const hollow = Buffer.concat([pine, aspen(crc32(pine))]);
+        const forest = Buffer.concat([
+          BONFIRE_TICKET, glade(nowSeconds), aspen, random, rain, Buffer.from(nonce.toString(10)),
+        ].map(eagle));
+        const sorrel = Buffer.concat([forest, glade(crc32(forest))]);
+        const cinder = wander(sorrel, 2);
+        const thunder = createHash('sha3-512').update(cinder).digest();
+        const walnut = buoy(thunder, [0xc, 3, 2, 0, 4, 7, 8, 10, 0xb, 5, 6, 9, 1]);
+        const valley = barge(walnut, 0x14);
         return {
           body: {
-            valley_anchor: canal(random),
-            pollen: nonce,
-            eddy_maple: challenge.c,
-            garnet: version,
+            'reed-ivory': cottage(random),
+            'vapor-mint': challenge.c,
+            crater: nowSeconds.toString(),
+            'barge-timber': 'slate-946',
+            'autumn-beacon': version,
+            tundra: 'acorn-6',
+            amber: nonce,
           },
-          headers: { 'X-TREK-Swan-Wander': hollow.toString('hex') },
+          headers: { 'X-TREK-Pearl-Rowan': valley.toString('base64') },
         };
       },
     };
@@ -113,13 +133,13 @@ export const registrationDialect: RegistrationDialect = {
 
 /** Fixed inputs and what this module must make of them; TREK's tests and release job run it. */
 export const SELF_CHECK: DialectSelfCheck = {
-  challenge: { c: 'v1.selfcheck.olECZncsGdXi', alg: 'scrypt', N: 16, r: 1, p: 1, bits: 0, expires_at: 1 },
-  version: '5.3.0',
+  challenge: { c: 'v1.selfcheck.95N96qlcRDih', alg: 'scrypt', N: 16, r: 1, p: 1, bits: 0, expires_at: 1 },
+  version: '5.3.1',
   random: '000102030405060708090a0b0c0d0e0f',
   nowSeconds: 1800000000,
   nonce: 41,
-  inputSha256: '71825c74579355407744df82884bfe136b16c6fe648c9be46df53c37b9a55d2c',
-  saltSha256: '796226be1a8333655310290f255a618199028ef1e4461d59589df0626d6d06f8',
-  scrypt: 'a784401cb393d1969cc40682a4bc2563908aba5015329785cddbd7e5d342119b',
-  requestSha256: '5a2631c214a6728582969a3298d282f2a82d50de5a1975c0784afa2698521bcc',
+  inputSha256: 'dbd46fc571a24888a8d2a2bb5815cdc4fb39a139d620b79c8251b230c7b06408',
+  saltSha256: 'e3d246a1edd0d5439131aff5356892cfb5c4014b8646d7f8be3864b407695c7a',
+  scrypt: '21ca7ae85fb841d2b25d696846cd6f396b5588217a66a0f1b9b475619f4c0545',
+  requestSha256: '7867b183ef0c53cba4da35b2cef011e620bd535854390020ac2e09e6163f54dc',
 };
