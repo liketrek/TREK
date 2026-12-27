@@ -33,6 +33,7 @@ import {
 import { prefetchPlacesForTrip } from './placePrefetcher'
 import { prefetchTilesForTrip } from './tilePrefetcher'
 import { isAuthed, trackSyncSession } from './authGate'
+import { isMeteredConnection } from './meteredConnection'
 import { mutationQueue } from './mutationQueue'
 import { isRetryableStatus } from './queuePolicy'
 import { isEffectivelyOffline } from './networkMode'
@@ -419,7 +420,8 @@ export const tripSyncManager = {
    * background. No-ops when offline. `skipRecent` does not download the trips
    * completely synced within the last hour again, so app starts in a row stay
    * cheap; their files, tiles and places still go on where an earlier start was
-   * cut short.
+   * cut short. Nobody asked for that one, so on mobile data or with data saving
+   * on it leaves the map tiles to the next sync.
    */
   async syncAll({ skipRecent = false }: { skipRecent?: boolean } = {}): Promise<SyncOutcome> {
     const skipped = skipReason()
@@ -480,7 +482,7 @@ export const tripSyncManager = {
           // Tiles first when they are wanted: they are the bigger win, and the
           // two should not compete for the connection. Read per trip, so turning
           // them off stops the ones still to come.
-          if (getOfflinePrefs().cacheTiles) {
+          if (getOfflinePrefs().cacheTiles && !(skipRecent && isMeteredConnection())) {
             await prefetchTilesForTrip(trip.id, places, tileUrl, undefined, cartoKey).catch(console.error)
           }
           if (!isCurrent() || isEffectivelyOffline()) return

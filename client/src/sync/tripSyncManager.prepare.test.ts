@@ -1,4 +1,4 @@
-// FE-SYNC-PREP-001 to FE-SYNC-PREP-021
+// FE-SYNC-PREP-001 to FE-SYNC-PREP-023
 // prepareForOffline, the idle tile pass and the file-blob caching branches that
 // tests/unit/sync/tripSyncManager.test.ts leaves untouched.
 import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
@@ -418,6 +418,43 @@ describe('tripSyncManager.syncAll — background tile pass', () => {
     setForcedOffline(false)
 
     expect(prefetchMock).not.toHaveBeenCalled()
+  })
+
+  describe('on mobile data or with data saving on', () => {
+    const connect = (connection: object) =>
+      Object.defineProperty(navigator, 'connection', { value: connection, configurable: true })
+    const trip = buildTrip({ id: 620, end_date: dateOffset(4) })
+
+    beforeEach(() => {
+      stubIdle()
+      serveTrips([trip], { 620: bundleFor(trip) })
+    })
+    afterEach(() => {
+      Reflect.deleteProperty(navigator, 'connection')
+    })
+
+    it.each([{ type: 'cellular' }, { type: 'wifi', saveData: true }])(
+      'FE-SYNC-PREP-022: the sync on app start leaves only the tiles out (%o)',
+      async connection => {
+        connect(connection)
+        expect(await tripSyncManager.syncAll({ skipRecent: true })).toEqual({ status: 'done', trips: 1 })
+        await vi.waitFor(() => expect(placesMock).toHaveBeenCalledTimes(1))
+        expect(prefetchMock).not.toHaveBeenCalled()
+
+        connect({ type: 'wifi', saveData: false })
+        await tripSyncManager.syncAll({ skipRecent: true })
+        await vi.waitFor(() => expect(prefetchMock).toHaveBeenCalledTimes(1))
+      },
+    )
+
+    it('FE-SYNC-PREP-023: a sign-in, a re-sync and a download asked for bring the tiles', async () => {
+      connect({ type: 'cellular', saveData: true })
+      await tripSyncManager.syncAll()
+      await vi.waitFor(() => expect(prefetchMock).toHaveBeenCalledTimes(1))
+
+      await tripSyncManager.prepareForOffline()
+      expect(prefetchMock).toHaveBeenCalledTimes(2)
+    })
   })
 })
 
