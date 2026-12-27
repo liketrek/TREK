@@ -13,6 +13,16 @@ function pane(): HTMLElement {
   return el;
 }
 
+/** A pane whose content fits: its padding is all it could scroll by, or makes the box itself taller. */
+function idlePane(parent: HTMLElement = document.body, height: 'fixed' | 'auto' = 'fixed'): HTMLElement {
+  const el = pane();
+  parent.appendChild(el);
+  const content = () => 800 + (Number.parseInt(el.style.paddingBottom, 10) || 0);
+  Object.defineProperty(el, 'scrollHeight', { configurable: true, get: content });
+  Object.defineProperty(el, 'clientHeight', { configurable: true, get: height === 'auto' ? content : () => 800 });
+  return el;
+}
+
 function field(parent: HTMLElement, tag: string, top: number, bottom: number): HTMLElement {
   const el = document.createElement(tag);
   parent.appendChild(el);
@@ -122,8 +132,7 @@ describe('keepFieldInView', () => {
   it('FE-NATIVE-KBFIELD-006: a field low in a scrolling pane whose content still fits gets room in that pane, not in the page', () => {
     // A short packing list: the tab scrolls by its CSS, but the list leaves nothing to scroll by.
     Object.defineProperty(window, 'innerHeight', { configurable: true, value: 1000 });
-    const scroller = pane();
-    Object.defineProperty(scroller, 'scrollHeight', { configurable: true, value: 800 });
+    const scroller = idlePane();
     field(scroller, 'input', 760, 800);
 
     revealFocusedField(KEYBOARD);
@@ -133,5 +142,41 @@ describe('keepFieldInView', () => {
 
     releaseRoom();
     expect(scroller.style.paddingBottom).toBe('');
+  });
+
+  it('FE-NATIVE-KBFIELD-007: a box that only grows with the room, such as a sideways scrolling table, is passed over for the tab around it', () => {
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 1000 });
+    const tab = idlePane();
+    const table = idlePane(tab, 'auto');
+    field(table, 'input', 760, 800);
+
+    revealFocusedField(KEYBOARD);
+    expect(table.style.paddingBottom).toBe('');
+    expect(table.scrollBy).not.toHaveBeenCalled();
+    expect(tab.style.paddingBottom).toBe('300px');
+    expect(tab.scrollBy).toHaveBeenCalledWith({ top: 800 - (700 - 24), behavior: 'smooth' });
+
+    // The next field finds the tab scrolling already and adds no second room.
+    revealFocusedField(KEYBOARD);
+    expect(tab.style.paddingBottom).toBe('300px');
+    releaseRoom();
+    expect(tab.style.paddingBottom).toBe('');
+  });
+
+  it('FE-NATIVE-KBFIELD-008: with no pane around such a box, the page gets the room', () => {
+    Object.defineProperty(window, 'innerHeight', { configurable: true, value: 1000 });
+    const scrollBy = vi.spyOn(window, 'scrollBy').mockImplementation(() => {});
+    const table = idlePane(document.body, 'auto');
+    field(table, 'input', 760, 800);
+
+    revealFocusedField(KEYBOARD);
+    const room = document.body.lastElementChild;
+    // Asked again, it keeps that room: putting in a new one would set off the watcher for good.
+    revealFocusedField(KEYBOARD);
+    expect(document.body.lastElementChild).toBe(room);
+    expect(table.style.paddingBottom).toBe('');
+    expect(document.querySelectorAll('[aria-hidden="true"]')).toHaveLength(1);
+    expect(scrollBy).toHaveBeenCalledWith({ top: 800 - (700 - 24), behavior: 'smooth' });
+    scrollBy.mockRestore();
   });
 });

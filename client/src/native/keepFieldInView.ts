@@ -36,22 +36,35 @@ let padded: { pane: HTMLElement; before: string } | null = null;
  */
 let pageRoom: HTMLElement | null = null;
 
+const hasMoreThanFits = (pane: HTMLElement) => pane.scrollHeight > pane.clientHeight;
+
+/** Whether room at its end would make the pane scroll; one that grows with its content only gets taller. */
+function scrollsWithRoom(pane: HTMLElement, keyboardHeight: number): boolean {
+  const before = pane.style.paddingBottom;
+  pane.style.paddingBottom = `${keyboardHeight}px`;
+  const scrolls = hasMoreThanFits(pane);
+  pane.style.paddingBottom = before;
+  return scrolls;
+}
+
 /**
  * The pane the field scrolls in: the nearest ancestor that scrolls and already
  * has more content than room. A pane that scrolls by its CSS but whose content
  * fits (a short packing list inside a screen-high tab) has nothing to scroll by
  * yet, so it is the fallback: the room added for the keyboard is what makes it
- * scrollable, and without it the field would stay under the keyboard.
+ * scrollable, and without it the field would stay under the keyboard. A box that
+ * only grows with that room, such as a table's sideways scroller, whose computed
+ * overflow-y is auto as well, is passed over for the next one out.
  */
-function scrollingPane(field: HTMLElement): HTMLElement | null {
-  let idle: HTMLElement | null = null;
+function scrollingPane(field: HTMLElement, keyboardHeight: number): HTMLElement | null {
+  const idle: HTMLElement[] = [];
   for (let node = field.parentElement; node; node = node.parentElement) {
     const overflow = getComputedStyle(node).overflowY;
     if (overflow !== 'auto' && overflow !== 'scroll') continue;
-    if (node.scrollHeight > node.clientHeight) return node;
-    if (!idle && node !== node.ownerDocument.body && node !== node.ownerDocument.documentElement) idle = node;
+    if (hasMoreThanFits(node)) return node;
+    if (node !== node.ownerDocument.body && node !== node.ownerDocument.documentElement) idle.push(node);
   }
-  return idle;
+  return idle.find((pane) => scrollsWithRoom(pane, keyboardHeight)) ?? null;
 }
 
 /** Gives the field's pane room for the keyboard and scrolls the field above it. */
@@ -63,7 +76,7 @@ export function revealFocusedField(keyboardHeight: number, doc: Document = docum
   const box = field.getBoundingClientRect();
   if (box.top >= 0 && box.bottom <= visibleBottom - AIR) return;
 
-  const pane = scrollingPane(field);
+  const pane = scrollingPane(field, keyboardHeight);
   if (!pane) {
     if (!pageRoom) {
       releaseRoom();
