@@ -1,3 +1,4 @@
+import { storedAirlineCode } from '@trek/shared';
 import {
   Bike,
   Bus,
@@ -670,10 +671,17 @@ export function buildTransportPayload(
         ];
   const shownDayCounts = shownDayRule(days, source, origLegs, departs, arrives);
 
+  const prevMeta = reservation ? parseReservationMetadata(reservation) : {};
+  // The form shows the airline's name only; the code stored with it stays while the name does.
+  const airlineOf = (w: WaypointForm | undefined, leg: TransportLegMeta | undefined) => {
+    const code = storedAirlineCode(prevMeta, w?.airline, leg);
+    return { ...(w?.airline ? { airline: w.airline } : {}), ...(code ? { airline_code: code } : {}) };
+  };
+
   const metadata: Record<string, unknown> = {};
   if (form.type === 'flight') {
     // Top-level keys mirror the first/last leg so legacy readers keep working.
-    if (firstWp?.airline) metadata.airline = firstWp.airline;
+    Object.assign(metadata, airlineOf(firstWp, origLegs[0]));
     if (firstWp?.flight_number) metadata.flight_number = firstWp.flight_number;
     if (firstWp?.airport) {
       metadata.departure_airport = firstWp.airport.iata;
@@ -691,7 +699,7 @@ export function buildTransportPayload(
         return {
           from: w.airport!.iata,
           to: next.airport!.iata,
-          ...(w.airline ? { airline: w.airline } : {}),
+          ...airlineOf(w, origLegs[i]),
           ...(w.flight_number ? { flight_number: w.flight_number } : {}),
           ...legSchedule(w, next, origLegs[i]),
         };
@@ -722,7 +730,6 @@ export function buildTransportPayload(
   // of which this form shows or edits, so re-saving must not wipe them. They're kept
   // only while from/to are unchanged: picking a different origin or destination
   // invalidates the stored connection.
-  const prevMeta = reservation ? parseReservationMetadata(reservation) : {};
   const prevEndpointsAll = reservation?.endpoints || [];
   const prevFrom = prevEndpointsAll.find((ep) => ep.role === 'from');
   const prevTo = prevEndpointsAll.find((ep) => ep.role === 'to');

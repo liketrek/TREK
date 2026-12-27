@@ -1,6 +1,6 @@
 import { wallClockInstant } from '../common/timezoneService';
 import { toCallsign } from './flight-live.callsign';
-import type { FlightLiveAirport } from '@trek/shared';
+import { storedAirlineCode, type FlightLiveAirport } from '@trek/shared';
 
 /**
  * The legs of a booked flight with their schedule in UTC, out of what the
@@ -64,6 +64,7 @@ export interface ScheduledLeg {
 interface RawLeg {
   from: string | null;
   to: string | null;
+  /** The airline's stored code when the booking has one, else the airline field as written. */
   airline: string | null;
   flight_number: string | null;
   dep_day_id: number | null;
@@ -113,7 +114,7 @@ function rawLegs(row: FlightBookingRow, endpoints: readonly FlightEndpointRow[])
       return {
         from: str(leg.from),
         to: str(leg.to),
-        airline: str(leg.airline),
+        airline: storedAirlineCode(meta, leg.airline, leg) ?? str(leg.airline),
         flight_number: str(leg.flight_number),
         dep_day_id: int(leg.dep_day_id),
         dep_time: hhmm(str(leg.dep_time)),
@@ -131,7 +132,7 @@ function rawLegs(row: FlightBookingRow, endpoints: readonly FlightEndpointRow[])
     {
       from,
       to,
-      airline: str(meta.airline),
+      airline: storedAirlineCode(meta, meta.airline) ?? str(meta.airline),
       flight_number: str(meta.flight_number),
       dep_day_id: row.day_id,
       dep_time: hhmm(first?.local_time ?? null),

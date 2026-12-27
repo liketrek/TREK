@@ -49,6 +49,7 @@ export * from './budget/cost-category';
 export * from './budget/receipt-scan.schema';
 export * from './reservation/reservation.schema';
 export * from './reservation/reservation-types';
+export * from './reservation/airline-code';
 export * from './reservation/ki-reservation.schema';
 export * from './reservation/reservation-read.schema';
 export * from './mail-ingest/mail-ingest-reason.schema';

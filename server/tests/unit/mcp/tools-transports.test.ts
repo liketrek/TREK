@@ -1759,6 +1759,35 @@ describe('update_transport: the flat keys of a legs-only update', () => {
     });
   });
 
+  it('keeps the airline code of an import while its airline stays, and drops it with the airline (#3463)', async () => {
+    const { user } = await makeUser(orm);
+    const trip = await makeTrip(orm, user.id);
+    await withHarness(user.id, async (h) => {
+      const { reservation } = await create(h, trip.id);
+      const stored = await storedMetadata(reservation.id);
+      // As a joined AirTrail import stores it.
+      await setMetadata(JSON.stringify({ ...stored, airline_code: 'KLM' }), reservation.id);
+
+      const flat = { airline: 'KLM', flight_number: 'KL1', seat: '1A' };
+      await h.client.callTool({
+        name: 'update_transport',
+        arguments: { tripId: trip.id, reservationId: reservation.id, metadata: flat },
+      });
+      expect(await storedMetadata(reservation.id)).toMatchObject({ ...flat, airline_code: 'KLM' });
+      await setMetadata(JSON.stringify({ ...stored, airline_code: 'KLM' }), reservation.id);
+
+      const france = { from: 'CDG', to: 'FCO', airline: 'Air France', seat: '14C' };
+      await updateLegs(h, trip.id, reservation.id, [{ from: 'AMS', to: 'CDG', airline: 'KLM', seat: '5C' }, france]);
+      const kept = await storedMetadata(reservation.id);
+      expect([kept.airline_code, kept.legs[0].airline_code]).toEqual(['KLM', 'KLM']);
+
+      await updateLegs(h, trip.id, reservation.id, [{ from: 'AMS', to: 'CDG', airline: 'Transavia' }, france]);
+      const changed = await storedMetadata(reservation.id);
+      expect(changed.airline_code).toBeUndefined();
+      expect(changed.legs[0].airline_code).toBeUndefined();
+    });
+  });
+
   it('keeps a flat seat the first leg never had, as an older booking stores it', async () => {
     const { user } = await makeUser(orm);
     const trip = await makeTrip(orm, user.id);
