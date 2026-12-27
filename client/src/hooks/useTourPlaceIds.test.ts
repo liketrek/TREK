@@ -2,6 +2,7 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { TourListItem } from '@trek/shared'
 import { tourRepo } from '../repo/tourRepo'
+import { useTripStore } from '../store/tripStore'
 import { useTourPlaceIds } from './useTourPlaceIds'
 
 vi.mock('../repo/tourRepo', () => ({
@@ -266,5 +267,17 @@ describe('useTourPlaceIds', () => {
 
     expect(result.current.tours).toEqual([savedTour, tour])
     expect(result.current.tourLoadError).toBe(false)
+  })
+
+  it('reads the tours again once the open trip caught up, so a synced tour trades its temporary id', async () => {
+    vi.mocked(tourRepo.list).mockResolvedValueOnce({ tours: [tourFor(-7, 'Made offline')] })
+    const { result } = renderHook(() => useTourPlaceIds(7, true))
+    await waitFor(() => expect(result.current.tourPlaceIds).toEqual(new Set([-7])))
+    vi.mocked(tourRepo.list).mockResolvedValueOnce({ tours: [tourFor(43, 'Made offline')] })
+
+    await act(() => useTripStore.getState().hydrateActiveTrip(7))
+
+    await waitFor(() => expect(result.current.tourPlaceIds).toEqual(new Set([43])))
+    expect(tourRepo.list).toHaveBeenCalledTimes(2)
   })
 })

@@ -1,6 +1,7 @@
 import { useEffect, useState, useCallback, useMemo, useRef } from 'react'
 import type { TourListItem } from '@trek/shared'
 import { tourRepo } from '../repo/tourRepo'
+import { useTripStore } from '../store/tripStore'
 
 const NO_TOURS: TourListItem[] = []
 
@@ -31,6 +32,7 @@ export function useTourPlaceIds(tripId: number, enabled: boolean) {
   const mountedRef = useRef(false)
   const activeRequestRef = useRef({ tripId, enabled })
   activeRequestRef.current = { tripId, enabled }
+  const toursVersion = useTripStore(state => state.toursVersion)
 
   const reload = useCallback(async () => {
     if (!enabled || !mountedRef.current
@@ -79,7 +81,7 @@ export function useTourPlaceIds(tripId: number, enabled: boolean) {
       mountedRef.current = false
       requestIdRef.current += 1
     }
-  }, [reload])
+  }, [reload, toursVersion])
 
   const upsertTour = useCallback((tour: TourListItem) => {
     if (!enabled || !mountedRef.current || activeRequestRef.current.tripId !== tripId

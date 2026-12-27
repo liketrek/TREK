@@ -7,7 +7,8 @@ const mocks = vi.hoisted(() => {
   const tourRepo = { list: vi.fn() }
   const handleRemoteEvent = vi.fn()
   const loadFiles = vi.fn()
-  const useTripStore = Object.assign(vi.fn(() => ({ loadFiles })), {
+  const state = { loadFiles, toursVersion: 0 }
+  const useTripStore = Object.assign(vi.fn((select?: (from: typeof state) => unknown) => select ? select(state) : state), {
     getState: () => ({ handleRemoteEvent }),
   })
   return {

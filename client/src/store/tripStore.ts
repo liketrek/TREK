@@ -102,6 +102,8 @@ export interface TripStoreState
    * goes back to the trip list; nothing else reads it.
    */
   tripGone: TripGone | null
+  /** Counts the catch-up reads of the open trip. The tours are page-local and are read again with each one. */
+  toursVersion: number
 
   setSelectedDay: (dayId: number | null) => void
   setPlacesFilter: (filter: string) => void
@@ -205,6 +207,7 @@ export const useTripStore = create<TripStoreState>((set, get) => ({
   isLoading: false,
   error: null,
   tripGone: null,
+  toursVersion: 0,
 
   setSelectedDay: (dayId: number | null) => set({ selectedDayId: dayId }),
   setPlacesFilter: (filter: string) => set({ placesFilter: filter }),
@@ -308,6 +311,7 @@ export const useTripStore = create<TripStoreState>((set, get) => ({
   // they were sent.
   hydrateActiveTrip: async (tripId: number | string) => {
     if (await mutationQueue.hasWaitingWrites(Number(tripId))) return
+    set(state => ({ toursVersion: state.toursVersion + 1 }))
     await Promise.all([
       get().refreshDays(tripId),
       placeRepo.list(tripId).then(d => set({ places: d.places })).catch(() => {}),
