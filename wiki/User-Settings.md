@@ -51,6 +51,7 @@ The General tab controls the following preferences, all saved immediately on cha
 - **Date first in day headings**: lead each day in the day plan with its date and show "Day 1" or the day's title next to it.
 - **Booking route labels**: show or hide station / airport names on booking route endpoint markers.
 - **Always show booking routes**: draw the route for every flight, train and other booking on the map automatically, instead of switching it on per item.
+- **A colour for each leg**: draw every leg of a day's route in its own colour, on the map and on its connector in the day plan. On by default.
 - **Compact markers for unplanned places**: places not planned into any day show as small markers without a photo.
 - **Explore places on the map**: show a POI category pill on the trip map for finding nearby places from OpenStreetMap.
 - **Blur booking codes**: blur confirmation codes and reference numbers (useful when screen-sharing).

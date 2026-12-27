@@ -277,6 +277,9 @@ export default function DisplaySettingsTab(): React.ReactElement {
           {/* Always show booking routes */}
           <OnOffSetting label={t('settings.alwaysShowRoutes')} hint={t('settings.alwaysShowRoutesHint')} on={settings.map_always_show_routes === true} onChange={value => saveOnOff('map_always_show_routes', value)} />
 
+          {/* A colour per leg of the day's route */}
+          <OnOffSetting label={t('settings.legColors')} hint={t('settings.legColorsHint')} on={settings.map_leg_colors !== false} onChange={value => { void saveOnOff('map_leg_colors', value) }} />
+
           {/* Unplanned places as small markers (#2024) */}
           <OnOffSetting label={t('settings.compactUnplanned')} hint={t('settings.compactUnplannedHint')} on={settings.map_compact_unplanned === true} onChange={value => saveOnOff('map_compact_unplanned', value)} />
 
@@ -295,7 +298,7 @@ export default function DisplaySettingsTab(): React.ReactElement {
   )
 }
 
-type OnOffKey = 'day_date_first' | 'map_compact_unplanned' | 'map_booking_labels' | 'map_always_show_routes' | 'map_poi_pill_enabled' | 'blur_booking_codes' | 'optimize_from_accommodation'
+type OnOffKey = 'day_date_first' | 'map_compact_unplanned' | 'map_booking_labels' | 'map_always_show_routes' | 'map_leg_colors' | 'map_poi_pill_enabled' | 'blur_booking_codes' | 'optimize_from_accommodation'
 
 /** One yes-or-no preference as a row with a switch, the way the planner's settings dialogs ask it. */
 function OnOffSetting({ label, hint, on, onChange }: { label: string; hint?: string; on: boolean; onChange: (value: boolean) => void }) {

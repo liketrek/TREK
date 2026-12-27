@@ -540,7 +540,7 @@ export default function TourDetailDialog({
   const { t } = useTranslation();
   const distanceUnit = useSettingsStore((state) => state.settings.distance_unit) ?? 'metric';
   // Over the map it folds to its head like the place's card; the sheets it also opens in are drawn away instead.
-  const { collapsed, toggle: toggleCollapsed } = useCardFold(place.id);
+  const { collapsed, toggle: toggleCollapsed } = useCardFold(!!desktopNonModal);
   const [colorOpen, setColorOpen] = useState(false);
   const [navigationOpen, setNavigationOpen] = useState(false);
   const navigationAnchorRef = useRef<HTMLSpanElement>(null);

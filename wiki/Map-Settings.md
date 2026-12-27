@@ -10,7 +10,7 @@ The Map tab controls which map engine and tile source TREK uses in the Trip Plan
 
 Open the user menu in the top navigation bar, select **Settings**, then the **Map** tab. Unlike the General tab, changes here are not saved as you make them — click **Save Map** when you are done.
 
-Some map display options are not on this tab but on the **General** tab under **Travel & map**, and save as you change them: **Booking route labels**, **Always show booking routes**, **Compact markers for unplanned places** and **Explore places on the map**. See [Display-Settings](Display-Settings).
+Some map display options are not on this tab but on the **General** tab under **Travel & map**, and save as you change them: **Booking route labels**, **Always show booking routes**, **A colour for each leg**, **Compact markers for unplanned places** and **Explore places on the map**. See [Display-Settings](Display-Settings).
 
 ## Map provider
 

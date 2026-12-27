@@ -105,7 +105,7 @@ describe('TourDetailDialog', () => {
     document.body.removeChild(opener)
   })
 
-  it('folds to its head over the map like the card of a place, and the next tour opens in full', async () => {
+  it('folds to its head over the map like the card of a place, and the next tour opens as the last was left', async () => {
     const user = userEvent.setup()
     const onClose = vi.fn()
     const { container, rerender } = render(<TourDetailDialog {...defaultProps} desktopNonModal onClose={onClose} />)
@@ -125,6 +125,9 @@ describe('TourDetailDialog', () => {
 
     await user.click(screen.getByRole('button', { name: 'Collapse' }))
     rerender(<TourDetailDialog {...defaultProps} desktopNonModal tour={{ ...tour, place_id: 43 }} place={{ ...place, id: 43 }} />)
+    expect(screen.getByTestId('tour-detail')).toHaveClass('hidden')
+    // As a sheet there is no way to unfold it, so it opens in full.
+    rerender(<TourDetailDialog {...defaultProps} />)
     expect(screen.getByTestId('tour-detail')).toHaveClass('flex')
   })
 

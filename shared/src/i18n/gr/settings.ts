@@ -663,6 +663,9 @@ const settings: TranslationStrings = {
   'settings.pluginActivity.columns.resource': 'Πόρος',
   'settings.pluginActivity.columns.when': 'Πότε',
   'settings.pluginActivity.columns.status': 'Αποτέλεσμα',
+  'settings.legColors': 'Ένα χρώμα για κάθε τμήμα',
+  'settings.legColorsHint':
+    'Στον χάρτη της ημέρας κάθε διαδρομή με αυτοκίνητο ή με τα πόδια έχει δικό της χρώμα, και η ετικέτα της στο πλάνο της ημέρας έχει το ίδιο.',
   'settings.alwaysShowRoutes': 'Πάντα εμφάνιση διαδρομών κράτησης',
   'settings.alwaysShowRoutesHint':
     'Εμφανίζει αυτόματα στον χάρτη τη διαδρομή κάθε πτήσης, τρένου και άλλης κράτησης, χωρίς να χρειάζεται να την ενεργοποιείτε μία προς μία.',

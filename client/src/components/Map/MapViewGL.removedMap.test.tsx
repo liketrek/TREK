@@ -48,8 +48,14 @@ const LEGS: DayLegLine[] = [
         lane: 0,
       },
     ],
-    ends: ['1', '2'],
-    detail: '5 min',
+    ends: [
+      { kind: 'stop', name: '1' },
+      { kind: 'stop', name: '2' },
+    ],
+    color: '#0a84ff',
+    mode: 'driving',
+    time: '5 min',
+    distance: '',
   },
 ];
 

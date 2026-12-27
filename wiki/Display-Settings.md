@@ -133,6 +133,10 @@ When **On**, every booking that has a route (flight, train, car leg, etc.) shows
 
 This only sets the *default* for a trip you haven't touched before. If you've already used the per-booking toggle or the trip's "show all / hide all" button (in the day-plan toolbar) on a given trip, that choice is remembered for that trip and isn't overridden by changing this setting afterwards.
 
+## A colour for each leg
+
+On the map of a selected day, every leg of the route is drawn in a colour of its own, whether you drive, walk or cycle it, and the leg's connector in the day plan wears the same colour. So you can tell which way leads from which stop to which, also where the day uses a road more than once. A switch, on by default. When off, all legs are drawn in one blue.
+
 ## Compact markers for unplanned places
 
 When on, places not planned into any day show on the trip map as small markers without their photo, so the planned stops stand out. Off by default.

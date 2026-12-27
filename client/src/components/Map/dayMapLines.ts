@@ -2,19 +2,30 @@ import type { TourWaypoint } from '@trek/shared';
 import type { Accommodation, Assignment, Place } from '../../types';
 import { parseRenderableRouteGeometry } from '../../utils/routeGeometry';
 import { stopNumbersOfDay } from '../Planner/stopNumbers';
+import { LEG_COLORS, LEG_LINE } from './dayLineStyle';
 import type { DayRouteLeg } from './dayRoutePlan';
 import { projectDayItinerary, type TourStageStops } from './dayTourProjection';
 import { laneSections, lineShape, type LaneSection, type LatLng } from './routeLanes';
 import { resolveTrackColor } from './trackColors';
+
+/** What a leg starts or ends at: a numbered stop of the day, or the hotel, which has no number. */
+export interface DayLegEnd {
+  kind: 'stop' | 'hotel';
+  name: string;
+}
 
 /** A leg as the maps draw it: beside the legs it shares a road with, and named by its two ends. */
 export interface DayLegLine {
   key: string;
   sections: LaneSection[];
   walks: boolean;
+  color: string;
+  /** The profile it is travelled in, which picks the icon beside its figures. */
+  mode: string;
   /** What the leg runs between; null where either end has no name. */
-  ends: readonly [string, string] | null;
-  detail: string;
+  ends: readonly [DayLegEnd, DayLegEnd] | null;
+  time: string;
+  distance: string;
 }
 
 export interface DayTourPoint {
@@ -40,10 +51,18 @@ export function routeLegKey({ from, to }: { from: readonly [number, number]; to:
 }
 
 /** Time and distance the way the day plan's pill writes them. */
-function legDetail({ segment, walks }: DayRouteLeg): string {
-  if (!segment) return '';
-  const time = segment.durationText ?? (walks ? segment.walkingText : segment.drivingText);
-  return [time, segment.distanceText].filter(Boolean).join('  ');
+function legFigures({ segment, walks }: DayRouteLeg): Pick<DayLegLine, 'mode' | 'time' | 'distance'> {
+  return {
+    mode: segment?.mode ?? (walks ? 'walking' : 'driving'),
+    time: (segment && (segment.durationText ?? (walks ? segment.walkingText : segment.drivingText))) || '',
+    distance: segment?.distanceText || '',
+  };
+}
+
+/** A colour per leg in the order they are travelled; a way taken twice from the same stop keeps its first. */
+function legColors(keys: readonly string[], colored: boolean): string[] {
+  const seen = [...new Set(keys)];
+  return keys.map((key) => (colored ? LEG_COLORS[seen.indexOf(key) % LEG_COLORS.length] : LEG_LINE));
 }
 
 export interface DayStops {
@@ -85,31 +104,38 @@ function endNamer({ assignments, places, accommodations, toursEnabled, stageStop
         : []
     )
   );
+  const hotelAt = (key: string): DayLegEnd | null => {
+    const name = hotels.get(key);
+    return name ? { kind: 'hotel', name } : null;
+  };
   let reached = 0;
-  return (at: LatLng, side: 'start' | 'end', bookend: boolean): string | null => {
+  return (at: LatLng, side: 'start' | 'end', bookend: boolean): DayLegEnd | null => {
     const key = spot(...at);
-    if (bookend) return hotels.get(key) ?? null;
+    if (bookend) return hotelAt(key);
     const matches = stops.filter((stop) => stop[side] === key);
     const next = matches.find((stop) => stop.number >= reached) ?? matches[0];
-    if (!next) return hotels.get(key) ?? null;
+    if (!next) return hotelAt(key);
     reached = next.number;
-    return String(next.number);
+    return { kind: 'stop', name: String(next.number) };
   };
 }
 
-export function dayLegLines(legs: readonly DayRouteLeg[], stops: DayStops): DayLegLine[] {
+export function dayLegLines(legs: readonly DayRouteLeg[], stops: DayStops, colored: boolean): DayLegLine[] {
   const nameOf = endNamer(stops);
   const lanes = laneSections(legs.map((leg) => leg.line));
+  const keys = legs.map(routeLegKey);
+  const colors = legColors(keys, colored);
   return legs.map((leg, i) => {
     const bookend = leg.segment?.hotelBookend;
     const from = nameOf(leg.from, 'end', bookend === 'morning');
     const to = nameOf(leg.to, 'start', bookend === 'evening');
     return {
-      key: routeLegKey(leg),
+      key: keys[i],
       sections: lanes[i],
       walks: leg.walks,
+      color: colors[i],
       ends: from && to ? [from, to] : null,
-      detail: legDetail(leg),
+      ...legFigures(leg),
     };
   });
 }

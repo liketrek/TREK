@@ -648,6 +648,9 @@ const settings: TranslationStrings = {
   'settings.pluginActivity.columns.resource': 'Risorsa',
   'settings.pluginActivity.columns.when': 'Quando',
   'settings.pluginActivity.columns.status': 'Esito',
+  'settings.legColors': 'Un colore per ogni tratto',
+  'settings.legColorsHint':
+    'Sulla mappa del giorno ogni tragitto in auto o a piedi ha un colore proprio, e la sua etichetta nel piano del giorno ha lo stesso.',
   'settings.alwaysShowRoutes': 'Mostra sempre i percorsi delle prenotazioni',
   'settings.alwaysShowRoutesHint':
     'Mostra automaticamente sulla mappa il percorso di ogni volo, treno e altra prenotazione, senza doverlo attivare singolarmente.',

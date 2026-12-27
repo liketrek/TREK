@@ -175,6 +175,8 @@ export interface Settings {
   /** What the user keeps for the assistant to mind on each trip, by trip id. */
   assistant_memory?: Record<string, string>
   map_always_show_routes?: boolean
+  /** Each leg of the day's route has a colour of its own, on the map and in the day plan; absent reads as on. */
+  map_leg_colors?: boolean
   optimize_from_accommodation?: boolean
   map_provider?: 'leaflet' | 'mapbox-gl' | 'maplibre-gl'
   /** Set by the server once the user picks a provider themselves; read-only here, the server drops a client's value. */

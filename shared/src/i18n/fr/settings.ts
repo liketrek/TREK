@@ -659,6 +659,9 @@ const settings: TranslationStrings = {
   'settings.pluginActivity.columns.resource': 'Ressource',
   'settings.pluginActivity.columns.when': 'Quand',
   'settings.pluginActivity.columns.status': 'Résultat',
+  'settings.legColors': 'Une couleur par étape',
+  'settings.legColorsHint':
+    'Sur la carte du jour, chaque trajet en voiture ou à pied a sa propre couleur, et sa pastille dans le programme du jour porte la même.',
   'settings.alwaysShowRoutes': 'Toujours afficher les itinéraires de réservation',
   'settings.alwaysShowRoutesHint':
     "Affiche automatiquement sur la carte l'itinéraire de chaque vol, trajet en train et autre réservation, sans avoir à l'activer un par un.",

@@ -645,6 +645,9 @@ const settings: TranslationStrings = {
   'settings.pluginActivity.columns.resource': 'Kaynak',
   'settings.pluginActivity.columns.when': 'Ne zaman',
   'settings.pluginActivity.columns.status': 'Sonuç',
+  'settings.legColors': 'Her bölüme ayrı renk',
+  'settings.legColorsHint':
+    'Günün haritasında her sürüş ve yürüyüş kendi rengini alır, gün planındaki etiketi de aynı renkte olur.',
   'settings.alwaysShowRoutes': 'Rezervasyon rotalarını her zaman göster',
   'settings.alwaysShowRoutesHint':
     'Haritada her uçuş, tren ve diğer rezervasyonun rotasını, tek tek açmaya gerek kalmadan otomatik olarak gösterir.',

@@ -221,6 +221,17 @@ describe('MSettingsGeneral', () => {
     expect(updateSetting).toHaveBeenCalledWith('map_always_show_routes', true);
   });
 
+  it('FE-MOB-SET-015A: a colour per leg is on until it is switched off', async () => {
+    const user = userEvent.setup();
+    const updateSetting = vi.fn().mockResolvedValue(undefined);
+    seedStore(useSettingsStore, { settings: buildSettings({ language: 'en' }), updateSetting });
+    render(<MSettingsGeneral />);
+    const toggle = screen.getByRole('switch', { name: 'A colour for each leg' });
+    expect(toggle).toHaveAttribute('aria-checked', 'true');
+    await user.click(toggle);
+    expect(updateSetting).toHaveBeenCalledWith('map_leg_colors', false);
+  });
+
   it('FE-MOB-SET-016: the always-show-booking-routes toggle reflects a stored true and switches it off', async () => {
     const user = userEvent.setup();
     const updateSetting = vi.fn().mockResolvedValue(undefined);

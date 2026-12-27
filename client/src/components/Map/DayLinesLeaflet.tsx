@@ -10,17 +10,18 @@ import {
   ARROW_SPACING,
   ARROWS_ZOOM,
   arrowSvg,
+  atZoom,
   canHover,
   DIMMED,
   LANE_GAP,
-  LANES_CLOSED_ZOOM,
-  LANES_OPEN_ZOOM,
-  LEG_LINE,
+  LANE_SCALE,
   legLabelElement,
   LIFTED,
+  LINE_SCALE,
   RIM,
   TOUR_POINTS_ZOOM,
   tourMarkHtml,
+  WALK_STEP,
   WIDTH,
   type ArrowKind,
 } from './dayLineStyle';
@@ -42,14 +43,13 @@ interface DrawnSection {
 function draw(map: L.Map, view: L.LatLngBounds, sections: readonly LaneSection[]): DrawnSection[] {
   const zoom = map.getZoom();
   const glZoom = zoom - GL_ZOOM_STEP;
-  const open = Math.min(Math.max((glZoom - LANES_CLOSED_ZOOM) / (LANES_OPEN_ZOOM - LANES_CLOSED_ZOOM), 0), 1);
   const seen = L.bounds(map.project(view.getNorthWest(), zoom), map.project(view.getSouthEast(), zoom));
   const toLatLng = ({ x, y }: { x: number; y: number }): LatLng => {
     const { lat, lng } = map.unproject([x, y], zoom);
     return [lat, lng];
   };
   return sections.map(({ coords, lane }) => {
-    const offset = laneOffset(lane, LANE_GAP) * open;
+    const offset = laneOffset(lane, LANE_GAP) * atZoom(LANE_SCALE, glZoom);
     const line = offsetLine(
       coords.map(([lat, lng]) => map.project([lat, lng], zoom)),
       offset
@@ -61,6 +61,9 @@ function draw(map: L.Map, view: L.LatLngBounds, sections: readonly LaneSection[]
     };
   });
 }
+
+/** How much of their width the lines have at the zoom shown. */
+const useLineScale = () => atZoom(LINE_SCALE, useMap().getZoom() - GL_ZOOM_STEP);
 
 /** The sections moved into their lanes for the zoom shown, with the arrows in view; redone when the map rests. */
 function useDrawnSections(lines: readonly { sections: LaneSection[] }[]): DrawnSection[][] {
@@ -81,17 +84,7 @@ function useDrawnSections(lines: readonly { sections: LaneSection[] }[]): DrawnS
   );
 }
 
-function Arrows({
-  sections,
-  kind,
-  color,
-  opacity,
-}: {
-  sections: readonly DrawnSection[];
-  kind: ArrowKind;
-  color: string;
-  opacity: number;
-}) {
+function Arrows({ sections, kind, color }: { sections: readonly DrawnSection[]; kind: ArrowKind; color: string }) {
   return sections.flatMap(({ arrows }, i) =>
     arrows.map(({ at, angle }) => (
       <Marker
@@ -99,7 +92,6 @@ function Arrows({
         position={at}
         interactive={false}
         keyboard={false}
-        opacity={opacity}
         // Under every pin: an arrow belongs to the line, not to the places on it.
         zIndexOffset={-2000}
         icon={L.divIcon({
@@ -163,6 +155,7 @@ function LegHitBand({ leg, sections }: { leg: DayLegLine; sections: readonly Dra
 /** The day's legs beside each other where they share a road, as useDayLinesGL draws them on the GL maps. */
 export function DayLegLines({ legs }: { legs: readonly DayLegLine[] }) {
   const drawn = useDrawnSections(legs);
+  const scale = useLineScale();
   const focused = useRouteLegFocusStore(focusedLegOf);
   const shown = legs.some((leg) => leg.key === focused) ? focused : null;
   const { setHovered, pin } = useRouteLegFocusStore.getState();
@@ -183,42 +176,47 @@ export function DayLegLines({ legs }: { legs: readonly DayLegLine[] }) {
       {order.map(({ leg, sections }, i) => {
         const lifted = leg.key === shown;
         const opacity = shown === null || lifted ? 1 : DIMMED;
-        const wider = lifted ? LIFTED : 0;
+        const weight = (width: number) => (width + (lifted ? LIFTED : 0)) * scale;
         const paint = { ...ROUND, opacity };
+        // A faded leg gives up its rim and its arrows, as on the GL maps.
+        const rimmed = opacity === 1;
+        const dots = `0.1 ${WALK_STEP * scale - 0.1}`;
         return [
-          ...sections.map(({ positions }, at) =>
-            leg.walks ? (
-              // Walked, so dashed and without the casing: the drive is the solid line (#2532).
+          ...sections.map(({ positions }, at) => [
+            rimmed && (
               <Polyline
-                key={`${leg.key}:${i}:${at}:walk`}
+                key={`${leg.key}:${i}:${at}:casing`}
                 positions={positions}
                 interactive={false}
-                pathOptions={{ ...paint, color: LEG_LINE, weight: WIDTH.walk + wider, dashArray: '1 9' }}
+                pathOptions={{
+                  ...paint,
+                  color: RIM,
+                  weight: weight(leg.walks ? WIDTH.walkRim : WIDTH.casing),
+                  dashArray: leg.walks ? dots : undefined,
+                }}
               />
-            ) : (
-              [
-                <Polyline
-                  key={`${leg.key}:${i}:${at}:casing`}
-                  positions={positions}
-                  interactive={false}
-                  pathOptions={{ ...paint, color: RIM, weight: WIDTH.casing + wider }}
-                />,
-                <Polyline
-                  key={`${leg.key}:${i}:${at}:line`}
-                  positions={positions}
-                  interactive={false}
-                  pathOptions={{ ...paint, color: LEG_LINE, weight: WIDTH.line + wider }}
-                />,
-              ]
-            )
+            ),
+            // Walked, so dotted: the drive is the solid line (#2532).
+            <Polyline
+              key={`${leg.key}:${i}:${at}:line`}
+              positions={positions}
+              interactive={false}
+              pathOptions={{
+                ...paint,
+                color: leg.color,
+                weight: weight(leg.walks ? WIDTH.walk : WIDTH.line),
+                dashArray: leg.walks ? dots : undefined,
+              }}
+            />,
+          ]),
+          rimmed && (
+            <Arrows
+              key={`${leg.key}:${i}:arrows`}
+              sections={sections}
+              kind={leg.walks ? 'badge' : 'drive'}
+              color={leg.color}
+            />
           ),
-          <Arrows
-            key={`${leg.key}:${i}:arrows`}
-            sections={sections}
-            kind={leg.walks ? 'badge' : 'drive'}
-            color={LEG_LINE}
-            opacity={opacity}
-          />,
         ];
       })}
       {legs.map((leg, i) => (
@@ -240,6 +238,7 @@ export function DayTourLines({
   const map = useMap();
   const frame = useLngFrame();
   const drawn = useDrawnSections(tours);
+  const scale = useLineScale();
   const close = map.getZoom() - GL_ZOOM_STEP >= TOUR_POINTS_ZOOM;
   return tours.map((tour, i) => {
     const wider = tour.placeId === selectedPlaceId ? LIFTED : 0;
@@ -256,7 +255,7 @@ export function DayTourLines({
           key={`${tour.placeId}:${at}:rim`}
           positions={positions}
           interactive={false}
-          pathOptions={{ ...ROUND, color: RIM, opacity: 0.95, weight: WIDTH.tourRim + wider }}
+          pathOptions={{ ...ROUND, color: RIM, opacity: 0.95, weight: (WIDTH.tourRim + wider) * scale }}
         />,
         <Polyline
           key={`${tour.placeId}:${at}:line`}
@@ -267,12 +266,12 @@ export function DayTourLines({
             lineCap: 'butt',
             lineJoin: 'round',
             opacity: 1,
-            weight: WIDTH.tour + wider,
-            dashArray: '10 4',
+            weight: (WIDTH.tour + wider) * scale,
+            dashArray: `${10 * scale} ${4 * scale}`,
           }}
         />,
       ]),
-      <Arrows key={`${tour.placeId}:arrows`} sections={drawn[i]} kind="badge" color={tour.color} opacity={1} />,
+      <Arrows key={`${tour.placeId}:arrows`} sections={drawn[i]} kind="badge" color={tour.color} />,
       ...marks.map(({ point, kind }) => (
         <Marker
           key={`${tour.placeId}:${kind}:${point.lat}:${point.lng}`}

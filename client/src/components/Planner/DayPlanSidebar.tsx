@@ -1381,11 +1381,12 @@ const DayPlanSidebar = React.memo(function DayPlanSidebar(props: DayPlanSidebarP
     } as unknown as React.MouseEvent)
   }
 
+  const legRow = (dayId: number, seg: RouteSegment) => <RouteConnector seg={seg} dayId={dayId} profile={routeProfile} />
   // A hotel bookend leg opens the mode menu of the stop that owns it, the first stop's
   // incoming mode at the top and the last stop's outgoing mode at the bottom. One no
   // stop owns, a booking's arrival to the hotel, can only have transit planned.
   const hotelLegRow = (dayId: number, leg: { seg: RouteSegment; name: string; targetId?: number }, placement: 'top' | 'bottom') => {
-    const connector = <HotelRouteConnector seg={leg.seg} name={leg.name} profile={routeProfile} placement={placement} />
+    const connector = <HotelRouteConnector {...leg} dayId={dayId} profile={routeProfile} placement={placement} />
     const targetId = leg.targetId
     const planTransit = targetId == null ? transitLegPlanner(dayId, leg.seg) : undefined
     const open = targetId != null
@@ -2080,12 +2081,10 @@ const DayPlanSidebar = React.memo(function DayPlanSidebar(props: DayPlanSidebarP
                           {routeLegs[day.id]?.[assignment.id] && (canEditDays ? (
                             <Tooltip label={t('dayplan.transportMode.change')} placement="top">
                               <div role="button" tabIndex={0}  onClick={e => openLegModeMenu(e, assignment.id, day.id, routeLegs[day.id]![assignment.id])} onKeyDown={e => openLegMenuByKey(e, m => openLegModeMenu(m, assignment.id, day.id, routeLegs[day.id]![assignment.id]))} style={{ cursor: 'pointer' }} aria-label={t('dayplan.transportMode.change')}>
-                                <RouteConnector seg={routeLegs[day.id]![assignment.id]} profile={routeProfile} />
+                                {legRow(day.id, routeLegs[day.id]![assignment.id])}
                               </div>
                             </Tooltip>
-                          ) : (
-                            <RouteConnector seg={routeLegs[day.id]![assignment.id]} profile={routeProfile} />
-                          ))}
+                          ) : legRow(day.id, routeLegs[day.id]![assignment.id]))}
                           </React.Fragment>
                         )
                       }
@@ -2310,7 +2309,7 @@ const DayPlanSidebar = React.memo(function DayPlanSidebar(props: DayPlanSidebarP
                           {daySchedule.byReservation[day.id]?.[res.id]?.map(si => <PluginDayScheduleRow key={`${si.pluginId}:${si.id}`} item={si} />)}
                           {routeLegs[day.id]?.[res.id] && (() => {
                             const nextPlaceId = merged.slice(idx + 1).find(i => i.type === 'place' && i.data.place?.lat && i.data.place?.lng)?.data.id
-                            const connector = <RouteConnector seg={routeLegs[day.id]![res.id]} profile={routeProfile} />
+                            const connector = legRow(day.id, routeLegs[day.id]![res.id])
                             return canEditDays && nextPlaceId != null ? (
                               <Tooltip label={t('dayplan.transportMode.change')} placement="top">
                                 <div role="button" tabIndex={0}  onClick={e => openIncomingLegModeMenu(e, Number(nextPlaceId), day.id, routeLegs[day.id]![res.id])} onKeyDown={e => openLegMenuByKey(e, m => openIncomingLegModeMenu(m, Number(nextPlaceId), day.id, routeLegs[day.id]![res.id]))} style={{ cursor: 'pointer' }} aria-label={t('dayplan.transportMode.change')}>

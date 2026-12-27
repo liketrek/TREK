@@ -316,7 +316,16 @@ describe('MapViewGL', () => {
       [3, 2],
       [4, 3],
     ];
-    const leg = { key: 'a', walks: false, sections: [{ coords, lane: 0 }], ends: null, detail: '5 min' };
+    const leg = {
+      key: 'a',
+      walks: false,
+      color: '#0a84ff',
+      mode: 'driving',
+      sections: [{ coords, lane: 0 }],
+      ends: null,
+      time: '5 min',
+      distance: '',
+    };
     render(
       <MapViewGL places={[buildPlace({ id: 1, lat: 3, lng: 2 })]} dayLegs={[leg]} fitKey={1} glProvider="maplibre-gl" />
     );

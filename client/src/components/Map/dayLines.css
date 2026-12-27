@@ -47,21 +47,50 @@
   inset-inline-start: 16px;
 }
 
-/* As wide as its text up to what a GL popup holds; past that a hotel's name breaks and the figures go below it. */
+/* One line: the two stops as their pins are numbered, then the figures. */
 .trek-leg-label {
   display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: 2px 8px;
+  align-items: center;
+  gap: 10px;
   width: max-content;
-  max-width: 260px;
   font: 500 0.75rem/1.3 var(--font-system);
   font-variant-numeric: tabular-nums;
-  white-space: normal;
-  overflow-wrap: anywhere;
+  white-space: nowrap;
 }
-.trek-leg-label span {
-  white-space: pre;
+.trek-leg-label__way,
+.trek-leg-label__figures {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+.trek-leg-label__way + .trek-leg-label__figures {
+  padding-inline-start: 10px;
+  border-inline-start: 1px solid color-mix(in srgb, currentColor 16%, transparent);
+}
+.trek-leg-label__end {
+  display: grid;
+  place-items: center;
+  min-width: 22px;
+  height: 22px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--leg);
+  color: #fff;
+  font-weight: 700;
+  font-size: 0.6875rem;
+  line-height: 1;
+  box-sizing: border-box;
+}
+.trek-leg-label__arrow,
+.trek-leg-label__mode {
+  display: grid;
+  color: var(--leg);
+}
+.trek-leg-label__time {
+  font-weight: 700;
+}
+.trek-leg-label__distance {
+  opacity: 0.65;
 }
 /* The GL popup is white in every theme until transparency is off; Leaflet's tooltip brings its own colour. */
 .trek-map-popup .trek-leg-label {

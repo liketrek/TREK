@@ -249,7 +249,7 @@ export default function PlaceInspector({
   const saveVersion = useSaveToCollectionStore(s => s.version)
   const [savedInCollection, setSavedInCollection] = useState(false)
   const [hoursExpanded, setHoursExpanded] = useState(false)
-  const { collapsed, toggle: toggleCollapsed } = useCardFold(place?.id)
+  const { collapsed, toggle: toggleCollapsed } = useCardFold(!!collapsible)
   const [editingName, setEditingName] = useState(false)
   const [nameValue, setNameValue] = useState('')
   const nameInputRef = useRef<HTMLInputElement>(null)

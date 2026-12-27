@@ -594,6 +594,8 @@ const settings: TranslationStrings = {
   'settings.pluginActivity.columns.resource': '資源',
   'settings.pluginActivity.columns.when': '時間',
   'settings.pluginActivity.columns.status': '結果',
+  'settings.legColors': '每段路線一種顏色',
+  'settings.legColorsHint': '在當天的地圖上，每段車程和步行都有自己的顏色，行程中的標籤也使用相同的顏色。',
   'settings.alwaysShowRoutes': '一律顯示訂票路線',
   'settings.alwaysShowRoutesHint': '自動在地圖上顯示每個航班、火車及其他預訂的路線,不需要逐一手動開啟。',
   // Public API keys (Settings -> Integrations)

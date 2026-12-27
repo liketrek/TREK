@@ -10,7 +10,7 @@
   "src/components/Map/MapViewGL.tsx": 2077,
   "src/components/Planner/DayDetailPanel.test.tsx": 2331,
   "src/components/Planner/DayPlanSidebar.test.tsx": 5349,
-  "src/components/Planner/DayPlanSidebar.tsx": 2861,
+  "src/components/Planner/DayPlanSidebar.tsx": 2860,
   "src/components/Planner/PlaceFormModal.test.tsx": 2833,
   "src/components/Studio/TravelElements.tsx": 1332,
   "src/components/Studio/countryShapes.ts": 2595,

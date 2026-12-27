@@ -68,8 +68,29 @@ const coords: [number, number][] = [
   [32.66, -16.94],
 ];
 const legs: DayLegLine[] = [
-  { key: 'a', walks: false, sections: [{ coords, lane: 1 }], ends: ['1', '2'], detail: '5 min' },
-  { key: 'b', walks: true, sections: [{ coords, lane: 0 }], ends: null, detail: '' },
+  {
+    key: 'a',
+    walks: false,
+    color: '#0a84ff',
+    mode: 'driving',
+    sections: [{ coords, lane: 1 }],
+    ends: [
+      { kind: 'stop', name: '1' },
+      { kind: 'stop', name: '2' },
+    ],
+    time: '5 min',
+    distance: '',
+  },
+  {
+    key: 'b',
+    walks: true,
+    color: '#f97316',
+    mode: 'walking',
+    sections: [{ coords, lane: 0 }],
+    ends: null,
+    time: '',
+    distance: '',
+  },
 ];
 const tours: DayTourTrack[] = [
   {
@@ -96,8 +117,8 @@ describe('useDayLinesGL', () => {
     mount(fake);
     const data = fake.sources.get('trip-leg')?.setData.mock.calls[0]?.[0];
     expect(data.features.map((feature: { properties: unknown }) => feature.properties)).toEqual([
-      expect.objectContaining({ leg: 'a', walks: false, lane: 1, offset: 4 }),
-      expect.objectContaining({ leg: 'b', walks: true, lane: 0, offset: 0 }),
+      expect.objectContaining({ leg: 'a', color: '#0a84ff', walks: false, lane: 1, offset: 4 }),
+      expect.objectContaining({ leg: 'b', color: '#f97316', walks: true, lane: 0, offset: 0 }),
     ]);
     expect(data.features[0].geometry.coordinates[0]).toEqual([-16.95, 32.65]);
     expect(fake.layers.has(LEG_HIT_LAYER_ID)).toBe(true);
@@ -119,12 +140,19 @@ describe('useDayLinesGL', () => {
     mount(fake);
     act(() => fake.handlers.get(`mousemove:${LEG_HIT_LAYER_ID}`)?.(over));
     expect(focus().hovered).toBe('a');
-    expect(fake.popup.shown?.textContent).toBe('1 → 25 min');
+    expect(fake.popup.shown?.textContent).toBe('125 min');
     expect(fake.map.setPaintProperty).toHaveBeenCalledWith(
       'trip-leg-line',
       'line-opacity',
       expect.arrayContaining(['case'])
     );
+    // A faded leg gives up its rim: nothing of it is left to shine through the line.
+    expect(fake.map.setPaintProperty).toHaveBeenCalledWith('trip-leg-casing', 'line-opacity', [
+      'case',
+      ['==', ['get', 'leg'], 'a'],
+      1,
+      0,
+    ]);
     act(() => fake.handlers.get(`mouseleave:${LEG_HIT_LAYER_ID}`)?.({}));
     expect(focus().hovered).toBeNull();
     expect(fake.popup.shown).toBeNull();
@@ -158,8 +186,8 @@ describe('useDayLinesGL', () => {
     const { rerender } = mount(fake);
     fake.map.queryRenderedFeatures.mockReturnValue(over.features);
     act(() => fake.handlers.get('click')?.(over));
-    rerender({ ...lines, legs: [{ ...legs[0], detail: '20 min' }] });
-    expect(fake.popup.shown?.textContent).toBe('1 → 220 min');
+    rerender({ ...lines, legs: [{ ...legs[0], time: '20 min' }] });
+    expect(fake.popup.shown?.textContent).toBe('1220 min');
     expect(focus().pinned).toBe('a');
     rerender({ ...lines, legs: [{ ...legs[0], key: 'c' }] });
     expect(fake.popup.shown).toBeNull();

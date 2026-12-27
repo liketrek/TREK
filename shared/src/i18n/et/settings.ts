@@ -642,6 +642,9 @@ const settings: TranslationStrings = {
   'settings.offline.banner.failed.one': 'Sünkroonimine ebaõnnestus: {count}',
   'settings.offline.banner.conflicts': 'Konflikte: {count}',
   'settings.offline.banner.conflicts.one': 'Konflikte: {count}',
+  'settings.legColors': 'Igale lõigule oma värv',
+  'settings.legColorsHint':
+    'Päeva kaardil saab iga sõit ja jalgsi läbitav lõik oma värvi ning sama värvi kannab ka selle silt päevaplaanis.',
   'settings.alwaysShowRoutes': 'Näita alati broneeringute marsruute',
   'settings.alwaysShowRoutesHint':
     'Kuva kaardil automaatselt iga lennu, rongi ja muu broneeringu marsruut, iga kirje juures eraldi lubama ei pea.',

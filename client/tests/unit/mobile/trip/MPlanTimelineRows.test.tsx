@@ -1,5 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
-import { fireEvent, render, screen } from '../../../helpers/render'
+import { act, fireEvent, render, screen } from '../../../helpers/render'
+import { routeLegKey } from '../../../../src/components/Map/dayMapLines'
+import { NO_LEG_COLORS, useRouteLegFocusStore } from '../../../../src/store/routeLegFocusStore'
 import { useSettingsStore } from '../../../../src/store/settingsStore'
 import { isBlurred } from '../../../helpers/bookingCodeBlur'
 import {
@@ -394,7 +396,7 @@ describe('TransitRow', () => {
 
 describe('ConnRow', () => {
   it('FE-MOB-PLROW-027: defaults to the driving duration and the distance', () => {
-    const { container } = render(<ConnRow seg={SEG} />)
+    const { container } = render(<ConnRow dayId={1} seg={SEG} />)
 
     expect(screen.getByText('14 min')).toBeInTheDocument()
     // The distance sits in the same pill as the time, with no dot between them.
@@ -405,13 +407,13 @@ describe('ConnRow', () => {
   })
 
   it('FE-MOB-PLROW-028: a walking leg shows the walking duration', () => {
-    render(<ConnRow seg={{ ...SEG, mode: 'walking' }} />)
+    render(<ConnRow dayId={1} seg={{ ...SEG, mode: 'walking' }} />)
 
     expect(screen.getByText('1 h 5 min')).toBeInTheDocument()
   })
 
   it('FE-MOB-PLROW-029: a plugin leg uses its own duration text and note', () => {
-    render(<ConnRow seg={{ ...SEG, mode: 'plugin:ev/fastest', durationText: '22 min', noteText: '25 min charge' }} />)
+    render(<ConnRow dayId={1} seg={{ ...SEG, mode: 'plugin:ev/fastest', durationText: '22 min', noteText: '25 min charge' }} />)
 
     expect(screen.getByText('22 min')).toBeInTheDocument()
     expect(screen.getByText('25 min charge')).toBeInTheDocument()
@@ -419,7 +421,7 @@ describe('ConnRow', () => {
 
   it('FE-MOB-PLROW-030: becomes a button when the leg mode can be changed', () => {
     const onTap = vi.fn()
-    render(<ConnRow seg={SEG} onTap={onTap} />)
+    render(<ConnRow dayId={1} seg={SEG} onTap={onTap} />)
 
     fireEvent.click(screen.getByRole('button'))
 
@@ -449,11 +451,21 @@ describe('PlanScheduleRow', () => {
     expect(container.textContent).toBe('Charging stop')
     expect(container.querySelector('svg')).toHaveStyle({ color: '#4F46E5' })
   })
+
+  it('FE-MOB-LEGCOLOR-001: the pill wears the colour its line has on the map, for the day on it alone', () => {
+    const colors = { dayId: 1, byLeg: { [routeLegKey(SEG)]: '#f97316' } }
+    act(() => useRouteLegFocusStore.getState().setColors(colors))
+    const { rerender } = render(<ConnRow dayId={1} seg={SEG} />)
+    expect(screen.getByTestId('leg-color')).toHaveStyle({ backgroundColor: '#f97316' })
+    rerender(<ConnRow dayId={2} seg={SEG} />)
+    expect(screen.queryByTestId('leg-color')).toBeNull()
+    act(() => useRouteLegFocusStore.getState().setColors(NO_LEG_COLORS))
+  })
 })
 
 describe('HotelConnRow', () => {
   it('FE-MOB-PLROW-033: puts the hotel above the leg at the top of the day and below it at the bottom', () => {
-    const { container, unmount } = render(<HotelConnRow seg={SEG} name="Hotel Sacher" placement="top" />)
+    const { container, unmount } = render(<HotelConnRow dayId={1} seg={SEG} name="Hotel Sacher" placement="top" />)
     const top = container.firstElementChild as HTMLElement
 
     expect(top.children[0].textContent).toBe('Hotel Sacher')
@@ -461,7 +473,7 @@ describe('HotelConnRow', () => {
     expect(top.children[1].textContent).toContain('5.4 km')
     unmount()
 
-    const bottom = render(<HotelConnRow seg={SEG} name="Hotel Sacher" placement="bottom" />)
+    const bottom = render(<HotelConnRow dayId={1} seg={SEG} name="Hotel Sacher" placement="bottom" />)
       .container.firstElementChild as HTMLElement
 
     expect(bottom.children[0].textContent).toContain('14 min')
@@ -470,7 +482,7 @@ describe('HotelConnRow', () => {
 
   it('FE-MOB-PLROW-039: a bookend leg reads its travel mode like every other connector', () => {
     const seg = { ...SEG, mode: 'plugin:ev/fastest', durationText: '22 min', noteText: '25 min charge' }
-    render(<HotelConnRow seg={seg} name="Hotel Sacher" placement="top" />)
+    render(<HotelConnRow dayId={1} seg={seg} name="Hotel Sacher" placement="top" />)
 
     expect(screen.getByText('22 min')).toBeInTheDocument()
     expect(screen.getByText('25 min charge')).toBeInTheDocument()
@@ -478,7 +490,7 @@ describe('HotelConnRow', () => {
   })
 
   it('FE-MOB-PLROW-040: a walking bookend leg shows the walking duration', () => {
-    render(<HotelConnRow seg={{ ...SEG, mode: 'walking' }} name="Hotel Sacher" placement="bottom" />)
+    render(<HotelConnRow dayId={1} seg={{ ...SEG, mode: 'walking' }} name="Hotel Sacher" placement="bottom" />)
 
     expect(screen.getByText('1 h 5 min')).toBeInTheDocument()
     expect(screen.queryByText('14 min')).not.toBeInTheDocument()
@@ -486,7 +498,7 @@ describe('HotelConnRow', () => {
 
   it('FE-MOB-PLROW-045: the leg is a button when it can be tapped, the stay name stays text', () => {
     const onTap = vi.fn()
-    render(<HotelConnRow seg={SEG} name="Hotel Sacher" placement="bottom" onTap={onTap} />)
+    render(<HotelConnRow dayId={1} seg={SEG} name="Hotel Sacher" placement="bottom" onTap={onTap} />)
 
     const button = screen.getByRole('button')
     expect(button.textContent).toContain('14 min')
@@ -496,7 +508,7 @@ describe('HotelConnRow', () => {
   })
 
   it('FE-MOB-PLROW-046: without a tap handler nothing on the row is a button', () => {
-    render(<HotelConnRow seg={SEG} name="Hotel Sacher" placement="top" />)
+    render(<HotelConnRow dayId={1} seg={SEG} name="Hotel Sacher" placement="top" />)
 
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })

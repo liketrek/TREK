@@ -142,6 +142,16 @@ describe('DisplaySettingsTab', () => {
     expect(switches.indexOf(toggleFor(/always show booking routes/i))).toBe(labels + 1);
   });
 
+  it('FE-COMP-DISPLAY-033A: a colour per leg is on until it is switched off', async () => {
+    const user = userEvent.setup();
+    const updateSetting = vi.fn().mockResolvedValue(undefined);
+    seedStore(useSettingsStore, { settings: buildSettings(), updateSetting });
+    render(<DisplaySettingsTab />);
+    expect(toggleFor(/colour for each leg/i)).toHaveAttribute('aria-pressed', 'true');
+    await user.click(toggleFor(/colour for each leg/i));
+    expect(updateSetting).toHaveBeenCalledWith('map_leg_colors', false);
+  });
+
   it('FE-COMP-DISPLAY-031: always-show-routes switch is off by default (unset)', () => {
     render(<DisplaySettingsTab />);
     expect(toggleFor(/always show booking routes/i)).toHaveAttribute('aria-pressed', 'false');

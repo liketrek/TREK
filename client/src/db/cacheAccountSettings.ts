@@ -46,6 +46,7 @@ const OFFLINE_SETTINGS = new Set<string>([
   'map_place_labels',
   'map_poi_pill_enabled',
   'map_always_show_routes',
+  'map_leg_colors',
   'show_place_description',
   'blur_booking_codes',
   'day_date_first',

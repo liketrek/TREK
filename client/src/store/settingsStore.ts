@@ -113,6 +113,7 @@ export const DEFAULT_SETTINGS: Settings = {
   map_provider: 'leaflet',
   map_base_layer: 'default',
   map_poi_pill_enabled: true,
+  map_leg_colors: true,
   assistant_map_follow: true,
   assistant_hints: true,
   carto_api_key: '',

@@ -71,6 +71,13 @@ export default function MSettingsGeneral() {
       value: (on) => on,
     },
     {
+      key: 'map_leg_colors',
+      label: t('settings.legColors'),
+      sub: t('settings.legColorsHint'),
+      on: settings.map_leg_colors !== false,
+      value: (on) => on,
+    },
+    {
       key: 'map_compact_unplanned',
       label: t('settings.compactUnplanned'),
       sub: t('settings.compactUnplannedHint'),

@@ -619,6 +619,8 @@ const settings: TranslationStrings = {
   'settings.offline.banner.conflicts': 'התנגשויות: {count}',
   'settings.offline.banner.conflicts.one': 'התנגשויות: {count}',
   'settings.offline.banner.conflicts.two': 'התנגשויות: {count}',
+  'settings.legColors': 'צבע לכל קטע',
+  'settings.legColorsHint': 'במפת היום כל נסיעה וכל הליכה מקבלות צבע משלהן, והתווית שלהן בתוכנית היום באותו הצבע.',
   'settings.alwaysShowRoutes': 'הצגת מסלולי הזמנות תמיד',
   'settings.alwaysShowRoutesHint':
     'ציור אוטומטי של המסלול לכל טיסה, רכבת והזמנה אחרת על המפה, בלי צורך להפעיל לכל פריט.',

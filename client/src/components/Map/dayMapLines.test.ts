@@ -2,6 +2,7 @@ import type { TourWaypoint } from '@trek/shared';
 import { describe, expect, it } from 'vitest';
 import { buildAssignment, buildPlace } from '../../../tests/helpers/factories';
 import type { Accommodation, RouteSegment } from '../../types';
+import { LEG_COLORS, LEG_LINE } from './dayLineStyle';
 import { dayLegLines, dayTourTrack, routeLegKey, tourLine, type TourLine } from './dayMapLines';
 import { routedLegs, type DayRouteLeg } from './dayRoutePlan';
 import type { LatLng } from './routeLanes';
@@ -53,8 +54,8 @@ describe('routedLegs', () => {
 
 describe('dayLegLines', () => {
   it('FE-MAP-DAYLINES-002: names a leg by the numbers of its pins, a place visited twice by the visit', () => {
-    const lines = dayLegLines([leg(A, B), leg(B, A)], stops);
-    expect(lines.map((line) => line.ends)).toEqual([
+    const lines = dayLegLines([leg(A, B), leg(B, A)], stops, true);
+    expect(lines.map((line) => line.ends?.map((end) => end.name))).toEqual([
       ['1', '2'],
       ['2', '3'],
     ]);
@@ -63,22 +64,44 @@ describe('dayLegLines', () => {
   });
 
   it('FE-MAP-DAYLINES-003: names the hotel a day leaves from and leaves a nameless end out', () => {
-    const [out, unknown] = dayLegLines([leg(HOTEL, A, { hotelBookend: 'morning' }), leg([40, 5], [40.01, 5])], stops);
-    expect(out.ends).toEqual(['Casa', '1']);
+    const [out, unknown] = dayLegLines(
+      [leg(HOTEL, A, { hotelBookend: 'morning' }), leg([40, 5], [40.01, 5])],
+      stops,
+      true
+    );
+    expect(out.ends).toEqual([
+      { kind: 'hotel', name: 'Casa' },
+      { kind: 'stop', name: '1' },
+    ]);
     expect(unknown.ends).toBeNull();
   });
 
   it('FE-MAP-DAYLINES-004: gives the figures of how the leg is travelled, and none for a straight stand-in', () => {
     const [drive, walk, routed, plain] = dayLegLines(
       [leg(A, B), leg(A, B, {}, true), leg(A, B, { durationText: '7 min' }), leg(A, B, null)],
-      stops
+      stops,
+      true
     );
-    expect([drive, walk, routed, plain].map((line) => line.detail)).toEqual([
-      '5 min  1.1 km',
-      '20 min  1.1 km',
-      '7 min  1.1 km',
-      '',
+    expect([drive, walk, routed, plain].map(({ mode, time, distance }) => [mode, time, distance])).toEqual([
+      ['driving', '5 min', '1.1 km'],
+      ['walking', '20 min', '1.1 km'],
+      ['driving', '7 min', '1.1 km'],
+      ['driving', '', ''],
     ]);
+  });
+
+  it('FE-MAP-DAYLINES-009: gives each leg the next colour, the same way again its first one, and all the one blue when off', () => {
+    const legs = [leg(HOTEL, A), leg(A, B), leg(B, A), leg(A, B)];
+    const colors = (colored: boolean) => dayLegLines(legs, stops, colored).map((line) => line.color);
+    expect(colors(true)).toEqual([LEG_COLORS[0], LEG_COLORS[1], LEG_COLORS[2], LEG_COLORS[1]]);
+    expect(new Set(colors(false))).toEqual(new Set([LEG_LINE]));
+  });
+
+  it('FE-MAP-DAYLINES-010: starts over after the last colour', () => {
+    const many = Array.from({ length: LEG_COLORS.length + 1 }, (_, i) => leg([40 + i, 5], [40.01 + i, 5]));
+    const drawn = dayLegLines(many, stops, true).map((line) => line.color);
+    expect(drawn[LEG_COLORS.length]).toBe(LEG_COLORS[0]);
+    expect(new Set(drawn).size).toBe(LEG_COLORS.length);
   });
 });
 

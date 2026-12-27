@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render } from '../../../tests/helpers/render';
 import { useRouteLegFocusStore } from '../../store/routeLegFocusStore';
 import { DayLegLines, DayTourLines } from './DayLinesLeaflet';
-import { DIMMED, LEG_LINE } from './dayLineStyle';
+import { DIMMED, LEG_LINE, RIM } from './dayLineStyle';
 import type { DayLegLine, DayTourTrack } from './dayMapLines';
 
 const line: [number, number][] = [
@@ -16,8 +16,14 @@ const leg = (key: string, walks = false): DayLegLine => ({
   key,
   walks,
   sections: [{ coords: key === 'b' ? [...line].reverse() : line, lane: 1 }],
-  ends: ['1', '2'],
-  detail: '5 min',
+  ends: [
+    { kind: 'stop', name: '1' },
+    { kind: 'stop', name: '2' },
+  ],
+  color: '#0a84ff',
+  mode: 'driving',
+  time: '5 min',
+  distance: '',
 });
 const tour: DayTourTrack = {
   placeId: 7,
@@ -68,12 +74,33 @@ describe('DayLinesLeaflet', () => {
     expect(drawn(container)).toEqual(['1', '1']);
   });
 
+  it('FE-MAP-DAYLEAF-008: a faded leg gives up its rim and its arrows', () => {
+    const container = show(<DayLegLines legs={[leg('a'), leg('b')]} />);
+    const rims = () => container.querySelectorAll(`path[stroke="${RIM}"]`).length;
+    const arrows = () => container.querySelectorAll('.leaflet-marker-icon').length;
+    const all = arrows();
+    expect(rims()).toBe(2);
+    act(() => useRouteLegFocusStore.getState().setHovered('a'));
+    expect(rims()).toBe(1);
+    expect(arrows()).toBeLessThan(all);
+  });
+
+  it('FE-MAP-DAYLEAF-009: draws each leg in its own colour, thinner the further out the map is', () => {
+    const colored = [leg('a'), { ...leg('b', true), color: '#f97316' }];
+    const width = (container: HTMLElement) =>
+      Number(container.querySelector('path[stroke="#f97316"]')?.getAttribute('stroke-width'));
+    const near = width(show(<DayLegLines legs={colored} />, 17));
+    const far = width(show(<DayLegLines legs={colored} />, 9));
+    expect(near).toBe(4);
+    expect(far).toBeLessThan(near / 2);
+  });
+
   it('FE-MAP-DAYLEAF-004: a click keeps the leg and shows its figures, a second one lets go', () => {
     const container = show(<DayLegLines legs={[leg('a')]} />);
     const band = container.querySelector('path.leaflet-interactive') as SVGPathElement;
     fireEvent.click(band, { clientX: 5, clientY: 5 });
     expect(useRouteLegFocusStore.getState().pinned).toBe('a');
-    expect(container.querySelector('.trek-leg-label')?.textContent).toBe('1 → 25 min');
+    expect(container.querySelector('.trek-leg-label')?.textContent).toBe('125 min');
     fireEvent.click(band, { clientX: 5, clientY: 5 });
     expect(useRouteLegFocusStore.getState().pinned).toBeNull();
     expect(container.querySelector('.trek-leg-label')).toBeNull();
@@ -87,9 +114,9 @@ describe('DayLinesLeaflet', () => {
     );
     const { container, rerender } = render(on([leg('a')]));
     fireEvent.click(container.querySelector('path.leaflet-interactive') as SVGPathElement, { clientX: 5, clientY: 5 });
-    rerender(on([{ ...leg('a'), detail: '20 min' }]));
-    expect(container.querySelector('.trek-leg-label')?.textContent).toBe('1 → 220 min');
-    rerender(on([{ ...leg('a'), ends: null, detail: '' }]));
+    rerender(on([{ ...leg('a'), time: '20 min' }]));
+    expect(container.querySelector('.trek-leg-label')?.textContent).toBe('1220 min');
+    rerender(on([{ ...leg('a'), ends: null, time: '' }]));
     expect(container.querySelector('.trek-leg-label')).toBeNull();
     expect(useRouteLegFocusStore.getState().pinned).toBe('a');
     rerender(on([leg('b')]));

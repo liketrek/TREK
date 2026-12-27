@@ -611,6 +611,8 @@ const settings: TranslationStrings = {
   'settings.pluginActivity.columns.resource': 'リソース',
   'settings.pluginActivity.columns.when': '日時',
   'settings.pluginActivity.columns.status': '結果',
+  'settings.legColors': '区間ごとに色を分ける',
+  'settings.legColorsHint': 'その日の地図で、車や徒歩の区間がそれぞれ別の色になり、日程の表示も同じ色になります。',
   'settings.alwaysShowRoutes': '予約ルートを常に表示',
   'settings.alwaysShowRoutesHint':
     'フライトや電車などすべての予約のルートを、個別にオンにしなくても地図上に自動的に表示します。',

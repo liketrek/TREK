@@ -86,6 +86,8 @@ const DISPLAY_PREFERENCES = {
   // The names of a trip's places beside their pins on the trip map (PLC-05).
   map_place_labels: onOff,
   map_always_show_routes: onOff,
+  // A colour per leg of the day's route; the client reads an unset one as on.
+  map_leg_colors: onOff,
   map_poi_pill_enabled: onOff,
   blur_booking_codes: onOff,
   optimize_from_accommodation: onOff,

@@ -640,6 +640,9 @@ const settings: TranslationStrings = {
   'settings.pluginActivity.columns.resource': 'Sumber daya',
   'settings.pluginActivity.columns.when': 'Waktu',
   'settings.pluginActivity.columns.status': 'Hasil',
+  'settings.legColors': 'Satu warna untuk tiap ruas',
+  'settings.legColorsHint':
+    'Di peta harian, setiap perjalanan mobil dan jalan kaki mendapat warna sendiri, dan labelnya di rencana hari memakai warna yang sama.',
   'settings.alwaysShowRoutes': 'Selalu tampilkan rute pemesanan',
   'settings.alwaysShowRoutesHint':
     'Menampilkan rute setiap penerbangan, kereta, dan pemesanan lainnya di peta secara otomatis, tanpa perlu mengaktifkannya satu per satu.',

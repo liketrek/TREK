@@ -10,6 +10,8 @@ import {
 import type { DayRouteLeg } from '../../components/Map/dayRoutePlan';
 import type { TourStageStops } from '../../components/Map/dayTourProjection';
 import { tourPointsRepo } from '../../repo/tourPointsRepo';
+import { NO_LEG_COLORS, useRouteLegFocusStore } from '../../store/routeLegFocusStore';
+import { useSettingsStore } from '../../store/settingsStore';
 import type { Accommodation, Assignment, AssignmentsMap, Place } from '../../types';
 
 interface DayMapLinesInput {
@@ -79,13 +81,20 @@ export function useDayMapLines(input: DayMapLinesInput): { dayLegs: DayLegLine[]
   const { toursEnabled, stageStops } = input;
   const assignments = (selectedDayId == null ? undefined : input.assignments[String(selectedDayId)]) ?? NO_ASSIGNMENTS;
 
+  const colored = useSettingsStore((state) => state.settings.map_leg_colors) !== false;
   const dayLegs = useMemo(
     () =>
       overviewActive
         ? NO_LEGS
-        : dayLegLines(routeLegs, { assignments, places, accommodations, toursEnabled, stageStops }),
-    [overviewActive, routeLegs, assignments, places, accommodations, toursEnabled, stageStops]
+        : dayLegLines(routeLegs, { assignments, places, accommodations, toursEnabled, stageStops }, colored),
+    [overviewActive, routeLegs, assignments, places, accommodations, toursEnabled, stageStops, colored]
   );
+  useEffect(() => {
+    const { setColors } = useRouteLegFocusStore.getState();
+    if (!colored || dayLegs.length === 0) return undefined;
+    setColors({ dayId: selectedDayId, byLeg: Object.fromEntries(dayLegs.map(({ key, color }) => [key, color])) });
+    return () => setColors(NO_LEG_COLORS);
+  }, [colored, dayLegs, selectedDayId]);
 
   const wholeTrip = overviewActive || selectedDayId == null;
   const tracks = useMemo(() => {

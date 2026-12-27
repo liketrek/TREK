@@ -1,5 +1,6 @@
 import { BedDouble, ChevronDown, ChevronRight, ChevronUp, Footprints, MoreHorizontal, Ticket, TramFront, Zap } from 'lucide-react'
 import { routeModeIcon } from '../../../../components/Planner/routeModes'
+import { tintOf } from '../../../../components/Planner/planParts'
 import type { ReactNode, MouseEvent, CSSProperties } from 'react'
 import PlaceAvatar from '../../../../components/shared/PlaceAvatar'
 import MarkdownText from '../../../../components/shared/MarkdownText'
@@ -17,6 +18,7 @@ import type { Assignment, DayNote, Place, Reservation, RouteSegment, Translation
 import { formatScheduleMinutes } from '../../../../components/Plugins/PluginDaySchedule'
 import type { PluginDayScheduleItem } from '../../../../api/client'
 import type { TourListItem } from '@trek/shared'
+import { RIM } from '../../../../components/Map/dayLineStyle'
 import { useLegFocus } from '../../../../components/Map/useLegFocus'
 import TourDayRowFacts, { TourDayRowIcon } from '../../../../components/Tours/TourDayRowFacts'
 import { WalkLateLine } from '../../../../components/Tours/walk/WalkTransitNote'
@@ -466,9 +468,9 @@ export function TransitRow({ res, transit, dayId, open, chrome, reorder, drag, o
 // ── b4) Walk/drive connector between two located places ─────────────────────
 
 /** The leg's own mode (#1281) picks icon and duration. */
-function TravelLine({ seg }: { seg: RouteSegment }) {
+function TravelLine({ seg, dayId }: { seg: RouteSegment; dayId: number }) {
   // The leg tapped on the map is marked here; a tap here still changes how it is travelled.
-  const { ref, focused } = useLegFocus<HTMLSpanElement>(seg)
+  const { ref, focused, color } = useLegFocus<HTMLSpanElement>(seg, dayId)
   const mode = seg.mode
   const Icon = routeModeIcon(mode)
   const durationText = seg.durationText ?? (mode === 'walking' ? seg.walkingText : seg.drivingText)
@@ -479,8 +481,17 @@ function TravelLine({ seg }: { seg: RouteSegment }) {
         ref={ref}
         data-focused={focused || undefined}
         className={`m-glass-elevated inline-flex min-h-6 min-w-0 max-w-[85%] items-center gap-1.5 rounded-2xl border bg-[color:var(--m-glass)] px-2.5 py-0.5 text-caption group-active:bg-m-ic ${focused ? 'border-[color:var(--m-act)]' : 'border-m-rowbr'}`}
+        style={color ? { borderColor: focused ? color : tintOf(color, 45), backgroundColor: tintOf(color, 14) } : undefined}
       >
-        <Icon size={14} strokeWidth={2} className="shrink-0 text-m-muted" aria-hidden />
+        {/* In the colour the map draws this leg in, while it does. */}
+        <span
+          data-testid={color ? 'leg-color' : undefined}
+          className={`grid shrink-0 place-items-center ${color ? '-ms-1.5 h-5 w-5 rounded-full' : 'text-m-muted'}`}
+          style={color ? { backgroundColor: color } : undefined}
+          aria-hidden
+        >
+          <Icon color={color ? RIM : undefined} size={color ? 12 : 14} strokeWidth={color ? 2.4 : 2} />
+        </span>
         <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-1.5 gap-y-0.5">
           {/* Each figure reads in the direction of its own text. */}
           <span dir="auto" className="whitespace-nowrap font-semibold text-m-ink">{durationText}</span>
@@ -498,9 +509,9 @@ function TravelLine({ seg }: { seg: RouteSegment }) {
   )
 }
 
-export function ConnRow({ seg, onTap }: { seg: RouteSegment; onTap?: (e: MouseEvent) => void }) {
+export function ConnRow({ seg, dayId, onTap }: { seg: RouteSegment; dayId: number; onTap?: (e: MouseEvent) => void }) {
   // Tap to change the leg's mode (#1281).
-  const inner = <TravelLine seg={seg} />
+  const inner = <TravelLine seg={seg} dayId={dayId} />
   const cls = 'my-1.5 flex w-full items-center gap-2 text-start'
   return onTap
     ? <button type="button" data-no-press onClick={onTap} className={`group ${cls}`}>{inner}</button>
@@ -533,8 +544,9 @@ export function PlanScheduleRow({ item }: { item: PluginDayScheduleItem }) {
 
 // ── b4b) Accommodation bookend leg (hotel → first stop / last stop → hotel) ──
 
-export function HotelConnRow({ seg, name, placement, onTap }: {
+export function HotelConnRow({ seg, dayId, name, placement, onTap }: {
   seg: RouteSegment
+  dayId: number
   name: string
   placement: 'top' | 'bottom'
   onTap?: (e: MouseEvent) => void
@@ -542,7 +554,7 @@ export function HotelConnRow({ seg, name, placement, onTap }: {
   // Same line as the connectors between two stops, so a bookend leg routed with a
   // plugin profile or set to walking reads the same as the rest of the day (#1281),
   // and taps the same way. Only the line is the button, the stay's name stays text.
-  const travel = <ConnRow seg={seg} onTap={onTap} />
+  const travel = <ConnRow seg={seg} dayId={dayId} onTap={onTap} />
   const hotel = (
     <div className="flex items-center justify-center gap-1.5 text-caption font-medium text-m-muted">
       <BedDouble size={11} strokeWidth={2} className="flex-none" />

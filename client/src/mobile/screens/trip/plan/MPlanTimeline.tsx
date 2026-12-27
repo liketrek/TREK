@@ -320,9 +320,10 @@ function PlanDayPage({ planner, shell, dayId: pageDayId, active, editing, legMen
           </div>
         )}
 
-        {tl.hotelLegs.top && (
+        {dayId != null && tl.hotelLegs.top && (
           <HotelConnRow
             seg={tl.hotelLegs.top.seg}
+            dayId={dayId}
             name={tl.hotelLegs.top.name}
             placement="top"
             onTap={legTap(tl.hotelLegs.top.seg, owned(tl.hotelLegs.top.assignmentId, true))}
@@ -401,6 +402,7 @@ function PlanDayPage({ planner, shell, dayId: pageDayId, active, editing, legMen
                 <ConnRow
                   key={row.key}
                   seg={row.seg}
+                  dayId={day.id}
                   onTap={legTap(row.seg, row.assignmentId != null ? owned(row.assignmentId, false) : owned(row.incomingAssignmentId, true))}
                 />
               )
@@ -408,9 +410,10 @@ function PlanDayPage({ planner, shell, dayId: pageDayId, active, editing, legMen
         })}
 
         {dayId != null && daySchedule.byPosition[dayId]?.end.map(si => <PlanScheduleRow key={`${si.pluginId}:${si.id}`} item={si} />)}
-        {tl.hotelLegs.bottom && (
+        {dayId != null && tl.hotelLegs.bottom && (
           <HotelConnRow
             seg={tl.hotelLegs.bottom.seg}
+            dayId={dayId}
             name={tl.hotelLegs.bottom.name}
             placement="bottom"
             onTap={legTap(tl.hotelLegs.bottom.seg, owned(tl.hotelLegs.bottom.assignmentId, false))}

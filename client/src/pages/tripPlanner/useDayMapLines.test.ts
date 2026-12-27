@@ -1,10 +1,12 @@
-// FE-TP-DAYMAPLINES-001 to 004: which legs and tours the plan's map draws in full.
+// FE-TP-DAYMAPLINES-001 to 005: which legs and tours the plan's map draws in full.
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { TourListItem, TourWaypoint } from '@trek/shared';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { buildAssignment, buildPlace } from '../../../tests/helpers/factories';
 import type { DayRouteLeg } from '../../components/Map/dayRoutePlan';
 import { tourRepo } from '../../repo/tourRepo';
+import { NO_LEG_COLORS, useRouteLegFocusStore } from '../../store/routeLegFocusStore';
+import { useSettingsStore } from '../../store/settingsStore';
 import { useDayMapLines } from './useDayMapLines';
 
 const tourPlace = (id: number, lat: number) =>
@@ -91,5 +93,23 @@ describe('useDayMapLines', () => {
     await act(async () => {});
     expect(result.current.dayTours.every((tour) => tour.points.length === 1)).toBe(true);
     expect(detail).toHaveBeenCalledTimes(2);
+  });
+
+  it('FE-TP-DAYMAPLINES-005: tells the day plan the colours of the day on the map, until it goes or they are off', () => {
+    const colors = () => useRouteLegFocusStore.getState().colors;
+    const day = { ...BASE, selectedDayId: 10 };
+    const { result, rerender, unmount } = renderHook((input: Input) => useDayMapLines(input), { initialProps: day });
+    const [leg] = result.current.dayLegs;
+    expect(colors()).toEqual({ dayId: 10, byLeg: { [leg.key]: leg.color } });
+    rerender({ ...day, overviewActive: true });
+    expect(colors()).toEqual(NO_LEG_COLORS);
+    rerender(day);
+    expect(colors().dayId).toBe(10);
+    const settings = useSettingsStore.getState().settings;
+    act(() => useSettingsStore.setState({ settings: { ...settings, map_leg_colors: false } }));
+    expect(colors()).toEqual(NO_LEG_COLORS);
+    act(() => useSettingsStore.setState({ settings }));
+    unmount();
+    expect(colors()).toEqual(NO_LEG_COLORS);
   });
 });
