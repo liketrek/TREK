@@ -5,6 +5,8 @@
  * - every text both stores require exists and fits its limit (App Store: name and
  *   subtitle 30, keywords 100, promotional text 170, description 4000; Google
  *   Play: title 30, short description 80, full description 4000, changelog 500);
+ * - the App Store description links Apple's standard EULA, without which the
+ *   review refuses a version while the account has subscriptions on sale;
  * - the URL files hold one https URL each;
  * - every screenshot and listing graphic that is present has the exact size its
  *   slot takes and no alpha channel, which both stores refuse.
@@ -51,6 +53,11 @@ for (const [rel, max] of TEXTS) {
   // Code points, as the stores count them, not UTF-16 units.
   const length = [...text].length;
   if (length > max) problems.push(`${rel}: ${length} characters, the limit is ${max}`);
+}
+const EULA_URL = 'https://www.apple.com/legal/internet-services/itunes/dev/stdeula/';
+const description = join(meta, 'en-US/description.txt');
+if (existsSync(description) && !readFileSync(description, 'utf8').includes(EULA_URL)) {
+  problems.push(`en-US/description.txt: no link to the Terms of Use (${EULA_URL})`);
 }
 for (const rel of URLS) {
   const url = read(rel);

@@ -22,3 +22,5 @@ YOUR DATA
 • Available in 27 languages
 
 On the first screen you can enter your server address or tap "Try the demo". To run your own server, see github.com/liketrek/TREK.
+
+Terms of Use (EULA): https://www.apple.com/legal/internet-services/itunes/dev/stdeula/
