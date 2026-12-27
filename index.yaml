@@ -2,6 +2,18 @@ apiVersion: v1
 entries:
   trek:
   - apiVersion: v2
+    appVersion: 5.3.1
+    created: "2026-12-27T13:08:57.796422665Z"
+    description: Minimal Helm chart for TREK app
+    digest: 7fefa388d7ab214ba6531f29af10f662ee366cbbd9454d6967a6aa3967b5f49a
+    home: https://github.com/liketrek/TREK
+    name: trek
+    sources:
+    - https://github.com/liketrek/TREK
+    urls:
+    - https://chart.liketrek.com/trek-5.3.1.tgz
+    version: 5.3.1
+  - apiVersion: v2
     appVersion: 5.3.0
     created: "2026-12-10T20:05:28.590840174Z"
     description: Minimal Helm chart for TREK app
@@ -535,4 +547,4 @@ entries:
     urls:
     - https://chart.liketrek.com/trek-2.9.12.tgz
     version: 2.9.12
-generated: "2026-12-10T20:05:28.589352813Z"
+generated: "2026-12-27T13:08:57.795713014Z"
