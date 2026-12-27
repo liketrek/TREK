@@ -1,4 +1,4 @@
-// FE-PLANNER-PLIMGFIELD-001 to FE-PLANNER-PLIMGFIELD-010: the editor's picture field the
+// FE-PLANNER-PLIMGFIELD-001 to FE-PLANNER-PLIMGFIELD-011: the editor's picture field the
 // desktop dialog and the phone sheet share: the place's attached images, the waiting
 // picture's preview, and which tile stands for the choice.
 import { act, renderHook, waitFor } from '@testing-library/react';
@@ -275,5 +275,22 @@ describe('usePlaceImageField', () => {
 
     rerender(true);
     expect(fetched).toHaveBeenCalledWith('/uploads/places/copy.png', expect.anything());
+  });
+
+  it('FE-PLANNER-PLIMGFIELD-011: a waiting image deleted meanwhile is let go of, one only taken off the place is not', () => {
+    const h = handlers();
+    const place = { id: 5, image_url: '/uploads/places/5.jpg' };
+    const pendingImage: PendingPlaceImage = { kind: 'attached', file: PHOTO };
+    renderHook(() =>
+      usePlaceImageField({ place, imageUrl: undefined, pendingImage, open: true, canUploadFiles: true, ...h })
+    );
+    expect(h.pickImage).not.toHaveBeenCalled();
+
+    // Still a file of the trip, so the save can take it.
+    act(() => useTripStore.setState({ files: [{ ...PHOTO, place_id: null }, PDF] }));
+    expect(h.pickImage).not.toHaveBeenCalled();
+
+    act(() => useTripStore.setState({ files: [PDF] }));
+    expect(h.pickImage).toHaveBeenCalledWith(null);
   });
 });

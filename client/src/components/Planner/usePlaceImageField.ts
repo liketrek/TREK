@@ -84,6 +84,11 @@ export function usePlaceImageField({
   const sources = usePictureSources(open, currentUrl, images);
   const attached = useMemo(() => images.filter((file) => !sources.includes(file.id)), [images, sources]);
   const pendingFile = pendingImage?.kind === 'attached' ? pendingImage.file : null;
+  // Deleted while it waited for the save, here or by another member, the file can no longer become the picture.
+  const pendingGone = pendingFile != null && !files.some((file) => file.id === pendingFile.id && !file.deleted_at);
+  useEffect(() => {
+    if (open && pendingGone) pickImage(null);
+  }, [open, pendingGone, pickImage]);
   const pendingSrc = useAttachedImage(pendingFile?.url ?? null);
   // The file the picture was made from has no tile of its own: taking it is keeping the picture.
   const chosen: ChosenImage =
