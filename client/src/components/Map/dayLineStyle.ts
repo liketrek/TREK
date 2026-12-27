@@ -43,13 +43,15 @@ export const LINE_SCALE: ZoomStops = [
 ];
 /**
  * How much of LANE_GAP lies between two lanes. Closed further out, where the gap would span
- * whole blocks and tangle every bend, and from there as wide as the lines are.
+ * whole blocks and tangle every bend, and from there as wide as the lines are. Close up they
+ * part further, so the arrows of two walks side by side stay apart too.
  */
 export const LANE_SCALE: ZoomStops = [
   [11, 0],
   [13, 0.75],
   [14, 0.85],
   [16, 1],
+  [18, 1.75],
 ];
 
 export function atZoom(stops: ZoomStops, zoom: number): number {

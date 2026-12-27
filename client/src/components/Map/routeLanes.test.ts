@@ -75,6 +75,45 @@ describe('laneSections', () => {
     expect(laneSections([[], [[1, 1]]])).toEqual([[], []]);
   });
 
+  /** A walk with a vertex every 10 m, from one point to the next, in metres east and north. */
+  const walk = (...corners: [number, number][]): LatLng[] =>
+    corners.slice(1).flatMap(([x, y], i) => {
+      const [fromX, fromY] = corners[i];
+      const steps = Math.max(1, Math.round(Math.hypot(x - fromX, y - fromY) / 10));
+      return Array.from({ length: steps + (i === corners.length - 2 ? 1 : 0) }, (_, k): LatLng => [
+        (fromY + ((y - fromY) * k) / steps) / 111_320,
+        (fromX + ((x - fromX) * k) / steps) / 111_320,
+      ]);
+    });
+
+  it('FE-MAP-LANES-016: a walk of 100 m and the next one part where they share a street', () => {
+    // Down to the harbour, then back along the same 60 m and on to the west.
+    const [there, back] = laneSections([walk([0, 100], [0, 0]), walk([0, 0], [0, 60], [-180, 60])]);
+    expect(lanes(there)).toEqual([1]);
+    expect(lanes(back)).toEqual([1]);
+  });
+
+  it('FE-MAP-LANES-017: a few metres of a short walk count too, one that only meets another at its end does not', () => {
+    const [short, on] = laneSections([walk([0, 0], [46, 0]), walk([46, 0], [20, 0], [20, 200])]);
+    expect(lanes(short)).toEqual([1]);
+    expect(lanes(on)).toEqual([1]);
+    const [first, next] = laneSections([walk([0, 0], [100, 0]), walk([100, 0], [100, 240])]);
+    expect(lanes(first)).toEqual([0]);
+    expect(lanes(next)).toEqual([0]);
+  });
+
+  it('FE-MAP-LANES-019: a short walk is not moved aside for the next street over, two drives on a wide road are', () => {
+    const [alone] = laneSections([road(0, 300), road(0, 5000, 20)]);
+    expect(lanes(alone)).toEqual([0]);
+    const [out] = laneSections([road(0, 5000), road(5000, 0, 20)]);
+    expect(lanes(out)).not.toEqual([0]);
+  });
+
+  it('FE-MAP-LANES-018: a long drive does not hop lanes over a short piece it shares', () => {
+    const [, drive] = laneSections([road(2000, 2100), road(0, 5000), road(5000, 0)]);
+    expect(lanes(drive)).toEqual([1]);
+  });
+
   it.each([1500, 3000, 6000, 12000])(
     'FE-MAP-LANES-014: a winding one-way track of %i km stays on its road in one piece',
     (km) => {

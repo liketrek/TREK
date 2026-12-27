@@ -65,7 +65,7 @@ A straight line is drawn immediately, then upgraded to real road geometry from t
 
 Each leg of the selected day has a colour of its own, and its connector in the day plan wears the same one. **A colour for each leg** under **Settings > General > Travel & map** switches this off, and every leg is then the same blue. A leg you walk is drawn as a dotted line, so the drive stands apart from the stretches on foot. The lines get thinner the further you zoom out.
 
-Where the day uses the same road or path more than once, the passes run side by side, each on its own side of its direction, so the way there and the way back read as two lines. Further out they close up into one.
+Where the day uses the same road or path more than once, the passes run side by side, each on its own side of its direction, so the way there and the way back read as two lines. That goes for short walks through a town as well. Further out they close up into one.
 
 **One leg at a time:** point at a line and that leg stays strong while the others fade, with a small label that names its two stops by their numbers and gives its time and distance. Pointing at the leg's connector in the day plan does the same, and the connector of the leg you point at on the map is marked in the day plan. Click a line to keep its leg lit and bring its connector into view; click it again, or an empty spot on the map, to let go. On a phone, tap the line.
 

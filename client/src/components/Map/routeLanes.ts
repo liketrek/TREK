@@ -11,14 +11,20 @@ export interface LaneSection {
 
 /** How far apart two passes may run and still be drawn over each other on the map. */
 const SHARED_M = 25;
+/** The same where one of the two is a short walk: the next street over is not its own any more. */
+const SHORT_SHARED_M = 12;
 /** The same for one line meeting itself: the bends of a switchback run closer than two roads do. */
 const SELF_SHARED_M = 8;
 /** Two samples of one line this close along it are the same pass, not a second one, and neighbours always are. */
 const SAME_PASS_M = 120;
 const SAMPLE_M = 15;
+/** Short walks are sampled closer, down to this, so that the few metres they share are seen at all. */
+const CLOSEST_SAMPLE_M = 5;
 const MAX_SAMPLES = 20_000;
 /** A lane change shorter than this is left out: a line that hops at every junction is no easier to read. */
 const SHORTEST_CHANGE_M = 150;
+/** On a line too short for that, the same for this share of it: two walks of 100 m still have to read as two. */
+const SHORTEST_CHANGE_SHARE = 0.15;
 const PARALLEL = 0.85;
 /** Passes this far apart run on carriageways of their own, which tell the side people drive on. */
 const OWN_CARRIAGEWAY_M = 4;
@@ -79,7 +85,12 @@ function sampleLine({ points, at }: Measured, line: number, step: number): Sampl
 }
 
 /** Every sample's other passes over the same way, by a grid of cells as wide as the reach. */
-function passFinder(samples: readonly Sample[], step: number): (sample: Sample) => Pass[] {
+function passFinder(samples: readonly Sample[], step: number, lengths: readonly number[]): (sample: Sample) => Pass[] {
+  const isShort = lengths.map((length) => length * SHORTEST_CHANGE_SHARE < SHORTEST_CHANGE_M);
+  const reach = (a: number, b: number) => {
+    if (a === b) return SELF_SHARED_M;
+    return isShort[a] || isShort[b] ? SHORT_SHARED_M : SHARED_M;
+  };
   const size = Math.max(SHARED_M, step);
   const samePass = Math.max(SAME_PASS_M, 2 * step);
   const cells = new Map<string, Sample[]>();
@@ -102,7 +113,7 @@ function passFinder(samples: readonly Sample[], step: number): (sample: Sample) 
           // Across the way, not to the sample itself, which may lie half a step further along.
           const across = ox * sample.dy - oy * sample.dx;
           const along = Math.abs(ox * sample.dx + oy * sample.dy);
-          if (along > step || Math.abs(across) > (self ? SELF_SHARED_M : SHARED_M)) continue;
+          if (along > step || Math.abs(across) > reach(sample.line, other.line)) continue;
           const parallel = sample.dx * other.dx + sample.dy * other.dy;
           if (Math.abs(parallel) >= PARALLEL) passes.push({ sample: other, opposite: parallel < 0, across });
         }
@@ -125,7 +136,7 @@ function laneOf(sample: Sample, passes: readonly Pass[]): number {
 }
 
 /** The lanes along a line as runs, with the short ones folded into the run before them. */
-function laneRuns(lanes: readonly number[], step: number): { lane: number; until: number }[] {
+function laneRuns(lanes: readonly number[], step: number, shortest: number): { lane: number; until: number }[] {
   const runs: { lane: number; length: number }[] = [];
   for (const lane of lanes) {
     const last = runs[runs.length - 1];
@@ -135,11 +146,26 @@ function laneRuns(lanes: readonly number[], step: number): { lane: number; until
   const kept: { lane: number; length: number }[] = [];
   for (const run of runs) {
     const last = kept[kept.length - 1];
-    if (last && (run.length * step < SHORTEST_CHANGE_M || last.lane === run.lane)) last.length += run.length;
+    if (last && (run.length * step < shortest || last.lane === run.lane)) last.length += run.length;
     else kept.push({ ...run });
   }
   let until = 0;
   return kept.map(({ lane, length }) => ({ lane, until: (until += length * step) }));
+}
+
+const shortestChange = (length: number) => Math.min(SHORTEST_CHANGE_M, length * SHORTEST_CHANGE_SHARE);
+
+/**
+ * Whether a line shares enough of its way to be drawn beside it: a long stretch in all, or
+ * enough of the shorter one of it and one other line, so both of the two come to the same answer.
+ */
+function sharesItsWay(line: number, passes: readonly (readonly Pass[])[], step: number, lengths: readonly number[]) {
+  const withLine = new Map<number, number>();
+  for (const found of passes)
+    for (const other of new Set(found.map((pass) => pass.sample.line)))
+      withLine.set(other, (withLine.get(other) ?? 0) + step);
+  if (passes.filter((found) => found.length > 0).length * step >= SHORTEST_CHANGE_M) return true;
+  return [...withLine].some(([other, metres]) => metres >= shortestChange(Math.min(lengths[line], lengths[other])));
 }
 
 /** The line cut where its lane changes; the cut points belong to both sides. */
@@ -173,27 +199,31 @@ export function laneSections(lines: readonly LatLng[][]): LaneSection[][] {
   const origin = lines.find((line) => line.length > 0)?.[0];
   if (!origin) return lines.map(() => []);
   const measured = lines.map((line) => measure(line, origin));
-  const total = measured.reduce((sum, { at }) => sum + at[at.length - 1], 0);
-  const step = Math.max(SAMPLE_M, total / MAX_SAMPLES);
+  const lengths = measured.map(({ at }) => at[at.length - 1]);
+  const total = lengths.reduce((sum, length) => sum + length, 0);
+  const shortest = Math.min(...lengths.filter((length) => length > 0));
+  const closest = Math.min(SAMPLE_M, Math.max(CLOSEST_SAMPLE_M, shortest / 10));
+  const step = Math.max(closest, total / MAX_SAMPLES);
   const sampled = measured.map((line, index) => sampleLine(line, index, step));
-  const passesOf = passFinder(sampled.flat(), step);
+  const passesOf = passFinder(sampled.flat(), step, lengths);
   let sides = 0;
-  const lanes = sampled.map((samples) =>
-    samples.map((sample) => {
-      const passes = passesOf(sample);
-      for (const { opposite, across } of passes)
+  const passes = sampled.map((samples) => samples.map(passesOf));
+  const lanes = sampled.map((samples, index) =>
+    samples.map((sample, i) => {
+      const found = passes[index][i];
+      for (const { opposite, across } of found)
         if (opposite && Math.abs(across) > OWN_CARRIAGEWAY_M) sides += across < 0 ? 1 : -1;
-      return laneOf(sample, passes);
+      return laneOf(sample, found);
     })
   );
   const side = sides < 0 ? -1 : 1;
   return lines.map((line, index) => {
     if (line.length < 2) return [];
-    const shared = lanes[index].filter((lane) => lane > 0).length * step >= SHORTEST_CHANGE_M;
-    if (!shared) return [{ coords: line, lane: 0 }];
+    if (!sharesItsWay(index, passes[index], step, lengths)) return [{ coords: line, lane: 0 }];
     const runs = laneRuns(
       lanes[index].map((lane) => Math.max(lane, 1)),
-      step
+      step,
+      shortestChange(lengths[index])
     );
     return cut(line, measured[index].at, runs).map((section) => ({ ...section, lane: section.lane * side }));
   });
@@ -220,7 +250,7 @@ export function lineShape(line: readonly LatLng[]): { shape: LineShape; turn: La
   if (total < 4 * CLOSED_M || metresBetween(points[0], points[points.length - 1]) > CLOSED_M) return oneWay;
   const step = Math.max(Math.min(SAMPLE_M, total / 60), total / MAX_SAMPLES);
   const samples = sampleLine({ points, at }, 0, step);
-  const passesOf = passFinder(samples, step);
+  const passesOf = passFinder(samples, step, [total]);
   const pairs = samples.flatMap((sample) => {
     const back = passesOf(sample).filter((pass) => pass.opposite);
     if (back.length === 0) return [];
