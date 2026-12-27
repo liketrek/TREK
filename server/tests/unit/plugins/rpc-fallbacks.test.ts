@@ -134,16 +134,21 @@ describe('optional fields fall back rather than reaching the service as undefine
 
   it('FALLBACK-003 a file link with no targets stores three nulls', async () => {
     const { guards } = guardsFor();
-    const createFileLink = vi.fn(() => []);
-    const files = { getFileById: vi.fn(() => ({})), findForeignLinkTarget: vi.fn(() => null), createFileLink } as never;
+    const linkFile = vi.fn(async () => []);
+    const users = { getRole: vi.fn(async () => 'user') } as never;
+    const files = { getFileById: vi.fn(() => ({})), findForeignLinkTarget: vi.fn(() => null), linkFile } as never;
     const host = new PluginRpcHost(
       'p',
       ALL,
       makeDeps(),
-      createTestPluginRegistry([new FilesRpc(files, realtime(), {} as never, guards, {} as never, documentsOn)]),
+      createTestPluginRegistry([new FilesRpc(files, realtime(), users, guards, {} as never, documentsOn)]),
     );
     await host.dispatch(req('files.createLink', { tripId: 1, fileId: 2, opts: {} }), 42);
-    expect(createFileLink).toHaveBeenCalledWith(2, { reservation_id: null, assignment_id: null, place_id: null });
+    expect(linkFile).toHaveBeenCalledWith(
+      2,
+      { reservation_id: null, assignment_id: null, place_id: null },
+      expect.objectContaining({ userId: 42 }),
+    );
   });
 
   it('FALLBACK-004 a file update tells an omitted link from one cleared with null', async () => {
