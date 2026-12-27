@@ -820,6 +820,98 @@ describe('a booking dated outside the trip', () => {
     expect((payload.endpoints as ReservationEndpoint[]).map((e) => e.local_date)).toEqual(['2026-05-01', '2026-05-01']);
   });
 
+  describe('with one end moved to another day', () => {
+    type Ends = Partial<Record<'depDayId' | 'arrDayId', number> & Record<'depTime' | 'arrTime', string>>;
+
+    /** Opens the booking in the form, changes its two ends and saves: its dates as [departure, arrival, endpoints]. */
+    function reschedule(src: Reservation, ends: Ends, onPhone = false) {
+      const type = transportTypeOf(src.type, 'transport_other');
+      const form = transportFieldsFrom(src, days, type);
+      const route = seedTransportRoute(src, readTransportMeta(src), type, days, onPhone ? PHONE : DESKTOP);
+      if (ends.depDayId) form.start_day_id = ends.depDayId;
+      if (ends.arrDayId) form.end_day_id = ends.arrDayId;
+      if (ends.depTime) form.departure_time = ends.depTime;
+      if (ends.arrTime) form.arrival_time = ends.arrTime;
+      const { depDayId, depTime, arrDayId, arrTime } = ends;
+      for (const rows of [route.waypoints, route.trainWaypoints]) {
+        if (!rows?.length) continue;
+        Object.assign(rows[0], depDayId && { depDayId }, depTime && { depTime });
+        Object.assign(rows[rows.length - 1], arrDayId && { arrDayId }, arrTime && { arrTime });
+      }
+      const saveOpts = { ...(onPhone ? PHONE_SAVE : DESKTOP_SAVE), reservation: src };
+      const payload = buildTransportPayload({ form, ...route }, days, saveOpts);
+      const eps = payload.endpoints as ReservationEndpoint[];
+      return [payload.reservation_time, payload.reservation_end_time, eps.map((e) => e.local_date)];
+    }
+
+    it('FE-PLANNER-TRANSPORTEP-032: moving the departure earlier saves the arrival on the day the form shows', () => {
+      for (const type of ['flight', 'train', 'bus', 'car'] as const) {
+        for (const onPhone of [false, true]) {
+          expect(reschedule(overnight({ type }), { depDayId: 2 }, onPhone), type).toEqual([
+            '2026-05-02T19:00',
+            '2026-05-03T07:00',
+            ['2026-05-02', '2026-05-03'],
+          ]);
+        }
+      }
+    });
+
+    it('FE-PLANNER-TRANSPORTEP-033: moving the arrival later saves the departure on the day the form shows', () => {
+      const early = overnight({
+        day_id: 1,
+        end_day_id: 1,
+        reservation_time: '2026-04-30T23:00',
+        reservation_end_time: '2026-05-01T06:00',
+        endpoints: [
+          nrtEp({ local_date: '2026-04-30', local_time: '23:00' }),
+          sydEp({ local_date: '2026-05-01', local_time: '06:00' }),
+        ],
+      });
+      expect(reschedule(early, { arrDayId: 2 })).toEqual([
+        '2026-05-01T23:00',
+        '2026-05-02T06:00',
+        ['2026-05-01', '2026-05-02'],
+      ]);
+    });
+
+    it('FE-PLANNER-TRANSPORTEP-034: a date the shown day would put before the departure stays', () => {
+      const saved = overnight({
+        day_id: 2,
+        reservation_time: '2026-05-02T19:00',
+        endpoints: [nrtEp({ local_date: '2026-05-02' }), sydEp()],
+      });
+      expect(reschedule(saved, { depDayId: 3 })).toEqual([
+        '2026-05-03T19:00',
+        '2026-05-04T07:00',
+        ['2026-05-03', '2026-05-04'],
+      ]);
+    });
+
+    it('FE-PLANNER-TRANSPORTEP-035: new times alone move no end, with or without a saved arrival day', () => {
+      for (const end_day_id of [3, null]) {
+        expect(reschedule(overnight({ end_day_id }), { depTime: '20:30', arrTime: '08:15' })).toEqual([
+          '2026-05-03T20:30',
+          '2026-05-04T08:15',
+          ['2026-05-03', '2026-05-04'],
+        ]);
+      }
+    });
+
+    it('FE-PLANNER-TRANSPORTEP-036: a flight with a stopover is measured by the days of its legs', () => {
+      const legs = [
+        { from: 'NRT', to: 'SIN', dep_day_id: 3, dep_time: '19:00', arr_day_id: 3, arr_time: '23:00' },
+        { from: 'SIN', to: 'SYD', dep_day_id: 3, dep_time: '23:50', arr_day_id: 3, arr_time: '07:00' },
+      ];
+      const stop = ep('stop', 1, { code: 'SIN' });
+      const flight = overnight({
+        metadata: { legs } as unknown as string,
+        endpoints: [nrtEp(), stop, sydEp({ sequence: 2 })],
+      });
+      expect(reschedule(flight, {})[1]).toBe('2026-05-04T07:00');
+      expect(reschedule(flight, { depDayId: 2 })[1]).toBe('2026-05-03T07:00');
+    });
+  });
+
   it('FE-PLANNER-TRANSPORTEP-030: without dated days there is no other date to take, so the saved one stays', () => {
     const undated = [buildDay({ id: 1, date: null as unknown as string, day_number: 1 })];
     const reservation = overnight({ day_id: 1, end_day_id: 1 });

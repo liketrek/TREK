@@ -541,6 +541,44 @@ function daysOutsideTrip(days: Day[], date: string | null | undefined): number {
   return Math.round((Date.parse(date) - Date.parse(edge)) / 86_400_000);
 }
 
+interface FormEnd {
+  dayId: string | number;
+  time: string;
+}
+
+/**
+ * Whether the day the form shows for an end counts over a saved date outside the trip.
+ * It does once the other end moves to another day, unless the days picked would then put
+ * the arrival before the departure. The form opens on the saved days, or without one on
+ * the day nearest the saved date.
+ */
+function shownDayRule(
+  days: Day[],
+  source: TransportPayloadOptions['reservation'] | TransportPayloadOptions['prefill'],
+  legs: TransportLegMeta[],
+  departs: FormEnd,
+  arrives: FormEnd
+): (role: 'from' | 'to') => boolean {
+  const nearestTo = (role: 'from' | 'to', time: string | null | undefined) =>
+    resolveDayId(
+      days,
+      source?.endpoints?.find((e) => e.role === role)?.local_date ?? splitReservationDateTime(time).date
+    );
+  const savedDep = legs[0]?.dep_day_id ?? source?.day_id;
+  const savedArr = legs[legs.length - 1]?.arr_day_id ?? source?.end_day_id;
+  const openedOn = {
+    from: savedDep == null ? [null, nearestTo('from', source?.reservation_time)] : [savedDep],
+    to: savedArr == null ? [source?.day_id, nearestTo('to', source?.reservation_end_time)] : [savedArr],
+  };
+  const moved = (role: 'from' | 'to', end: FormEnd) =>
+    !openedOn[role].some((id) => Number(id || 0) === Number(end.dayId || 0));
+  const dateOf = (end: FormEnd) => days.find((d) => d.id === Number(end.dayId))?.date;
+  const [depDate, arrDate] = [dateOf(departs), dateOf(arrives)];
+  const timed = depDate === arrDate && departs.time && arrives.time;
+  const inOrder = !!depDate && !!arrDate && (timed ? departs.time <= arrives.time : depDate <= arrDate);
+  return (role) => inOrder && (role === 'from' ? moved('to', arrives) : moved('from', departs));
+}
+
 /** The request body the form saves as. */
 export function buildTransportPayload(
   draft: TransportDraft,
@@ -589,13 +627,15 @@ export function buildTransportPayload(
   const endpointDepDate = sourceEnd('from')?.local_date ?? savedDepDate;
   const endpointArrDate = sourceEnd('to')?.local_date ?? savedArrDate;
   const keptDepDate = (dayId: string | number | null | undefined) =>
-    keptDate(savedDepDate, savedArrDate, source?.day_id, dayId);
+    shownDayCounts('from') ? null : keptDate(savedDepDate, savedArrDate, source?.day_id, dayId);
   const keptArrDate = (dayId: string | number | null | undefined) =>
-    keptDate(savedArrDate, savedDepDate, source?.end_day_id, dayId);
-  const keptEndpointDate = (role: 'from' | 'to', dayId: string | number | null | undefined) =>
-    role === 'from'
+    shownDayCounts('to') ? null : keptDate(savedArrDate, savedDepDate, source?.end_day_id, dayId);
+  const keptEndpointDate = (role: 'from' | 'to', dayId: string | number | null | undefined) => {
+    if (shownDayCounts(role)) return null;
+    return role === 'from'
       ? keptDate(endpointDepDate, endpointArrDate, source?.day_id, dayId)
       : keptDate(endpointArrDate, endpointDepDate, source?.end_day_id, dayId);
+  };
   // Flight route as an ordered list of airports (origin .. stops .. destination).
   const flightWps = form.type === 'flight' ? waypoints.filter((w) => w.airport) : [];
   // A flight without a single airport (one created over MCP with a day and times
@@ -613,6 +653,22 @@ export function buildTransportPayload(
   // Per-leg day-plan positions are owned by the day planner, not this form: keep
   // them when re-saving so editing a flight doesn't reset where its legs sit.
   const origLegs: TransportLegMeta[] = reservation ? parseReservationMetadata(reservation).legs || [] : [];
+
+  // The days and times both ends stand on in the form.
+  const [departs, arrives] =
+    form.type === 'flight' || stationRoute
+      ? [firstWp ?? firstTrainWp, lastWp ?? lastTrainWp].map((w, i) => ({
+          dayId: (i === 0 ? w?.depDayId : w?.arrDayId) || '',
+          time: (i === 0 ? w?.depTime : w?.arrTime) || '',
+        }))
+      : [
+          { dayId: form.start_day_id, time: form.departure_time },
+          { dayId: form.end_day_id, time: form.arrival_time },
+        ];
+  const shownDayCounts = shownDayRule(days, source, origLegs, departs, {
+    ...arrives,
+    dayId: arrives.dayId || departs.dayId,
+  });
 
   const metadata: Record<string, unknown> = {};
   if (form.type === 'flight') {
