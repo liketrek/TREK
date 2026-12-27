@@ -32,6 +32,7 @@ describe('paddle region loading (PAD-11C)', () => {
       { state: 'requested', region: REF, reason: 'too_large' },
       { state: 'declined', region: REF },
       { state: 'failed', region: REF },
+      { state: 'failed', region: REF, retryable: false },
       { state: 'unavailable', region: null, reason: 'no_extract' },
       { state: 'unavailable', region: REF, reason: 'off' },
     ];

@@ -1181,6 +1181,7 @@ const tours: TranslationStrings = {
   'tours.paddle.load.reason.limit': 'TREK 今天自行加载的区域已经够多了。',
   'tours.paddle.load.declined': '管理员拒绝了 {region} 的水域数据。',
   'tours.paddle.load.failed': '无法加载 {region} 的水域数据。',
+  'tours.paddle.load.failedAskAdmin': '无法加载 {region} 的水域数据。需要管理员重新读取该区域。',
   'tours.paddle.load.noWater': '{region} 的水域数据在这里没有水域。请把点放在河流或湖泊上。',
   'tours.paddle.load.noExtract': '该地区没有包含水域数据的地图提取。',
   'tours.paddle.load.catalogUnavailable': '目前无法访问区域列表。请稍后再试。',

@@ -196,8 +196,9 @@ export class PaddleRegionLoadService {
     const region = { id: row.id, name: row.name };
     if (row.status === 'queued' || row.status === 'importing') return await this.loading(region);
     // A read the server stopped twice is read again only from the admin panel.
-    if (row.status === 'failed' && (!retry || row.error === INTERRUPTED_TWICE_MESSAGE))
-      return { state: 'failed', region };
+    if (row.status === 'failed' && row.error === INTERRUPTED_TWICE_MESSAGE)
+      return { state: 'failed', region, retryable: false };
+    if (row.status === 'failed' && !retry) return { state: 'failed', region };
     // Read before networks were built (or failed and asked again): the next read builds one.
     const networks = await this.routing.networks();
     if (row.status === 'failed' || !networks.has(row.id)) {

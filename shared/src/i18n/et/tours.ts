@@ -1275,6 +1275,8 @@ const tours: TranslationStrings = {
   'tours.paddle.load.reason.limit': 'TREK on täna juba piisavalt piirkondi ise laadinud.',
   'tours.paddle.load.declined': 'Admin lükkas piirkonna {region} veeandmed tagasi.',
   'tours.paddle.load.failed': 'Piirkonna {region} veeandmeid ei õnnestunud laadida.',
+  'tours.paddle.load.failedAskAdmin':
+    'Piirkonna {region} veeandmeid ei õnnestunud laadida. Admin peab piirkonna uuesti lugema.',
   'tours.paddle.load.noWater': 'Piirkonna {region} veeandmetes pole siin vett. Pane punkt jõele või järvele.',
   'tours.paddle.load.noExtract': 'Selle ala jaoks pole veeandmetega kaardiväljavõtet.',
   'tours.paddle.load.catalogUnavailable': 'Piirkondade loend pole praegu kättesaadav. Proovi hiljem uuesti.',

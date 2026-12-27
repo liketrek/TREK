@@ -1285,6 +1285,7 @@ const tours: TranslationStrings = {
   'tours.paddle.load.reason.limit': 'TREK bu gün artıq kifayət qədər regionu özü yükləyib.',
   'tours.paddle.load.declined': 'Admin {region} üçün su məlumatını rədd etdi.',
   'tours.paddle.load.failed': '{region} üçün su məlumatı yüklənə bilmədi.',
+  'tours.paddle.load.failedAskAdmin': '{region} üçün su məlumatı yüklənə bilmədi. Regionu admin yenidən oxumalıdır.',
   'tours.paddle.load.noWater': '{region} üçün su məlumatında burada su yoxdur. Nöqtəni çaya və ya gölə qoy.',
   'tours.paddle.load.noExtract': 'Bu ərazi üçün su məlumatı olan xəritə çıxarışı yoxdur.',
   'tours.paddle.load.catalogUnavailable': 'Regionların siyahısına hazırda çatmaq olmur. Sonra yenidən cəhd et.',

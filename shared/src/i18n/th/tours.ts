@@ -1183,6 +1183,7 @@ const tours: TranslationStrings = {
   'tours.paddle.load.reason.limit': 'วันนี้ TREK โหลดภูมิภาคเองมากพอแล้ว',
   'tours.paddle.load.declined': 'ผู้ดูแลปฏิเสธข้อมูลแหล่งน้ำของ {region}',
   'tours.paddle.load.failed': 'ไม่สามารถโหลดข้อมูลแหล่งน้ำของ {region}',
+  'tours.paddle.load.failedAskAdmin': 'ไม่สามารถโหลดข้อมูลแหล่งน้ำของ {region} ผู้ดูแลต้องอ่านภูมิภาคนี้ใหม่',
   'tours.paddle.load.noWater': 'ข้อมูลแหล่งน้ำของ {region} ไม่มีน้ำตรงนี้ วางจุดบนแม่น้ำหรือทะเลสาบ',
   'tours.paddle.load.noExtract': 'ไม่มีแผนที่ส่วนย่อยที่มีข้อมูลแหล่งน้ำสำหรับพื้นที่นี้',
   'tours.paddle.load.catalogUnavailable': 'ไม่สามารถเข้าถึงรายการภูมิภาคได้ในขณะนี้ ลองอีกครั้งภายหลัง',

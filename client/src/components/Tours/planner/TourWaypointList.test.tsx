@@ -1,4 +1,4 @@
-// FE-TOUR-WAYPOINT-LIST-001 to FE-TOUR-WAYPOINT-LIST-016: shaping points, the water router's answers
+// FE-TOUR-WAYPOINT-LIST-001 to FE-TOUR-WAYPOINT-LIST-017: shaping points, the water router's answers
 // and a city walk's stops in the list, with their arrivals and opening hours on a day of the walk,
 // other ways for a hike's leg and round hikes out of a stop, and the stages of a multi-day tour
 // (P2A-03, P2A-05, PAD-11, CW-01, CW-02, CW-04, RTE-02, RTE-03, MDT-01).
@@ -9,6 +9,7 @@ import { buildAssignment, buildDay, buildPlace } from '../../../../tests/helpers
 import { render, screen, within } from '../../../../tests/helpers/render';
 import { resetAllStores, seedStore } from '../../../../tests/helpers/store';
 import { hikePlannerDefaults, idleLegVariants, idleRoundHikes } from '../../../../tests/helpers/tourPlannerStub';
+import { paddleRegionLoadRepo } from '../../../repo/paddleRegionLoadRepo';
 import { useSettingsStore } from '../../../store/settingsStore';
 import { useTripStore } from '../../../store/tripStore';
 import type { PaddleTourRoute } from './paddleRouting';
@@ -146,6 +147,36 @@ describe('TourWaypointList', () => {
     expect(controller.recomputeLeg).toHaveBeenCalledWith('a');
     await userEvent.click(within(failure).getByRole('button', { name: 'Draw straight' }));
     expect(controller.toggleWaypointFreeLeg).toHaveBeenCalledWith('a');
+  });
+
+  it('FE-TOUR-WAYPOINT-LIST-017: a region only an admin can have read again says so and offers no retry', async () => {
+    const at = { lat: 49.1, lng: 12.1 };
+    const route = paddleRoute(
+      [{ status: 'failed', code: 'no_region', at }, null, null],
+      [{ index: 0, code: 'no_region', at }]
+    );
+    const load = vi.spyOn(paddleRegionLoadRepo, 'load');
+    const region = { id: 'oberpfalz', name: 'Oberpfalz' };
+    const show = () =>
+      render(
+        <TourWaypointList
+          planner={planner({ isPaddle: true, tourType: 'kayak', paddleRoute: route, routeCurrent: true })}
+          canEdit
+          isSaving={false}
+        />
+      );
+
+    load.mockResolvedValue([{ state: 'failed', region }]);
+    const { unmount } = show();
+    expect(await screen.findByRole('button', { name: 'Try again' })).toBeInTheDocument();
+    unmount();
+
+    load.mockResolvedValue([{ state: 'failed', region, retryable: false }]);
+    show();
+    expect(await screen.findByText(/An admin has to read the region again/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Try again' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'Draw straight' })).toBeInTheDocument();
+    load.mockRestore();
   });
 
   it('FE-TOUR-WAYPOINT-LIST-006: a point off the water offers no retry; legs drawn by hand can go back to the water in one step', async () => {

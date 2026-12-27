@@ -1311,6 +1311,8 @@ const tours: TranslationStrings = {
   'tours.paddle.load.reason.limit': 'TREK hat heute schon genug Regionen von selbst geladen.',
   'tours.paddle.load.declined': 'Ein Admin hat die Gewässerdaten für {region} abgelehnt.',
   'tours.paddle.load.failed': 'Die Gewässerdaten für {region} konnten nicht geladen werden.',
+  'tours.paddle.load.failedAskAdmin':
+    'Die Gewässerdaten für {region} konnten nicht geladen werden. Ein Admin muss die Region neu lesen.',
   'tours.paddle.load.noWater':
     'In den Gewässerdaten für {region} liegt hier kein Gewässer. Setz den Punkt auf den Fluss oder See.',
   'tours.paddle.load.noExtract': 'Für diese Gegend gibt es keinen Kartenauszug mit Gewässerdaten.',

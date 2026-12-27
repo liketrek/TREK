@@ -1295,6 +1295,8 @@ const tours: TranslationStrings = {
   'tours.paddle.load.reason.limit': 'TREK ya ha cargado hoy suficientes regiones por su cuenta.',
   'tours.paddle.load.declined': 'Un administrador rechazó los datos de agua de {region}.',
   'tours.paddle.load.failed': 'No se pudieron cargar los datos de agua de {region}.',
+  'tours.paddle.load.failedAskAdmin':
+    'No se pudieron cargar los datos de agua de {region}. Un administrador tiene que volver a leer la región.',
   'tours.paddle.load.noWater': 'En los datos de agua de {region} aquí no hay agua. Pon el punto en el río o el lago.',
   'tours.paddle.load.noExtract': 'No hay ningún extracto de mapa con datos de agua para esta zona.',
   'tours.paddle.load.catalogUnavailable': 'La lista de regiones no está disponible ahora mismo. Inténtalo más tarde.',

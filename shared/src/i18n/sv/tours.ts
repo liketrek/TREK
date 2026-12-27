@@ -1271,6 +1271,8 @@ const tours: TranslationStrings = {
   'tours.paddle.load.reason.limit': 'TREK har redan läst in tillräckligt många regioner av sig själv i dag.',
   'tours.paddle.load.declined': 'En administratör avböjde vattendata för {region}.',
   'tours.paddle.load.failed': 'Vattendata för {region} kunde inte läsas in.',
+  'tours.paddle.load.failedAskAdmin':
+    'Vattendata för {region} kunde inte läsas in. En administratör måste läsa in regionen igen.',
   'tours.paddle.load.noWater': 'I vattendata för {region} finns inget vatten här. Sätt punkten på floden eller sjön.',
   'tours.paddle.load.noExtract': 'Det finns inget kartutdrag med vattendata för det här området.',
   'tours.paddle.load.catalogUnavailable': 'Listan med regioner går inte att nå just nu. Försök igen senare.',

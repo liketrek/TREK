@@ -1237,6 +1237,8 @@ const tours: TranslationStrings = {
   'tours.paddle.load.reason.limit': 'TREK이 오늘 이미 충분한 지역을 스스로 불러왔습니다.',
   'tours.paddle.load.declined': '관리자가 {region}의 수역 데이터를 거절했습니다.',
   'tours.paddle.load.failed': '{region}의 수역 데이터를 불러올 수 없습니다.',
+  'tours.paddle.load.failedAskAdmin':
+    '{region}의 수역 데이터를 불러올 수 없습니다. 관리자가 지역을 다시 읽어야 합니다.',
   'tours.paddle.load.noWater': '{region}의 수역 데이터에는 이곳에 물이 없습니다. 지점을 강이나 호수 위에 두세요.',
   'tours.paddle.load.noExtract': '이 지역에 대한 수역 데이터가 있는 지도 추출본이 없습니다.',
   'tours.paddle.load.catalogUnavailable': '지금은 지역 목록에 연결할 수 없습니다. 나중에 다시 시도하세요.',

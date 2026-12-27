@@ -1299,6 +1299,8 @@ const tours: TranslationStrings = {
   'tours.paddle.load.reason.limit': "TREK heeft vandaag al genoeg regio's uit zichzelf geladen.",
   'tours.paddle.load.declined': 'Een beheerder heeft de watergegevens voor {region} afgewezen.',
   'tours.paddle.load.failed': 'De watergegevens voor {region} konden niet worden geladen.',
+  'tours.paddle.load.failedAskAdmin':
+    'De watergegevens voor {region} konden niet worden geladen. Een beheerder moet de regio opnieuw inlezen.',
   'tours.paddle.load.noWater':
     'In de watergegevens voor {region} ligt hier geen water. Zet het punt op de rivier of het meer.',
   'tours.paddle.load.noExtract': 'Voor dit gebied is er geen kaartuitsnede met watergegevens.',

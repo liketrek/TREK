@@ -1268,6 +1268,8 @@ const tours: TranslationStrings = {
   'tours.paddle.load.reason.limit': 'TREK has already loaded enough regions by itself today.',
   'tours.paddle.load.declined': 'An admin declined the water data for {region}.',
   'tours.paddle.load.failed': 'The water data for {region} could not be loaded.',
+  'tours.paddle.load.failedAskAdmin':
+    'The water data for {region} could not be loaded. An admin has to read the region again.',
   'tours.paddle.load.noWater': 'The water data for {region} has no water here. Put the point on the river or lake.',
   'tours.paddle.load.noExtract': 'There is no map extract with water data for this area.',
   'tours.paddle.load.catalogUnavailable': 'The list of regions cannot be reached right now. Try again later.',

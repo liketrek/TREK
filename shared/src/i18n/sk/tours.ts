@@ -1287,6 +1287,8 @@ const tours: TranslationStrings = {
   'tours.paddle.load.reason.limit': 'TREK dnes už sám načítal dosť regiónov.',
   'tours.paddle.load.declined': 'Správca zamietol vodné dáta pre {region}.',
   'tours.paddle.load.failed': 'Vodné dáta pre {region} sa nepodarilo načítať.',
+  'tours.paddle.load.failedAskAdmin':
+    'Vodné dáta pre {region} sa nepodarilo načítať. Región musí znova načítať správca.',
   'tours.paddle.load.noWater': 'Vo vodných dátach pre {region} tu nie je voda. Daj bod na rieku alebo jazero.',
   'tours.paddle.load.noExtract': 'Pre túto oblasť neexistuje výrez mapy s vodnými dátami.',
   'tours.paddle.load.catalogUnavailable': 'Zoznam regiónov teraz nie je dostupný. Skús to neskôr.',

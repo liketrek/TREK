@@ -1335,6 +1335,8 @@ const tours: TranslationStrings = {
   'tours.paddle.load.reason.limit': 'TREK уже загрузил сегодня достаточно регионов сам.',
   'tours.paddle.load.declined': 'Администратор отклонил данные о воде для {region}.',
   'tours.paddle.load.failed': 'Не удалось загрузить данные о воде для {region}.',
+  'tours.paddle.load.failedAskAdmin':
+    'Не удалось загрузить данные о воде для {region}. Администратор должен заново считать регион.',
   'tours.paddle.load.noWater': 'В данных о воде для {region} здесь нет воды. Поставьте точку на реку или озеро.',
   'tours.paddle.load.noExtract': 'Для этой местности нет выгрузки карты с данными о воде.',
   'tours.paddle.load.catalogUnavailable': 'Список регионов сейчас недоступен. Попробуйте позже.',

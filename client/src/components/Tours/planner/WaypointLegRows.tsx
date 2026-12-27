@@ -9,7 +9,7 @@ import { fs } from '../../shared/DialogShell';
 import { Tooltip } from '../../shared/Tooltip';
 import { HorseLegRow } from '../horse/HorseLegRow';
 import { PaddleLegFailureRow, PaddleLegNotes } from '../paddle/PaddleLegParts';
-import { isRegionLoadPending, regionLoadFailure } from '../paddle/paddleRegionLoad';
+import { canRetryRegionLoad, isRegionLoadPending, regionLoadFailure } from '../paddle/paddleRegionLoad';
 import { PaddleRegionLoadRow } from '../paddle/PaddleRegionLoadRow';
 import { LockRow, PendingPortageRow, PortageLegRow } from '../paddle/PaddleWaypointParts';
 import type { usePaddleRegionLoad } from '../paddle/usePaddleRegionLoad';
@@ -173,7 +173,7 @@ function LegFailure({
       onDrawStraight={onDrawStraight}
       onRetry={onRetry}
       message={regionLoadFailure(load, t)}
-      onLoadRetry={load?.state === 'failed' ? onLoadRetry : undefined}
+      onLoadRetry={canRetryRegionLoad(load) ? onLoadRetry : undefined}
     />
   );
 }

@@ -1265,6 +1265,7 @@ const tours: TranslationStrings = {
   'tours.paddle.load.reason.limit': 'Hôm nay TREK đã tự tải đủ số vùng.',
   'tours.paddle.load.declined': 'Quản trị viên đã từ chối dữ liệu nước cho {region}.',
   'tours.paddle.load.failed': 'Không thể tải dữ liệu nước cho {region}.',
+  'tours.paddle.load.failedAskAdmin': 'Không thể tải dữ liệu nước cho {region}. Quản trị viên phải đọc lại vùng này.',
   'tours.paddle.load.noWater': 'Dữ liệu nước cho {region} không có mặt nước ở đây. Hãy đặt điểm trên sông hoặc hồ.',
   'tours.paddle.load.noExtract': 'Không có bản trích bản đồ nào có dữ liệu nước cho khu vực này.',
   'tours.paddle.load.catalogUnavailable': 'Hiện không thể truy cập danh sách vùng. Hãy thử lại sau.',

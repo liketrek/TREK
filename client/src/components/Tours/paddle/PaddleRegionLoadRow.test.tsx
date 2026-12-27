@@ -65,6 +65,9 @@ describe('region load states', () => {
       'tours.paddle.load.declined{"region":"Oberpfalz"}'
     );
     expect(regionLoadFailure({ state: 'failed', region: REF }, t)).toContain('tours.paddle.load.failed');
+    expect(regionLoadFailure({ state: 'failed', region: REF, retryable: false }, t)).toBe(
+      'tours.paddle.load.failedAskAdmin{"region":"Oberpfalz"}'
+    );
     expect(regionLoadFailure({ state: 'no_water', region: REF }, t)).toContain('tours.paddle.load.noWater');
     expect(regionLoadFailure({ state: 'unavailable', region: null, reason: 'no_extract' }, t)).toBe(
       'tours.paddle.load.noExtract'

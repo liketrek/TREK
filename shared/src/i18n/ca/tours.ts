@@ -1299,6 +1299,8 @@ const tours: TranslationStrings = {
   'tours.paddle.load.reason.limit': 'Avui TREK ja ha carregat prou regions pel seu compte.',
   'tours.paddle.load.declined': "Un administrador ha rebutjat les dades d'aigua de {region}.",
   'tours.paddle.load.failed': "No s'han pogut carregar les dades d'aigua de {region}.",
+  'tours.paddle.load.failedAskAdmin':
+    "No s'han pogut carregar les dades d'aigua de {region}. Un administrador ha de tornar a llegir la regió.",
   'tours.paddle.load.noWater': "A les dades d'aigua de {region} aquí no hi ha aigua. Posa el punt al riu o al llac.",
   'tours.paddle.load.noExtract': "No hi ha cap extracte de mapa amb dades d'aigua per a aquesta zona.",
   'tours.paddle.load.catalogUnavailable':

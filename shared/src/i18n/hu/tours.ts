@@ -1296,6 +1296,8 @@ const tours: TranslationStrings = {
   'tours.paddle.load.reason.limit': 'A TREK ma már elég régiót töltött be magától.',
   'tours.paddle.load.declined': 'Egy admin elutasította {region} vízadatait.',
   'tours.paddle.load.failed': '{region} vízadatait nem sikerült betölteni.',
+  'tours.paddle.load.failedAskAdmin':
+    '{region} vízadatait nem sikerült betölteni. Egy adminnak újra be kell olvasnia a régiót.',
   'tours.paddle.load.noWater': '{region} vízadataiban itt nincs víz. Tedd a pontot a folyóra vagy a tóra.',
   'tours.paddle.load.noExtract': 'Ehhez a területhez nincs vízadatokat tartalmazó térképkivonat.',
   'tours.paddle.load.catalogUnavailable': 'A régiók listája most nem érhető el. Próbáld újra később.',

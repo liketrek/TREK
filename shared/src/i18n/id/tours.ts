@@ -1278,6 +1278,8 @@ const tours: TranslationStrings = {
   'tours.paddle.load.reason.limit': 'TREK sudah memuat cukup banyak wilayah sendiri hari ini.',
   'tours.paddle.load.declined': 'Admin menolak data air untuk {region}.',
   'tours.paddle.load.failed': 'Data air untuk {region} tidak dapat dimuat.',
+  'tours.paddle.load.failedAskAdmin':
+    'Data air untuk {region} tidak dapat dimuat. Admin harus membaca ulang wilayah ini.',
   'tours.paddle.load.noWater':
     'Data air untuk {region} tidak punya perairan di sini. Letakkan titik di sungai atau danau.',
   'tours.paddle.load.noExtract': 'Tidak ada potongan peta dengan data air untuk area ini.',

@@ -1318,6 +1318,7 @@ const tours: TranslationStrings = {
   'tours.paddle.load.reason.limit': 'حمّل TREK اليوم ما يكفي من المناطق من تلقاء نفسه.',
   'tours.paddle.load.declined': 'رفض مسؤول البيانات المائية لـ {region}.',
   'tours.paddle.load.failed': 'تعذّر تحميل البيانات المائية لـ {region}.',
+  'tours.paddle.load.failedAskAdmin': 'تعذّر تحميل البيانات المائية لـ {region}. يجب أن يعيد مسؤول قراءة المنطقة.',
   'tours.paddle.load.noWater': 'لا توجد مياه هنا في البيانات المائية لـ {region}. ضع النقطة على النهر أو البحيرة.',
   'tours.paddle.load.noExtract': 'لا يوجد مقتطف خرائط ببيانات مائية لهذه المنطقة.',
   'tours.paddle.load.catalogUnavailable': 'لا يمكن الوصول إلى قائمة المناطق حاليًا. حاول لاحقًا.',

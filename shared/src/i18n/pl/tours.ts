@@ -1331,6 +1331,8 @@ const tours: TranslationStrings = {
   'tours.paddle.load.reason.limit': 'TREK wczytał już dziś sam wystarczająco dużo regionów.',
   'tours.paddle.load.declined': 'Administrator odrzucił dane wodne dla {region}.',
   'tours.paddle.load.failed': 'Nie udało się wczytać danych wodnych dla {region}.',
+  'tours.paddle.load.failedAskAdmin':
+    'Nie udało się wczytać danych wodnych dla {region}. Administrator musi ponownie wczytać region.',
   'tours.paddle.load.noWater': 'W danych wodnych dla {region} nie ma tu wody. Postaw punkt na rzece lub jeziorze.',
   'tours.paddle.load.noExtract': 'Dla tego obszaru nie ma wycinka mapy z danymi wodnymi.',
   'tours.paddle.load.catalogUnavailable': 'Lista regionów jest teraz niedostępna. Spróbuj ponownie później.',

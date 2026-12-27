@@ -167,7 +167,8 @@ const regionRefSchema = z.object({ id: z.string(), name: z.string() });
  * plan again. `no_water`: its region is read and holds no water near it.
  * `loading`: its region is downloaded or read now, `ahead` others before it.
  * `requested` and `declined`: it waits for an admin, or an admin said no.
- * `failed`: the last read of its region failed. `unavailable`: nothing to be
+ * `failed`: the last read of its region failed; with `retryable` false only an
+ * admin can have it read again. `unavailable`: nothing to be
  * done here (loading is off, Geofabrik has no extract for the place, or its
  * list cannot be fetched right now).
  */
@@ -182,7 +183,7 @@ export const paddleRegionLoadStateSchema = z.discriminatedUnion('state', [
   }),
   z.object({ state: z.literal('requested'), region: regionRefSchema, reason: paddleRegionWaitReasonSchema }),
   z.object({ state: z.literal('declined'), region: regionRefSchema }),
-  z.object({ state: z.literal('failed'), region: regionRefSchema }),
+  z.object({ state: z.literal('failed'), region: regionRefSchema, retryable: z.boolean().optional() }),
   z.object({
     state: z.literal('unavailable'),
     region: regionRefSchema.nullable(),

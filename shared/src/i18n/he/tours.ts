@@ -1275,6 +1275,8 @@ const tours: TranslationStrings = {
   'tours.paddle.load.reason.limit': 'TREK כבר הגיע למכסת האזורים לטעינה אוטומטית היום.',
   'tours.paddle.load.declined': 'מנהל מערכת דחה את הבקשה לנתוני המים של {region}.',
   'tours.paddle.load.failed': 'לא ניתן היה לטעון את נתוני המים של {region}.',
+  'tours.paddle.load.failedAskAdmin':
+    'לא ניתן היה לטעון את נתוני המים של {region}. מנהל מערכת צריך לקרוא את האזור מחדש.',
   'tours.paddle.load.noWater': 'נתוני המים של {region} אינם כוללים מקווה מים במיקום הזה. הציבו את הנקודה בנהר או באגם.',
   'tours.paddle.load.noExtract': 'אין קטע מפה עם נתוני מים לאזור הזה.',
   'tours.paddle.load.catalogUnavailable': 'אין כרגע גישה לרשימת האזורים. נסו שוב מאוחר יותר.',

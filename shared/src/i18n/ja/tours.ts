@@ -1246,6 +1246,8 @@ const tours: TranslationStrings = {
   'tours.paddle.load.reason.limit': 'TREKは今日すでに十分な数の地域を自動で読み込みました。',
   'tours.paddle.load.declined': '管理者が{region}の水域データを却下しました。',
   'tours.paddle.load.failed': '{region}の水域データを読み込めませんでした。',
+  'tours.paddle.load.failedAskAdmin':
+    '{region}の水域データを読み込めませんでした。管理者が地域を再読み込みする必要があります。',
   'tours.paddle.load.noWater': '{region}の水域データでは、ここに水域がありません。地点を川か湖の上に置いてください。',
   'tours.paddle.load.noExtract': 'この地域の水域データを含む地図抽出はありません。',
   'tours.paddle.load.catalogUnavailable': '地域の一覧に今は接続できません。後でもう一度お試しください。',

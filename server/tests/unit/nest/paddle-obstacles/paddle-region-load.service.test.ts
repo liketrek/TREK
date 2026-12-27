@@ -230,7 +230,7 @@ describe('PaddleRegionLoadService', () => {
   it('PLOAD-009: a region held answers its read: failed, read again on retry, built anew when it has no network, else no water', async () => {
     const held = { id: 'oberpfalz', name: 'Oberpfalz', min_lat: 48.9, min_lng: 11.5, max_lat: 50, max_lng: 13 };
     await insertRow(orm(), PaddleRegions, { ...held, status: 'failed' });
-    expect((await ask(paddler))[0]).toMatchObject({ state: 'failed' });
+    expect((await ask(paddler))[0]).toEqual({ state: 'failed', region: { id: 'oberpfalz', name: 'Oberpfalz' } });
     expect((await ask(paddler, [REGENSBURG], true))[0]).toMatchObject({ state: 'loading' });
     await t?.get(PaddleRegionsService).idle();
     await updateRows(orm(), PaddleRegions, { id: 'oberpfalz' }, { status: 'ready' });
@@ -252,10 +252,9 @@ describe('PaddleRegionLoadService', () => {
       import_attempts: 2,
     });
 
-    expect((await ask(paddler, [REGENSBURG], true))[0]).toEqual({
-      state: 'failed',
-      region: { id: 'oberpfalz', name: 'Oberpfalz' },
-    });
+    const parked = { state: 'failed', region: { id: 'oberpfalz', name: 'Oberpfalz' }, retryable: false };
+    expect((await ask(paddler))[0]).toEqual(parked);
+    expect((await ask(paddler, [REGENSBURG], true))[0]).toEqual(parked);
     expect(await findRow(orm(), PaddleRegions, { id: 'oberpfalz' })).toMatchObject({
       status: 'failed',
       error: INTERRUPTED_TWICE_MESSAGE,

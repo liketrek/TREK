@@ -1325,6 +1325,8 @@ const tours: TranslationStrings = {
   'tours.paddle.load.reason.limit': 'Το TREK έχει ήδη φορτώσει αρκετές περιοχές μόνο του σήμερα.',
   'tours.paddle.load.declined': 'Ένας διαχειριστής απέρριψε τα δεδομένα νερού για {region}.',
   'tours.paddle.load.failed': 'Δεν ήταν δυνατή η φόρτωση των δεδομένων νερού για {region}.',
+  'tours.paddle.load.failedAskAdmin':
+    'Δεν ήταν δυνατή η φόρτωση των δεδομένων νερού για {region}. Ένας διαχειριστής πρέπει να διαβάσει ξανά την περιοχή.',
   'tours.paddle.load.noWater':
     'Στα δεδομένα νερού για {region} δεν υπάρχει νερό εδώ. Βάλε το σημείο στο ποτάμι ή στη λίμνη.',
   'tours.paddle.load.noExtract': 'Δεν υπάρχει απόσπασμα χάρτη με δεδομένα νερού για αυτή την περιοχή.',
