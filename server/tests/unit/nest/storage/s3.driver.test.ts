@@ -396,6 +396,13 @@ describe('S3Driver put — bounded peek routing', () => {
     const input = (api.PutObject as ReturnType<typeof vi.fn>).mock.calls[0][0];
     expect(Buffer.isBuffer(input.Body) && input.Body.length).toBe(0);
   });
+  it('refuses a source that failed before the put, instead of waiting for it forever', async () => {
+    const source = new Readable({ read() {} });
+    source.on('error', () => undefined);
+    source.destroy(new Error('EIO'));
+    await new Promise((resolve) => source.once('close', resolve));
+    await expect(makeDriver(makeMockApi({})).put('a/x.bin', source)).rejects.toThrow('EIO');
+  });
   it('routes a stream exceeding the threshold to Upload with the peeked prefix re-attached', async () => {
     let uploaded: Buffer | null = null;
     const api = makeMockApi({

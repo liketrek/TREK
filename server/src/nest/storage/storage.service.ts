@@ -129,7 +129,11 @@ export class StorageService {
     range?: ByteRange,
   ): Promise<{ stream: Readable; stat: ObjectStat }> {
     const { driver, key } = this.resolve(category, name);
-    return driver.getStream(key, range);
+    const opened = await driver.getStream(key, range);
+    // A file that fails to open says so with an event, which may fire while the caller still awaits
+    // something else, and unheard it would end the process. Whoever reads the stream still gets the error.
+    opened.stream.on('error', () => undefined);
+    return opened;
   }
 
   async stat(category: ServedCategory, name: string): Promise<ObjectStat | null> {

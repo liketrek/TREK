@@ -585,6 +585,7 @@ export class DocSyncService {
     // upstream after the person watched it go.
     if ((file as { deleted_at?: string | null }).deleted_at) return 'not_found';
 
+    const uid = (await this.existingUid(ctx.link.id, itemId)) ?? newTrekDocUid();
     let sha256 = local.sha256;
     let stream: Readable;
     try {
@@ -599,7 +600,6 @@ export class DocSyncService {
       return 'provider_error';
     }
 
-    const uid = (await this.existingUid(ctx.link.id, itemId)) ?? newTrekDocUid();
     const res = await ctx.provider.push(ctx.ref, ctx.scope, {
       body: stream,
       fileName: local.name,
@@ -610,7 +610,7 @@ export class DocSyncService {
       remoteId: remoteId ?? undefined,
       trekDocUid: uid,
       trekTripUid: `trek-trip-${ctx.link.trip_id}`,
-    });
+    }).finally(() => stream.destroy());
 
     if (docFailed(res)) {
       await this.upsertItem(ctx.link, { itemId, fileId: local.fileId, state: 'error', errorCode: res.error.code, trekDocUid: uid });

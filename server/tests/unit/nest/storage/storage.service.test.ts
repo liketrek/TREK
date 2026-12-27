@@ -16,6 +16,7 @@ import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { PassThrough, Readable } from 'node:stream';
+import { buffer } from 'node:stream/consumers';
 import { describe, it, expect, afterEach } from 'vitest';
 
 // Facade over a stub registry (the weather.controller.test.ts casting style)
@@ -166,6 +167,19 @@ describe('StorageService key composition', () => {
 
     await fx.storage.delete('files', 'c.bin');
     expect(await fx.storage.exists('files', 'c.bin')).toBe(false);
+  });
+});
+
+describe('StorageService.getStream over a file that fails to open', () => {
+  it('leaves the error to whoever reads the stream, however late', async () => {
+    const gone = path.join(makeTmpDir(), 'gone.bin');
+    const { storage } = makeStreamOnlyFixture('bytes', () => fs.createReadStream(gone));
+
+    const { stream } = await storage.getStream('files', 'gone.bin');
+    expect(stream.listenerCount('error')).toBeGreaterThan(0);
+    await new Promise((resolve) => stream.once('close', resolve));
+
+    await expect(buffer(stream)).rejects.toThrow(/ENOENT/);
   });
 });
 

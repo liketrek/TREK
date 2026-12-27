@@ -943,9 +943,9 @@ describe('DocSyncService', () => {
 
       expect(res.errorCode).toBe('quota_exceeded');
       const row = (await itemRows())[0];
-      expect(row.state).toBe('error');
-      expect(row.error_code).toBe('quota_exceeded');
+      expect(row).toMatchObject({ state: 'error', error_code: 'quota_exceeded' });
       expect(row.trek_doc_uid).toBeTruthy();
+      expect(provider.push.mock.calls[0][2].body.destroyed).toBe(true);
     });
 
     it('refuses an upload the provider has told TREK is over its size limit', async () => {

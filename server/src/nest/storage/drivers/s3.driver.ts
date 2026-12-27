@@ -473,6 +473,8 @@ function totalFromContentRange(contentRange: string | undefined, key: string, id
  * with the source's own error untouched (LocalDriver parity).
  */
 function peekStream(source: Readable, limit: number): Promise<{ chunks: Buffer[]; size: number; ended: boolean }> {
+  // A source that failed before it got here emits nothing any more.
+  if (source.errored) return Promise.reject(source.errored);
   return new Promise((resolve, reject) => {
     const chunks: Buffer[] = [];
     let size = 0;
