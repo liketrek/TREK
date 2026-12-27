@@ -14,6 +14,7 @@ import { getOfflinePrefs, setTripPinned, setTripOfflineEnabled, _resetOfflinePre
 import { offlineDb, clearAll, upsertTrip } from '../../../src/db/offlineDb';
 import { useAddonStore } from '../../../src/store/addonStore';
 import { tripAddonsEntry, useTripAddonsStore } from '../../../src/store/tripAddonsStore';
+import { roadtripPreferencesRepo } from '../../../src/repo/roadtripPreferencesRepo';
 import { tripAddonsRepo } from '../../../src/repo/tripAddonsRepo';
 import {
   buildTrip,
@@ -385,6 +386,8 @@ describe('tripSyncManager.syncAll: skipRecent, the sync on app start', () => {
   const MINUTE = 60 * 1000;
   let bundles: number[];
 
+  afterEach(() => useAddonStore.setState({ addons: [] }));
+
   beforeEach(() => {
     bundles = [];
     const ids = [310, 311, 312];
@@ -400,7 +403,7 @@ describe('tripSyncManager.syncAll: skipRecent, the sync on app start', () => {
   });
 
   const syncedAt = (tripId: number, at: number) =>
-    offlineDb.syncMeta.put({ tripId, lastSyncedAt: at, status: 'idle', tilesBbox: null, filesCachedCount: 0 });
+    offlineDb.syncMeta.put({ tripId, lastSyncedAt: at, completedAt: at, status: 'idle', tilesBbox: null, filesCachedCount: 0 });
 
   it('downloads nothing again shortly after a sync, but everything without the option', async () => {
     await tripSyncManager.syncAll();
@@ -433,6 +436,90 @@ describe('tripSyncManager.syncAll: skipRecent, the sync on app start', () => {
 
     expect(await tripSyncManager.syncAll({ skipRecent: true })).toEqual({ status: 'done', trips: 2 });
     expect(bundles).toEqual([311, 312]);
+  });
+
+  describe('the optional parts of a trip', () => {
+    const walk = { place_id: 900, name: 'Old town', tour_type: 'walk' };
+    const works: Record<string, () => Response> = {
+      addons: () => HttpResponse.json({ tripId: 310, addons: [] }),
+      tags: () => HttpResponse.json({ tags: [] }),
+      tours: () => HttpResponse.json({ tours: [walk] }),
+      'tour-visits': () => HttpResponse.json({ visits: [] }),
+      'tours/900': () =>
+        HttpResponse.json({ tour: walk, waypoints: [{ lat: 48, lng: 11, role: 'start', sequence: 0 }] }),
+    };
+    const serveParts = (answers: Record<string, () => Response>) =>
+      server.use(...Object.entries(answers).map(([part, answer]) => http.get(`/api/trips/310/${part}`, answer)));
+    /** The bundles an app start asks for. */
+    const start = async () => {
+      bundles = [];
+      useTripAddonsStore.setState({ trips: {} });
+      await tripSyncManager.syncAll({ skipRecent: true });
+      return bundles;
+    };
+
+    beforeEach(() => {
+      vi.spyOn(console, 'warn').mockImplementation(() => {});
+      useAddonStore.setState({ addons: [{ id: 'tours', enabled: true }, { id: 'roadtrip', enabled: true }] as never });
+      server.use(
+        http.get('/api/trips', () => HttpResponse.json({ trips: [buildTrip({ id: 310, end_date: dateOffset(5) })] })),
+      );
+    });
+
+    it.each<[string, () => Response]>([
+      ['addons', () => HttpResponse.json({ error: 'busy' }, { status: 503 })],
+      ['tags', () => HttpResponse.error()],
+      ['tours', () => HttpResponse.json({ error: 'busy' }, { status: 429 })],
+      ['tour-visits', () => HttpResponse.json({ error: 'busy' }, { status: 502 })],
+      ['tours/900', () => HttpResponse.error()],
+    ])('downloads a trip again until its %s could be read', async (part, fails) => {
+      serveParts({ ...works, [part]: fails });
+      await start();
+      expect(await start()).toEqual([310]);
+
+      serveParts(works);
+      expect(await start()).toEqual([310]);
+      expect(await start()).toEqual([]);
+    });
+
+    it('downloads a trip again until its driving settings could be read', async () => {
+      serveParts(works);
+      vi.mocked(roadtripPreferencesRepo.read)
+        .mockRejectedValueOnce(new Error('Driving settings are not available offline.'))
+        .mockRejectedValueOnce(Object.assign(new Error('busy'), { response: { status: 503 } }));
+      await start();
+      expect(await start()).toEqual([310]);
+      expect(await start()).toEqual([310]);
+      expect(await start()).toEqual([]);
+    });
+
+    it('does not wait for a part the server refuses for good', async () => {
+      vi.mocked(roadtripPreferencesRepo.read).mockRejectedValueOnce(
+        Object.assign(new Error('off'), { response: { status: 404 } }),
+      );
+      serveParts({ ...works, tours: () => HttpResponse.json({ error: 'off' }, { status: 404 }) });
+      await start();
+      expect(await start()).toEqual([]);
+    });
+  });
+
+  it('downloads a trip again whose sync stopped after the bundle', async () => {
+    await syncedAt(310, Date.now() - 5 * MINUTE);
+    await syncedAt(311, Date.now() - 5 * MINUTE);
+    await syncedAt(312, Date.now() - 5 * MINUTE);
+    server.use(
+      http.get('/api/trips/310/tags', () => {
+        setAuthed(false);
+        return HttpResponse.json({ tags: [] });
+      }),
+    );
+    await tripSyncManager.syncAll();
+    setAuthed(true);
+    server.use(http.get('/api/trips/310/tags', () => HttpResponse.json({ tags: [] })));
+
+    bundles = [];
+    await tripSyncManager.syncAll({ skipRecent: true });
+    expect(bundles).toEqual([310]);
   });
 
   it('does not trust a sync time from the future', async () => {

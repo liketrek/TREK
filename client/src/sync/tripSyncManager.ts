@@ -1,6 +1,4 @@
 import { roadtripPreferencesRepo } from '../repo/roadtripPreferencesRepo'
-import { tourRepo } from '../repo/tourRepo'
-import { tripTagRepo } from '../repo/tripTagRepo'
 /**
  * Trip sync manager — seeds Dexie with trip data for offline use.
  *
@@ -16,7 +14,10 @@ import { tripTagRepo } from '../repo/tripTagRepo'
  */
 import { tripsApi, tagsApi, categoriesApi, toursApi } from '../api/client'
 import { tourVisitsApi } from '../api/tourVisits'
+import { tripTagsApi } from '../api/tripTags'
+import { cacheTourAnswer } from '../db/cacheTour'
 import { replaceTripVisits } from '../db/cacheTourVisits'
+import { cacheTripTags } from '../db/cacheTripTags'
 import {
   offlineDb,
   upsertTrip,
@@ -181,6 +182,7 @@ async function syncTrip(tripId: number, isCurrent: () => boolean, always = false
     ...previous,
     tripId,
     lastSyncedAt: Date.now(),
+    completedAt: undefined,
     status: 'idle',
     tilesBbox: previous?.tilesBbox ?? null,
     filesCachedCount: 0,
@@ -193,6 +195,7 @@ async function syncTrip(tripId: number, isCurrent: () => boolean, always = false
   const tripAddons = await readTripAddons(tripId)
   if (!isCurrent()) return
   const addonOn = (id: string) => tripAddonEnabled(tripAddons, id, useAddonStore.getState().isEnabled(id))
+  const settled = [tripAddons !== null]
 
   // Last, and never fatal. Driving settings belong to an optional addon: the
   // route answers 404 when it is off, and the repo's own offline fallback throws
@@ -203,18 +206,14 @@ async function syncTrip(tripId: number, isCurrent: () => boolean, always = false
   // Asked only while the addon is on, like the tours below: with it off, every
   // trip of a dashboard load spent a request on a 404.
   if (addonOn('roadtrip')) {
-    await roadtripPreferencesRepo.read(tripId).catch(() => { /* optional cache */ })
+    settled.push(await isSettled(roadtripPreferencesRepo.read(tripId)))
   }
 
   if (!isCurrent()) return
 
-  // The trip's own tags, which the repo keeps as it reads them. Never fatal either.
-  try {
-    await tripTagRepo.list(tripId)
-  } catch {
-    // An optional cache: the places carry the tags they have, so without this
-    // list only the unused ones are missing offline, until the next sync.
-  }
+  // The trip's own tags. Never fatal either: the places carry the tags they
+  // have, so without this list only the unused ones are missing offline.
+  settled.push(await isSettled(cacheTags(tripId, isCurrent)))
 
   if (!isCurrent()) return
 
@@ -222,12 +221,28 @@ async function syncTrip(tripId: number, isCurrent: () => boolean, always = false
   // reads as a plain place offline. Asked only while the addon is on, so a
   // sync of many trips does not spend a refused request on each.
   if (addonOn('tours')) {
-    try {
-      await cacheTripTours(tripId, isCurrent)
-    } catch (err) {
+    settled.push(await isSettled(cacheTripTours(tripId, isCurrent), err => {
       console.warn(`[sync] tours for trip ${tripId} not cached:`, err)
-    }
+    }))
   }
+
+  if (isCurrent() && settled.every(Boolean)) await offlineDb.syncMeta.update(tripId, { completedAt: Date.now() })
+}
+
+/** Waits for an optional download; false when it left something out that another try may bring. */
+async function isSettled(download: Promise<unknown>, onFailure?: (err: unknown) => void): Promise<boolean> {
+  try {
+    return (await download) !== false
+  } catch (err) {
+    onFailure?.(err)
+    return !mayWorkLater(err)
+  }
+}
+
+/** Read from the API itself: the repo answers a lost connection with the tags already here. */
+async function cacheTags(tripId: number, isCurrent: () => boolean): Promise<void> {
+  const { tags } = await tripTagsApi.list(tripId)
+  if (isCurrent()) await cacheTripTags(tripId, tags)
 }
 
 /** The trip's addons, read and kept for offline use, and put in the store for the open views; null when unreadable. */
@@ -243,22 +258,29 @@ async function readTripAddons(tripId: number): Promise<TripAddon[] | null> {
  * (CW-03), so a walk still shows how far it got offline. A walk whose stops
  * this device never read, one planned on another device, has them read here
  * too, each walk on its own: one that cannot be read leaves the others alone,
- * and offline its card then lists no stops to check off.
+ * and offline its card then lists no stops to check off. Answers false when
+ * another sync may still bring stops this one could not read.
  */
-async function cacheTripTours(tripId: number, isCurrent: () => boolean): Promise<void> {
+async function cacheTripTours(tripId: number, isCurrent: () => boolean): Promise<boolean> {
   const { tours } = await toursApi.list(tripId)
-  if (!isCurrent()) return
+  if (!isCurrent()) return false
   await replaceTripTours(tripId, tours)
-  if (!isCurrent()) return
+  if (!isCurrent()) return false
   const walks = tours.filter(tour => tour.tour_type === 'walk')
   const visits = walks.length > 0 ? (await tourVisitsApi.list(tripId)).visits : []
-  if (!isCurrent()) return
+  if (!isCurrent()) return false
   await replaceTripVisits(tripId, visits)
-  if (!isCurrent()) return
+  if (!isCurrent()) return false
   const cached = await offlineDb.tours.bulkGet(walks.map(walk => walk.place_id))
-  if (!isCurrent()) return
+  if (!isCurrent()) return false
   const unread = walks.filter((_walk, index) => !cached[index]?.waypoints?.length)
-  await Promise.allSettled(unread.map(walk => tourRepo.detail(tripId, walk.place_id)))
+  const read = await Promise.allSettled(unread.map(walk => cacheWalkStops(tripId, walk.place_id, isCurrent)))
+  return read.every(result => result.status === 'fulfilled' || !mayWorkLater(result.reason))
+}
+
+async function cacheWalkStops(tripId: number, placeId: number, isCurrent: () => boolean): Promise<void> {
+  const answer = await toursApi.detail(tripId, placeId)
+  if (isCurrent()) await cacheTourAnswer(tripId, answer)
 }
 
 /** Cache non-photo file blobs for a trip. Fire-and-forget safe. */
@@ -356,12 +378,12 @@ async function reconcileTrips(trips: Trip[], archived: Trip[] | null, isCurrent:
 /** How long a trip's last sync spares it the one on app start. */
 const START_SYNC_INTERVAL_MS = 60 * 60 * 1000
 
-/** The trips this device has not synced within the interval, the never synced ones included. */
+/** The trips this device has not completely synced within the interval, the never synced ones included. */
 async function withoutRecentlySynced(trips: Trip[]): Promise<Trip[]> {
   const metas = await offlineDb.syncMeta.bulkGet(trips.map(t => t.id))
   const now = Date.now()
   return trips.filter((_trip, index) => {
-    const age = now - (metas[index]?.lastSyncedAt ?? 0)
+    const age = now - (metas[index]?.completedAt ?? 0)
     // A negative age is a clock that was set back: nothing to rely on.
     return age < 0 || age >= START_SYNC_INTERVAL_MS
   })
@@ -395,8 +417,9 @@ export const tripSyncManager = {
    * Sync all cache-eligible trips.
    * Evicts stale and user-disabled trips. Caches file blobs + map tiles in the
    * background. No-ops when offline. `skipRecent` does not download the trips
-   * synced within the last hour again, so app starts in a row stay cheap; their
-   * files, tiles and places still go on where an earlier start was cut short.
+   * completely synced within the last hour again, so app starts in a row stay
+   * cheap; their files, tiles and places still go on where an earlier start was
+   * cut short.
    */
   async syncAll({ skipRecent = false }: { skipRecent?: boolean } = {}): Promise<SyncOutcome> {
     const skipped = skipReason()

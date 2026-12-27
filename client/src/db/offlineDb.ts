@@ -266,6 +266,12 @@ interface CachedAccountSettings {
 export interface SyncMeta {
   tripId: number;
   lastSyncedAt: number | null;
+  /**
+   * When that sync had also stored the trip's optional parts (addon list, driving
+   * settings, tags, tours). Missing while they are not all here, and on a row
+   * from before this was kept.
+   */
+  completedAt?: number;
   status: 'idle' | 'syncing' | 'error';
   /** Bounding box [minLng, minLat, maxLng, maxLat] of pre-downloaded map tiles */
   tilesBbox: [number, number, number, number] | null;

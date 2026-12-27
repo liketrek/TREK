@@ -5,7 +5,7 @@
     "no-console": 80,
     "complexity": 212,
     "@typescript-eslint/no-explicit-any": 113,
-    "trek/no-swallowed-catch": 124,
+    "trek/no-swallowed-catch": 123,
     "max-params": 31,
     "trek/store-without-selector": 64,
     "react-hooks/refs": 380,
