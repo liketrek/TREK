@@ -13,7 +13,7 @@ export interface LaneSection {
 const SHARED_M = 25;
 /** The same for one line meeting itself: the bends of a switchback run closer than two roads do. */
 const SELF_SHARED_M = 8;
-/** Two samples of one line this close along it are the same pass, not a second one. */
+/** Two samples of one line this close along it are the same pass, not a second one, and neighbours always are. */
 const SAME_PASS_M = 120;
 const SAMPLE_M = 15;
 const MAX_SAMPLES = 20_000;
@@ -81,6 +81,7 @@ function sampleLine({ points, at }: Measured, line: number, step: number): Sampl
 /** Every sample's other passes over the same way, by a grid of cells as wide as the reach. */
 function passFinder(samples: readonly Sample[], step: number): (sample: Sample) => Pass[] {
   const size = Math.max(SHARED_M, step);
+  const samePass = Math.max(SAME_PASS_M, 2 * step);
   const cells = new Map<string, Sample[]>();
   const cellOf = (v: number) => Math.floor(v / size);
   for (const sample of samples) {
@@ -95,7 +96,7 @@ function passFinder(samples: readonly Sample[], step: number): (sample: Sample) 
       for (let cy = cellOf(sample.y) - 1; cy <= cellOf(sample.y) + 1; cy++) {
         for (const other of cells.get(`${cx}:${cy}`) ?? []) {
           const self = other.line === sample.line;
-          if (self && Math.abs(other.at - sample.at) < SAME_PASS_M) continue;
+          if (self && Math.abs(other.at - sample.at) < samePass) continue;
           const ox = other.x - sample.x;
           const oy = other.y - sample.y;
           // Across the way, not to the sample itself, which may lie half a step further along.

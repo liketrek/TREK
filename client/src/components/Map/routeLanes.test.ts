@@ -11,6 +11,14 @@ function road(fromM: number, toM: number, north = 0): LatLng[] {
     return [north / 111_320, x / 111_320] as LatLng;
   });
 }
+/** A one-way track of about `km`, a vertex every 200 m, swinging gently north and south as it runs east. */
+function winding(km: number): LatLng[] {
+  let north = 0;
+  return Array.from({ length: km * 5 }, (_, i) => {
+    north += 60 * Math.sin(i / 9);
+    return [north / 111_320, (i * 190) / 111_320] as LatLng;
+  });
+}
 const lanes = (sections: { lane: number }[]) => sections.map((section) => section.lane);
 
 describe('laneSections', () => {
@@ -65,6 +73,21 @@ describe('laneSections', () => {
   it('FE-MAP-LANES-008: answers empty and single-point lines', () => {
     expect(laneSections([])).toEqual([]);
     expect(laneSections([[], [[1, 1]]])).toEqual([[], []]);
+  });
+
+  it.each([1500, 3000, 6000, 12000])(
+    'FE-MAP-LANES-014: a winding one-way track of %i km stays on its road in one piece',
+    (km) => {
+      const track = winding(km);
+      expect(laneSections([track])).toEqual([[{ coords: track, lane: 0 }]]);
+    }
+  );
+
+  it('FE-MAP-LANES-015: the way back over a very long track still keeps to its own side', () => {
+    const track = winding(3000);
+    const [out, back] = laneSections([track, [...track].reverse()]);
+    expect(lanes(out)).toEqual([1]);
+    expect(lanes(back)).toEqual([1]);
   });
 });
 
