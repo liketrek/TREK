@@ -1,6 +1,6 @@
 import type { AccommodationCreateRequest, AccommodationUpdateRequest } from '@trek/shared'
 import { accommodationsApi } from '../api/client'
-import { offlineDb, replaceTripRows } from '../db/offlineDb'
+import { offlineDb, replaceTripRows, withWaitingWrites } from '../db/offlineDb'
 import { mutationQueue, generateUUID, nextTempId } from '../sync/mutationQueue'
 import { isEffectivelyOffline } from '../sync/networkMode'
 import { onlineThenCache } from './withOfflineFallback'
@@ -76,8 +76,10 @@ export const accommodationRepo = {
     return onlineThenCache(
       async () => {
         const result = await accommodationsApi.list(tripId)
-        replaceTripRows('accommodations', Number(tripId), result.accommodations || []).catch(() => {})
-        return result
+        const rows: Accommodation[] = result.accommodations || []
+        const own = await withWaitingWrites('accommodations', Number(tripId), rows).catch(() => rows)
+        replaceTripRows('accommodations', Number(tripId), rows).catch(() => {})
+        return own === rows ? result : { ...result, accommodations: own }
       },
       async () => ({
         accommodations: await offlineDb.accommodations

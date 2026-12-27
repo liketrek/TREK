@@ -70,6 +70,34 @@ describe('tripRepo.update, offline', () => {
   });
 });
 
+describe('tripRepo.list, while edits wait', () => {
+  it('FE-REPO-TRIP-OFF-006: a trip renamed, archived or taken back offline stays that way', async () => {
+    const resting = buildTrip({ id: 5, title: 'Oslo', is_archived: 1 });
+    const other = buildTrip({ id: 6, title: 'Bern', is_archived: 0 });
+    await offlineDb.trips.bulkPut([resting, other]);
+    await tripRepo.update(4, { is_archived: true });
+    await tripRepo.update(5, { is_archived: false });
+    await tripRepo.update(6, { title: 'Basel' });
+    setOnline(true);
+    server.use(
+      http.get('/api/trips', ({ request }) =>
+        HttpResponse.json({ trips: new URL(request.url).searchParams.has('archived') ? [resting] : [trip, other] })
+      )
+    );
+
+    const shown = await tripRepo.list();
+    expect(shown.trips.map((t) => t.title)).toEqual(['Basel', 'Oslo']);
+    expect(shown.archivedTrips.map((t) => t.title)).toEqual(['Rome']);
+
+    vi.spyOn(offlineDb.mutationQueue, 'where').mockImplementation(() => {
+      throw new Error('queue unreadable');
+    });
+    const raw = await tripRepo.list();
+    expect(raw.trips.map((t) => t.title)).toEqual(['Rome', 'Bern']);
+    expect(raw.archivedTrips.map((t) => t.title)).toEqual(['Oslo']);
+  });
+});
+
 describe('tripChangeNeedsConnection', () => {
   it('FE-REPO-TRIP-OFF-005: a field sent with the value the trip has needs nothing', () => {
     expect(

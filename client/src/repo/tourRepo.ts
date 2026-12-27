@@ -170,8 +170,9 @@ export const tourRepo = {
     return onlineThenCache(
       async () => {
         const result = await toursApi.list(tripId)
-        void replaceTripTours(Number(tripId), result.tours)
-        return result
+        const tours = await replaceTripTours(Number(tripId), result.tours)
+          .then(rows => rows.map(toListItem), () => result.tours)
+        return { ...result, tours }
       },
       async () => {
         const rows = await offlineDb.tours.where('trip_id').equals(Number(tripId)).toArray()

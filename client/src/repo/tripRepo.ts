@@ -1,5 +1,5 @@
 import { tripsApi } from '../api/client'
-import { offlineDb, upsertTrip } from '../db/offlineDb'
+import { offlineDb, upsertTrip, withWaitingTripEdits } from '../db/offlineDb'
 import { generateUUID, mutationQueue } from '../sync/mutationQueue'
 import { isEffectivelyOffline } from '../sync/networkMode'
 import { onlineThenCache } from './withOfflineFallback'
@@ -60,9 +60,14 @@ export const tripRepo = {
           tripsApi.list(),
           tripsApi.list({ archived: 1 }),
         ])
-        active.trips.forEach(t => upsertTrip(t))
-        archived.trips.forEach(t => upsertTrip(t))
-        return { trips: active.trips, archivedTrips: archived.trips }
+        const listed: Trip[] = [...active.trips, ...archived.trips]
+        // A trip archived or taken back here while the write waits belongs to the other list.
+        const trips = await Promise.all(listed.map(t => withWaitingTripEdits(t).catch(() => t)))
+        for (const trip of listed) void upsertTrip(trip)
+        return {
+          trips: trips.filter(t => !t.is_archived),
+          archivedTrips: trips.filter(t => t.is_archived),
+        }
       },
       async () => {
         const all = await offlineDb.trips.toArray()

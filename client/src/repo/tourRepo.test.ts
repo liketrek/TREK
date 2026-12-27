@@ -6,6 +6,7 @@ import 'fake-indexeddb/auto'
 import { http, HttpResponse } from 'msw'
 import type { TourCreateRequest, TourListItem } from '@trek/shared'
 import { server } from '../../tests/helpers/msw/server'
+import { placeRepo } from './placeRepo'
 import { tourRepo } from './tourRepo'
 import { OnlineOnlyError } from './onlineOnly'
 import { offlineDb, clearAll, replaceTripTours } from '../db/offlineDb'
@@ -382,6 +383,33 @@ describe('tourRepo.classifySki (SKI-02)', () => {
     expect(mutation).toMatchObject({ method: 'PUT', url: '/trips/3/tours/40/ski', resource: 'tours', entityId: 40 })
     expect(mutation.body).toEqual({ ski_discipline: 'alpine' })
     await expect(tourRepo.classifySki(3, 99, { ski_discipline: 'alpine' })).rejects.toThrow('Tour not available offline')
+  })
+})
+
+describe('tourRepo.list while writes wait', () => {
+  it('FE-REPO-TOUR-049: keeps the tours added, edited and deleted here, without the cache-only fields', async () => {
+    const listed = [tour({ place_id: 43 }), tour({ place_id: 42 }), tour({ place_id: 41 })]
+    await offlineDb.tours.bulkPut(listed.map(row => ({ ...row, trip_id: 3, waypoints: body.waypoints })))
+    await offlineDb.places.bulkPut([41, 42, 43].map(id => buildPlace({ id, trip_id: 3 })))
+    setOnline(false)
+    const { tour: first } = await tourRepo.create(3, { ...body, name: 'First' })
+    const { tour: second } = await tourRepo.create(3, { ...body, name: 'Second' })
+    await tourRepo.update(3, 42, { ...body, name: 'Edited' })
+    await placeRepo.delete(3, 41)
+    setOnline(true)
+    server.use(http.get('/api/trips/3/tours', () => HttpResponse.json({ tours: listed })))
+
+    const { tours } = await tourRepo.list(3)
+    expect(tours.map(t => [t.place_id, t.name])).toEqual([
+      [second.place_id, 'Second'], [first.place_id, 'First'], [43, 'Ridge walk'], [42, 'Edited'],
+    ])
+    for (const row of tours) {
+      expect(row).not.toHaveProperty('trip_id')
+      expect(row).not.toHaveProperty('waypoints')
+    }
+
+    vi.spyOn(offlineDb.mutationQueue, 'where').mockImplementation(() => { throw new Error('queue unreadable') })
+    expect((await tourRepo.list(3)).tours).toEqual(listed)
   })
 })
 

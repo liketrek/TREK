@@ -703,13 +703,16 @@ function keptActivities(previous: CachedTour | undefined, tour: TourListItem): P
  * A tour's cached control points survive the refresh only while its route
  * reads the same: the list carries no waypoints, and a route edited elsewhere
  * must not open offline with the old ones. A tour changed or deleted here stays
- * that way while the write waits.
+ * that way while the write waits. Answers the list as this device should show
+ * it: the tours whose create still waits, newest first, then the server's.
  */
-export async function replaceTripTours(tripId: number, tours: TourListItem[]): Promise<void> {
+export async function replaceTripTours(tripId: number, tours: TourListItem[]): Promise<CachedTour[]> {
   const toursTable = offlineDb.tours;
-  await offlineDb.transaction('rw', toursTable, offlineDb.mutationQueue, async () => {
+  return offlineDb.transaction('rw', toursTable, offlineDb.mutationQueue, async () => {
     const waiting = await waitingWrites(tripId);
-    const edited = new Set(waiting.filter((m) => m.resource === 'tours').map((m) => m.entityId));
+    const written = waiting.filter((m) => m.resource === 'tours');
+    const edited = new Set(written.map((m) => m.entityId));
+    const created = new Set(written.map((m) => m.tempId));
     const deleted = new Set(
       waiting.filter((m) => m.resource === 'places' && m.method === 'DELETE').map((m) => m.entityId)
     );
@@ -723,8 +726,8 @@ export async function replaceTripTours(tripId: number, tours: TourListItem[]): P
     const current = tours.filter(
       (t) => !deleted.has(t.place_id) && !(edited.has(t.place_id) && cached.has(t.place_id))
     );
-    await toursTable.bulkPut(
-      current.map((tour) => {
+    const fresh = new Map(
+      current.map((tour): [number, CachedTour] => {
         const previous = cached.get(tour.place_id);
         const sameRoute =
           previous !== undefined &&
@@ -732,7 +735,7 @@ export async function replaceTripTours(tripId: number, tours: TourListItem[]): P
           previous.elevation_gain === tour.elevation_gain &&
           previous.elevation_loss === tour.elevation_loss &&
           previous.has_waypoints === tour.has_waypoints;
-        return {
+        const row = {
           ...tour,
           trip_id: tripId,
           ...(sameRoute && previous.waypoints ? { waypoints: previous.waypoints } : {}),
@@ -742,8 +745,18 @@ export async function replaceTripTours(tripId: number, tours: TourListItem[]): P
           // The list carries no packing link (P2D-XD-01); the one last read stays.
           ...(previous?.packing_link !== undefined ? { packing_link: previous.packing_link } : {}),
         };
+        return [tour.place_id, row];
       })
     );
+    await toursTable.bulkPut([...fresh.values()]);
+    return [
+      ...[...cached.values()]
+        .filter((t) => created.has(t.place_id) && !deleted.has(t.place_id))
+        .sort((a, b) => a.place_id - b.place_id),
+      ...tours
+        .filter((t) => !deleted.has(t.place_id))
+        .flatMap((t) => fresh.get(t.place_id) ?? cached.get(t.place_id) ?? []),
+    ];
   });
 }
 

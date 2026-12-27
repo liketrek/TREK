@@ -123,4 +123,27 @@ describe('accommodationRepo offline writes', () => {
     expect(await offlineDb.accommodations.get(41)).toBeUndefined();
     expect(await offlineDb.mutationQueue.count()).toBe(0);
   });
+
+  it('FE-REPO-ACC-OFF-005: a list read while writes wait keeps the added, edited and deleted stays', async () => {
+    const stay = (id: number) => ({ id, trip_id: 4, place_id: 40, start_day_id: 11, end_day_id: 12, notes: 'Old' });
+    const rows = [stay(41), stay(42), stay(43)];
+    await offlineDb.accommodations.bulkPut(rows);
+    const { accommodation } = await accommodationRepo.create(4, { place_id: 40, start_day_id: 11, end_day_id: 12 });
+    await accommodationRepo.update(4, 41, { notes: 'New' });
+    await accommodationRepo.delete(4, 42);
+    setOnline(true);
+    server.use(http.get('/api/trips/4/accommodations', () => HttpResponse.json({ accommodations: rows })));
+
+    const { accommodations } = await accommodationRepo.list(4);
+    expect(accommodations.map((a) => [a.id, a.notes])).toEqual([
+      [accommodation.id, undefined],
+      [41, 'New'],
+      [43, 'Old'],
+    ]);
+
+    vi.spyOn(offlineDb.mutationQueue, 'where').mockImplementation(() => {
+      throw new Error('queue unreadable');
+    });
+    expect((await accommodationRepo.list(4)).accommodations).toEqual(rows);
+  });
 });
