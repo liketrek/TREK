@@ -70,6 +70,7 @@ function fakeGlMap({ styleLoaded = true, styleLayers = [] as string[] } = {}) {
   const state = { styleLoaded }
   const map = {
     isStyleLoaded: vi.fn(() => state.styleLoaded),
+    getStyle: vi.fn(() => ({ version: 8 })),
     getSource: vi.fn((id: string) => sources.get(id)),
     addSource: vi.fn((id: string, spec: { type: string; data: unknown }) => {
       const entry: FakeSource = {

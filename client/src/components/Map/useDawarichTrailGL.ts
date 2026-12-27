@@ -3,6 +3,7 @@ import type { Map } from 'mapbox-gl'
 import type { GeoJSONSource } from 'mapbox-gl'
 import type { DawarichTrack } from '@trek/shared'
 import { DAWARICH_TRAIL_CASING, DAWARICH_TRAIL_STROKE, trailGeoJson, trailSegments } from './dawarichTrail'
+import { removeFromMap } from './glMapTeardown'
 
 /**
  * The recorded route on the GL renderer — the imperative twin of
@@ -106,10 +107,7 @@ export function useDawarichTrailGL(
     return () => {
       map.off('style.load', draw)
       map.off('idle', retry)
-      for (const layer of [LINE_LAYER, CASING_LAYER]) {
-        if (map.getLayer(layer)) map.removeLayer(layer)
-      }
-      if (map.getSource(SOURCE)) map.removeSource(SOURCE)
+      removeFromMap(map, { layers: [LINE_LAYER, CASING_LAYER], sources: [SOURCE] })
     }
   }, [map, ready, track, selectedDate, beforeId, hiddenDates])
 }

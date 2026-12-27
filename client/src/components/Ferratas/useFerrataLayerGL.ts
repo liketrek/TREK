@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import type { Ferrata } from '@trek/shared';
 
 import { useTranslation } from '../../i18n';
+import { removeFromMap } from '../Map/glMapTeardown';
 import { mapHoverLabel } from '../Map/mapHoverLabel';
 import { type FerrataGroup, ferrataLabel } from './ferrataGroups';
 import { FERRATA_ICON_IMAGE, FERRATA_ICON_MIN_ZOOM, FERRATA_ICON_PIXEL_RATIO, loadFerrataIcon } from './ferrataIcon';
@@ -136,12 +137,11 @@ function addFerrataIcon(map: Map, paint: FerrataPaint, gone: () => boolean): voi
 }
 
 function removeFerrataLayers(map: Map): void {
-  // A map already removed with its view (leaving 3D) took its style and the layers with it;
-  // asking it for a layer then throws.
-  if (!map.getStyle?.()) return;
-  for (const layer of [...LAYERS].reverse()) if (map.getLayer(layer)) map.removeLayer(layer);
-  for (const source of [LABEL_SOURCE, SOURCE]) if (map.getSource(source)) map.removeSource(source);
-  if (map.hasImage(FERRATA_ICON_IMAGE)) map.removeImage(FERRATA_ICON_IMAGE);
+  removeFromMap(map, {
+    layers: [...LAYERS].reverse(),
+    sources: [LABEL_SOURCE, SOURCE],
+    images: [FERRATA_ICON_IMAGE],
+  });
 }
 
 /**

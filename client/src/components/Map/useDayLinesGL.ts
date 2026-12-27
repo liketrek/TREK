@@ -6,6 +6,7 @@ import { focusDayLeg, isDayLegHit, LEG_HIT_LAYER_ID, selectDayTour, setDayLegs, 
 import './dayLines.css';
 import { canHover, legLabelElement, TOUR_POINTS_ZOOM, tourMarkHtml } from './dayLineStyle';
 import type { DayLegLine, DayTourTrack } from './dayMapLines';
+import { resetMapCursor } from './glMapTeardown';
 import { GPX_HIT_LAYER_ID } from './gpxTrackLayers';
 import { useReleaseLostLeg } from './useLegFocus';
 
@@ -79,7 +80,7 @@ function useLegPointer(
       return target instanceof Element && !!target.closest('.mapboxgl-marker, .maplibregl-marker');
     };
     const onLeave = () => {
-      map.getCanvas().style.cursor = '';
+      resetMapCursor(map);
       setHovered(null);
       hide();
     };

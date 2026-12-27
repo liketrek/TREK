@@ -2,6 +2,7 @@ import { useEffect } from 'react'
 import type { Map, Popup, MapMouseEvent } from 'mapbox-gl'
 import type { RoadtripHazard } from '@trek/shared'
 import { hazardPopup, hazardFeature } from './hazardPopup'
+import { removeFromMap } from './glMapTeardown'
 import { useTranslation } from '../../i18n/TranslationContext'
 
 export function useHazardLayerGL(map: Map | null, ready: boolean, hazards: RoadtripHazard[] | undefined, popup: () => Popup) {
@@ -50,8 +51,7 @@ export function useHazardLayerGL(map: Map | null, ready: boolean, hazards: Roadt
       map.off('style.load', draw)
       map.off('idle', retry)
       map.off('click', click)
-      for (const layer of layers) if (map.getLayer(layer)) map.removeLayer(layer)
-      if (map.getSource(source)) map.removeSource(source)
+      removeFromMap(map, { layers, sources: [source] })
     }
   }, [map, ready, hazards, popup, t])
 }

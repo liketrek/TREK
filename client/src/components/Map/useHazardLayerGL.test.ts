@@ -37,6 +37,7 @@ function fakeGlMap(styleLoaded: boolean) {
   const state = { styleLoaded }
   const map = {
     isStyleLoaded: vi.fn(() => state.styleLoaded),
+    getStyle: vi.fn(() => ({ version: 8 })),
     getSource: vi.fn((id: string) => (sources.has(id) ? {} : undefined)),
     addSource: vi.fn((id: string) => { sources.add(id) }),
     removeSource: vi.fn((id: string) => { sources.delete(id) }),
