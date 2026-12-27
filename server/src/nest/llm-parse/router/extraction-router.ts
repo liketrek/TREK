@@ -513,13 +513,18 @@ const EXTRAS_RECEIPT =
 /** How many lines from the top count as a document's heading. */
 const HEADING_LINES = 8;
 
+/** The tag line a mail and each of its attachments open with (mailReadText). */
+const DOCUMENT_START = /^<(?:mail|attachment)\b.*>$/m;
+
 /**
- * Whether a document is such a receipt: its heading or a mail's subject says so. Further down
- * the same words are an offer or a condition ("Bag purchase is possible until ...").
+ * Whether the text holds such a receipt: a document's heading or a mail's subject says so. Further
+ * down the same words are an offer or a condition ("Bag purchase is possible until ...").
  */
-function isExtrasReceipt(text: string): boolean {
-  const lines = text.split(/\r?\n/).filter((line) => line.trim() !== '');
-  return lines.some((line, i) => (i < HEADING_LINES || /^\s*subject:/i.test(line)) && EXTRAS_RECEIPT.test(line));
+function holdsExtrasReceipt(text: string): boolean {
+  return text.split(DOCUMENT_START).some((document) => {
+    const lines = document.split(/\r?\n/).filter((line) => line.trim() !== '');
+    return lines.some((line, i) => (i < HEADING_LINES || /^[\s>]*subject:/i.test(line)) && EXTRAS_RECEIPT.test(line));
+  });
 }
 
 /**
@@ -540,7 +545,7 @@ function fillBookingWideFields(flats: Record<string, unknown>[], text: string): 
     // The total belongs to the booking, so handle it once (the first item).
     if (i === 0 && total) {
       if (priceMissing(f.price)) {
-        if (f.type === 'flight' && isExtrasReceipt(text)) return;
+        if (f.type === 'flight' && holdsExtrasReceipt(text)) return;
         f.price = total.price;
       }
       // The document's own currency symbol/code is authoritative; let it override the

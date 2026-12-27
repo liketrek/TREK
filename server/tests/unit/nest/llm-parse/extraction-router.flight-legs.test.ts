@@ -1,3 +1,4 @@
+import { mailReadText } from '../../../../src/nest/llm-parse/mail-read';
 import { detectFlightNumbers, routeExtraction } from '../../../../src/nest/llm-parse/router/extraction-router';
 import { FLAT_SCHEMA_BY_TYPE, FLIGHTS_ARRAY_SCHEMA } from '../../../../src/nest/llm-parse/router/flat-schemas';
 
@@ -384,6 +385,36 @@ describe('a receipt for seats bought for a booking (#3446)', () => {
     expect(legs()[0].price ?? null).toBeNull();
   });
 
+  /** The receipt as its own document, under its title and without a mail's subject. */
+  const RECEIPT_PDF = RECEIPT.replace('Subject: ', '');
+  const BODY = [
+    'Hi Jane,',
+    'thank you for choosing us.',
+    'Your documents for the trip are attached.',
+    'Please keep them for your records.',
+    'Kind regards',
+    'Customer Care',
+  ].join('\n');
+  const mail = (body: string, attachments: { fileName: string; text: string }[] = []) =>
+    mailReadText({ subject: 'Your documents', date: '2026-12-20', body }, attachments);
+
+  it.each([
+    ['attached to a mail', mail(BODY, [{ fileName: 'seats.pdf', text: RECEIPT_PDF }])],
+    [
+      'attached behind another file',
+      mail(BODY, [
+        { fileName: 'terms.pdf', text: BODY },
+        { fileName: 'seats.pdf', text: RECEIPT_PDF },
+      ]),
+    ],
+    ['forwarded as a quote', mail(`${BODY}\n\n${RECEIPT.replace(/^/gm, '> ')}`)],
+    ['forwarded as a quote in a quote', mail(`${BODY}\n\n${RECEIPT.replace(/^/gm, '> > ')}`)],
+  ])('keeps the fee total off the flights when the receipt is %s', async (_case, text) => {
+    extractEnforced.mockResolvedValueOnce({ flights: [{ vehicle_number: 'QF11', price: '' }] });
+    await routeExtraction(text, CTX);
+    expect(legs()[0].price || null).toBeNull();
+  });
+
   const CONFIRMATION = [
     'Your flight is booked',
     'Booking reference: TEST42',
@@ -400,6 +431,12 @@ describe('a receipt for seats bought for a booking (#3446)', () => {
   it('keeps the fare of a confirmation that only offers a bag or an upgrade', async () => {
     extractEnforced.mockResolvedValueOnce({ flights: [{ vehicle_number: 'QF11', price: '' }] });
     await routeExtraction(CONFIRMATION, CTX);
+    expect(legs()[0]).toMatchObject({ price: '420.00' });
+  });
+
+  it('keeps the fare of such a confirmation attached to a mail', async () => {
+    extractEnforced.mockResolvedValueOnce({ flights: [{ vehicle_number: 'QF11', price: '' }] });
+    await routeExtraction(mail(BODY, [{ fileName: 'booking.pdf', text: CONFIRMATION }]), CTX);
     expect(legs()[0]).toMatchObject({ price: '420.00' });
   });
 
