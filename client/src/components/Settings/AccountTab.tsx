@@ -24,6 +24,7 @@ const EYEBROW = 'm-0 font-geist font-bold uppercase tracking-[.08em] text-conten
 export default function AccountTab(): React.ReactElement {
   const { t } = useTranslation()
   const blockedLabelId = useId()
+  const account = useAccountSettings({ avatarRemoveErrorKey: 'settings.avatarError', ignoreEmptyBackupCodes: true })
   const {
     user,
     demoMode,
@@ -69,7 +70,7 @@ export default function AccountTab(): React.ReactElement {
     disableMfa,
     requestDelete,
     deleteAccount,
-  } = useAccountSettings({ avatarRemoveErrorKey: 'settings.avatarError', ignoreEmptyBackupCodes: true })
+  } = account
 
   return (
     <>
@@ -148,6 +149,22 @@ export default function AccountTab(): React.ReactElement {
               className={INPUT}
             />
           </EditorField>
+          {account.emailPassword.needed && (
+            <EditorField
+              label={t('settings.currentPassword')}
+              htmlFor="account-email-password"
+              hint={t('settings.emailPasswordHint')}
+            >
+              <input
+                id="account-email-password"
+                type="password"
+                autoComplete="current-password"
+                value={account.emailPassword.value}
+                onChange={e => account.emailPassword.set(e.target.value)}
+                className={INPUT}
+              />
+            </EditorField>
+          )}
         </div>
 
         {/* The card's foot: the way out on the left, the save on the right, like a dialog's bar. */}

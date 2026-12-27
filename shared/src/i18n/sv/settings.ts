@@ -330,6 +330,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': 'av Maurice och en växande open source-gemenskap.',
   'settings.username': 'Användarnamn',
   'settings.email': 'E-post',
+  'settings.emailPasswordHint': 'Ange ditt lösenord för att byta kontots adress.',
   'settings.role': 'Roll',
   'settings.roleAdmin': 'Administratör',
   'settings.oidcLinked': 'Länkad med',

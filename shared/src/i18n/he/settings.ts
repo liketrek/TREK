@@ -327,6 +327,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': 'על ידי Maurice וקהילת קוד פתוח הולכת וגדלה.',
   'settings.username': 'שם משתמש',
   'settings.email': 'אימייל',
+  'settings.emailPasswordHint': 'הזינו את הסיסמה כדי לשנות את כתובת החשבון.',
   'settings.role': 'תפקיד',
   'settings.roleAdmin': 'מנהל מערכת',
   'settings.oidcLinked': 'מקושר עם',

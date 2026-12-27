@@ -89,6 +89,8 @@ export const settingsUpdateRequestSchema = z.object({
   amap_api_key: z.string().nullable().optional(),
   username: z.string().optional(),
   email: z.string().optional(),
+  /** Asked for when `email` is a new address, unless the account signs in through SSO. */
+  current_password: z.string().optional(),
 });
 export type SettingsUpdateRequest = z.infer<typeof settingsUpdateRequestSchema>;
 

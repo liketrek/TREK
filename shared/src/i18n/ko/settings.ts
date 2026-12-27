@@ -314,6 +314,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': 'Maurice와 성장하는 오픈 소스 커뮤니티가 함께',
   'settings.username': '사용자 이름',
   'settings.email': '이메일',
+  'settings.emailPasswordHint': '계정 주소를 변경하려면 비밀번호를 입력하세요.',
   'settings.role': '역할',
   'settings.roleAdmin': '관리자',
   'settings.oidcLinked': '연결됨',

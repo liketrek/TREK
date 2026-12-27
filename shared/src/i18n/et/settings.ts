@@ -340,6 +340,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': "Maurice'i ja kasvava avatud lähtekoodi kogukonna poolt.",
   'settings.username': 'Kasutajanimi',
   'settings.email': 'E-post',
+  'settings.emailPasswordHint': 'Konto aadressi muutmiseks sisesta oma parool.',
   'settings.role': 'Roll',
   'settings.roleAdmin': 'Administraator',
   'settings.oidcLinked': 'Seotud teenusega',

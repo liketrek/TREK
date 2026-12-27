@@ -48,6 +48,7 @@ export function useAccountSettings({ avatarRemoveErrorKey, ignoreEmptyBackupCode
   // Profile
   const [username, setUsername] = useState<string>(user?.username || '');
   const [email, setEmail] = useState<string>(user?.email || '');
+  const [profilePassword, setProfilePassword] = useState('');
 
   useEffect(() => {
     setUsername(user?.username || '');
@@ -68,6 +69,13 @@ export function useAccountSettings({ avatarRemoveErrorKey, ignoreEmptyBackupCode
       })
       .catch(() => {});
   }, []);
+
+  // Reset links go to the address, so moving it takes the password. An account on
+  // SSO has none to type and gets no such links; the server draws the same line.
+  const emailNeedsPassword =
+    !oidcOnlyMode &&
+    !(user as UserWithOidc)?.oidc_issuer &&
+    email.trim().toLowerCase() !== (user?.email || '').toLowerCase();
 
   // MFA
   const [mfaQr, setMfaQr] = useState<string | null>(null);
@@ -155,9 +163,11 @@ export function useAccountSettings({ avatarRemoveErrorKey, ignoreEmptyBackupCode
   };
 
   const saveProfile = async () => {
+    if (emailNeedsPassword && !profilePassword) return toast.error(t('settings.currentPasswordRequired'));
     setSaving(true);
     try {
-      await updateProfile({ username, email });
+      await updateProfile({ username, email, ...(emailNeedsPassword && { current_password: profilePassword }) });
+      setProfilePassword('');
       toast.success(t('settings.toast.profileSaved'));
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : t('common.error'));
@@ -286,6 +296,7 @@ export function useAccountSettings({ avatarRemoveErrorKey, ignoreEmptyBackupCode
     setUsername,
     email,
     setEmail,
+    emailPassword: { needed: emailNeedsPassword, value: profilePassword, set: setProfilePassword },
     currentPassword,
     setCurrentPassword,
     newPassword,

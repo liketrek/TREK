@@ -30,6 +30,7 @@ import AccountDemoLock from '../../../components/Settings/AccountDemoLock'
  */
 export default function MSettingsAccount() {
   const { t } = useTranslation()
+  const account = useAccountSettings({ avatarRemoveErrorKey: 'settings.avatarRemoveError', ignoreEmptyBackupCodes: false })
   const {
     user,
     demoMode,
@@ -75,7 +76,7 @@ export default function MSettingsAccount() {
     disableMfa,
     requestDelete,
     deleteAccount,
-  } = useAccountSettings({ avatarRemoveErrorKey: 'settings.avatarRemoveError', ignoreEmptyBackupCodes: false })
+  } = account
 
   return (
     <>
@@ -134,6 +135,19 @@ export default function MSettingsAccount() {
         <MSetInput value={username} onChange={(e) => setUsername(e.target.value)} />
         <MSetEyebrow className="mb-[5px] mt-[14px]">{t('settings.email')}</MSetEyebrow>
         <MSetInput type="email" value={email} onChange={(e) => setEmail(e.target.value)} />
+        {account.emailPassword.needed && (
+          <>
+            <MSetEyebrow className="mb-[5px] mt-[14px]">{t('settings.currentPassword')}</MSetEyebrow>
+            <MSetInput
+              type="password"
+              autoComplete="current-password"
+              aria-label={t('settings.currentPassword')}
+              value={account.emailPassword.value}
+              onChange={(e) => account.emailPassword.set(e.target.value)}
+            />
+            <MSetHint className="mt-1">{t('settings.emailPasswordHint')}</MSetHint>
+          </>
+        )}
 
         <div className="mt-4 flex items-center justify-between">
           <MSetButton onClick={saveProfile} disabled={saving}>

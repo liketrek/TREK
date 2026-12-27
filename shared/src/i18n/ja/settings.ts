@@ -300,6 +300,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': 'by Maurice とオープンソースコミュニティ。',
   'settings.username': 'ユーザー名',
   'settings.email': 'メール',
+  'settings.emailPasswordHint': 'アカウントのアドレスを変更するには、パスワードを入力してください。',
   'settings.role': '役割',
   'settings.roleAdmin': '管理者',
   'settings.oidcLinked': '連携先',

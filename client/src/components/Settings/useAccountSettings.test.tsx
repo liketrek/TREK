@@ -283,3 +283,45 @@ describe('useAccountSettings', () => {
     expect(open).toHaveBeenCalledTimes(1);
   });
 });
+
+describe('changing the email address', () => {
+  const moveTo = (result: { current: ReturnType<typeof useAccountSettings> }, email: string) => {
+    act(() => result.current.setEmail(email));
+  };
+
+  it('FE-COMP-ACCOUNT-HOOK-017: asks for the current password and sends it along', async () => {
+    const store = seedAuth();
+    const { result } = render();
+    expect(result.current.emailPassword.needed).toBe(false);
+    moveTo(result, 'new@example.com');
+    expect(result.current.emailPassword.needed).toBe(true);
+
+    await act(async () => void (await result.current.saveProfile()));
+    expect(toast.error).toHaveBeenCalledWith('settings.currentPasswordRequired');
+    expect(store.updateProfile).not.toHaveBeenCalled();
+
+    act(() => result.current.emailPassword.set(STRONG));
+    await act(async () => void (await result.current.saveProfile()));
+    expect(store.updateProfile).toHaveBeenCalledWith({
+      username: 'ann',
+      email: 'new@example.com',
+      current_password: STRONG,
+    });
+    expect(result.current.emailPassword.value).toBe('');
+  });
+
+  it('FE-COMP-ACCOUNT-HOOK-018: does not ask for another case of the address, nor an account on SSO', () => {
+    seedAuth();
+    const { result } = render();
+    moveTo(result, 'Ann@Example.com');
+    expect(result.current.emailPassword.needed).toBe(false);
+
+    act(() => {
+      useAuthStore.setState({
+        user: { ...buildUser({ email: 'ann@example.com' }), oidc_issuer: 'https://idp' } as never,
+      });
+    });
+    moveTo(result, 'new@example.com');
+    expect(result.current.emailPassword.needed).toBe(false);
+  });
+});

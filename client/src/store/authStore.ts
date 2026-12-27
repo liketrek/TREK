@@ -95,7 +95,7 @@ interface AuthState {
   loadUser: (opts?: { silent?: boolean }) => Promise<void>
   updateMapsKey: (key: string | null) => Promise<void>
   updateApiKeys: (keys: Record<string, string | null>) => Promise<void>
-  updateProfile: (profileData: Partial<User>) => Promise<void>
+  updateProfile: (profileData: Partial<User> & { current_password?: string }) => Promise<void>
   uploadAvatar: (file: File) => Promise<AvatarResponse>
   deleteAvatar: () => Promise<void>
   setManaged: (val: boolean) => void
@@ -454,7 +454,7 @@ export const useAuthStore = create<AuthState>()(
     }
   },
 
-  updateProfile: async (profileData: Partial<User>) => {
+  updateProfile: async (profileData) => {
     try {
       const data = await authApi.updateSettings(profileData)
       set({ user: data.user })

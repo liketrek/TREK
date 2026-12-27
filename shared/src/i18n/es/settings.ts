@@ -274,6 +274,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': 'por Maurice y una creciente comunidad de código abierto.',
   'settings.username': 'Usuario',
   'settings.email': 'Correo',
+  'settings.emailPasswordHint': 'Introduce tu contraseña para cambiar la dirección de la cuenta.',
   'settings.role': 'Rol',
   'settings.roleAdmin': 'Administrador',
   'settings.oidcLinked': 'Vinculado con',

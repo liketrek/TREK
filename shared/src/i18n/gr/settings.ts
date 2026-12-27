@@ -336,6 +336,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': 'από τον Maurice και μια αναπτυσσόμενη κοινότητα open-source.',
   'settings.username': 'Όνομα χρήστη',
   'settings.email': 'Email',
+  'settings.emailPasswordHint': 'Εισαγάγετε τον κωδικό σας για να αλλάξετε τη διεύθυνση του λογαριασμού.',
   'settings.role': 'Ρόλος',
   'settings.roleAdmin': 'Διαχειριστής',
   'settings.oidcLinked': 'Συνδεδεμένο με',

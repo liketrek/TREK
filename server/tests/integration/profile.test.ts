@@ -6,7 +6,7 @@ import { buildApp } from '../../src/bootstrap';
 import { StorageReleaseQueue } from '../../src/db/entities/StorageReleaseQueue.entity';
 import { Users } from '../../src/db/entities/Users.entity';
 import { authCookie, withSameOrigin } from '../helpers/auth';
-import { findRow, insertRow } from '../helpers/factories/rows';
+import { findRow, insertRow, updateRows } from '../helpers/factories/rows';
 import { makeTrip } from '../helpers/factories/trips';
 import { makeAdmin, makeUser } from '../helpers/factories/users';
 import { readUser } from '../helpers/factories/users';
@@ -70,12 +70,12 @@ describe('PROFILE-001 — Get current user profile', () => {
 // in-memory entity, which still looked right).
 describe('PUT /api/auth/me/settings (F3)', () => {
   it('PROFILE-016 — a username+email change persists: the response, a fresh GET, and the raw row all agree', async () => {
-    const { user } = await makeUser(orm, { username: 'before-name', email: 'before@example.test' });
+    const { user, password } = await makeUser(orm, { username: 'before-name', email: 'before@example.test' });
 
     const put = await request(app)
       .put('/api/auth/me/settings')
       .set('Cookie', authCookie(user.id))
-      .send({ username: 'after-name', email: 'after@example.test' });
+      .send({ username: 'after-name', email: 'after@example.test', current_password: password });
     expect(put.status).toBe(200);
     expect(put.body.success).toBe(true);
     expect(put.body.user).toMatchObject({ username: 'after-name', email: 'after@example.test' });
@@ -98,7 +98,7 @@ describe('PUT /api/auth/me/settings (F3)', () => {
   // this route.)
   it("PROFILE-016b — renaming to a non-ASCII email that collides with ANOTHER user still 409s; renaming to one's own exact non-ASCII spelling succeeds", async () => {
     await makeUser(orm, { email: 'JOSÉ-OTHER@x.com' });
-    const { user } = await makeUser(orm, { email: 'plain-self@example.test' });
+    const { user, password } = await makeUser(orm, { email: 'plain-self@example.test' });
 
     // Differs from the stored spelling only in ASCII-letter case (the accented
     // 'É' is kept as-is — SQLite's LOWER() never touches it): SQLite's own
@@ -106,15 +106,51 @@ describe('PUT /api/auth/me/settings (F3)', () => {
     const collideEmail = await request(app)
       .put('/api/auth/me/settings')
       .set('Cookie', authCookie(user.id))
-      .send({ email: 'JOSÉ-OTHER@X.COM' });
+      .send({ email: 'JOSÉ-OTHER@X.COM', current_password: password });
     expect(collideEmail.status).toBe(409);
 
     // Renaming self to a non-ASCII spelling that collides with nobody else succeeds.
     const ownRename = await request(app)
       .put('/api/auth/me/settings')
       .set('Cookie', authCookie(user.id))
-      .send({ email: 'JOSÉ-SELF@x.com' });
+      .send({ email: 'JOSÉ-SELF@x.com', current_password: password });
     expect(ownRename.status).toBe(200);
+  });
+});
+
+describe('PUT /api/auth/me/settings and the current password', () => {
+  const save = (userId: number, body: Record<string, unknown>) =>
+    request(app).put('/api/auth/me/settings').set('Cookie', authCookie(userId)).send(body);
+
+  it('PROFILE-017: a new address needs the current password, and nothing is saved without it', async () => {
+    const { user, password } = await makeUser(orm, { email: 'owner@example.test' });
+
+    const without = await save(user.id, { email: 'thief@example.test', username: 'renamed' });
+    expect(without.status).toBe(400);
+    expect(without.body.error).toBe('Current password is required');
+    expect((await save(user.id, { email: 'thief@example.test', current_password: 'Wrong2026!x' })).status).toBe(401);
+    expect(await readUser(orm, user.id)).toMatchObject({ email: 'owner@example.test', username: user.username });
+
+    expect((await save(user.id, { email: 'moved@example.test', current_password: password })).status).toBe(200);
+    expect((await readUser(orm, user.id)).email).toBe('moved@example.test');
+  });
+
+  it('PROFILE-018: a new name, or the same address in another case, needs no password', async () => {
+    const { user } = await makeUser(orm, { email: 'owner@example.test' });
+    expect((await save(user.id, { email: 'Owner@example.test', username: 'renamed' })).status).toBe(200);
+  });
+
+  it('PROFILE-019: an account linked to SSO, which has no password to type, still changes its address', async () => {
+    const { user } = await makeUser(orm, { email: 'sso@example.test' });
+    await updateRows(orm, Users, { id: user.id }, { oidc_sub: 'sub-1' });
+    expect((await save(user.id, { email: 'sso-new@example.test' })).status).toBe(200);
+  });
+
+  it('PROFILE-020: guessing the password here runs into the sign-in limit', async () => {
+    const { user } = await makeUser(orm);
+    const guess = () => save(user.id, { email: 'x@example.test', current_password: 'No' });
+    const tries = await Promise.all(Array.from({ length: 6 }, guess));
+    expect(tries.map((res) => res.status).sort((a, b) => a - b)).toEqual([401, 401, 401, 401, 401, 429]);
   });
 });
 

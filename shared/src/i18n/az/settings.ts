@@ -369,6 +369,7 @@ const settings: TranslationStrings = {
 
   'settings.username': 'İstifadəçi adı',
   'settings.email': 'E-poçt',
+  'settings.emailPasswordHint': 'Hesabın ünvanını dəyişmək üçün parolunuzu daxil edin.',
   'settings.role': 'Rol',
   'settings.roleAdmin': 'Administrator', // same-as-en
   'settings.oidcLinked': 'Əlaqələndirilib:',

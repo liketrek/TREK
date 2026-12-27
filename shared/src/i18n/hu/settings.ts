@@ -273,6 +273,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': 'Maurice és egy növekvő nyílt forráskódú közösség által.',
   'settings.username': 'Felhasználónév',
   'settings.email': 'E-mail',
+  'settings.emailPasswordHint': 'A fiók címének módosításához add meg a jelszavadat.',
   'settings.role': 'Szerepkör',
   'settings.roleAdmin': 'Adminisztrátor',
   'settings.oidcLinked': 'Összekapcsolva:',

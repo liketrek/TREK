@@ -257,6 +257,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': '由 Maurice 和不断壮大的开源社区打造。',
   'settings.username': '用户名',
   'settings.email': '邮箱',
+  'settings.emailPasswordHint': '更改账户邮箱地址需要输入密码。',
   'settings.role': '角色',
   'settings.roleAdmin': '管理员',
   'settings.oidcLinked': '已关联',

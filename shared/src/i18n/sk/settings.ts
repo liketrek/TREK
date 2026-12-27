@@ -337,6 +337,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': 'Mauriceom a rastúcou open-source komunitou.',
   'settings.username': 'Používateľské meno',
   'settings.email': 'E-mail',
+  'settings.emailPasswordHint': 'Na zmenu adresy účtu zadajte svoje heslo.',
   'settings.role': 'Rola',
   'settings.roleAdmin': 'Administrátor',
   'settings.oidcLinked': 'Prepojené cez',

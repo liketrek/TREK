@@ -273,6 +273,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': 'door Maurice en een groeiende open-source community.',
   'settings.username': 'Gebruikersnaam',
   'settings.email': 'E-mail',
+  'settings.emailPasswordHint': 'Voer je wachtwoord in om het adres van het account te wijzigen.',
   'settings.role': 'Rol',
   'settings.roleAdmin': 'Beheerder',
   'settings.oidcLinked': 'Gekoppeld met',

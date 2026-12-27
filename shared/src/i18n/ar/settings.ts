@@ -283,6 +283,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': 'بواسطة موريس ومجتمع مفتوح المصدر متنامٍ.',
   'settings.username': 'اسم المستخدم',
   'settings.email': 'البريد الإلكتروني',
+  'settings.emailPasswordHint': 'أدخل كلمة المرور لتغيير عنوان الحساب.',
   'settings.role': 'الدور',
   'settings.roleAdmin': 'مسؤول',
   'settings.oidcLinked': 'مرتبط مع',

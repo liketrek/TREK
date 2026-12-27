@@ -141,6 +141,15 @@ describe('AccountTab – Profile', () => {
     expect(updateProfileMock).toHaveBeenCalledWith({ username: 'testuser', email: 'test@example.com' });
   });
 
+  it('FE-COMP-ACCOUNT-013b: a new email address brings up the field for the current password', async () => {
+    const user = userEvent.setup();
+    render(<AccountTab />);
+    expect(document.getElementById('account-email-password')).toBeNull();
+    await user.type(screen.getByDisplayValue('test@example.com'), '.org');
+    expect(document.getElementById('account-email-password')).toHaveAttribute('type', 'password');
+    expect(screen.getByText(/enter your password to move the account/i)).toBeInTheDocument();
+  });
+
   it('FE-COMP-ACCOUNT-014: editing username and saving calls updateProfile with new value', async () => {
     const user = userEvent.setup();
     const updateProfileMock = vi.fn().mockResolvedValue(undefined);
@@ -884,9 +893,14 @@ describe('AccountTab – Modals and field edits', () => {
     const emailInput = screen.getByDisplayValue('test@example.com');
     await user.clear(emailInput);
     await user.type(emailInput, 'new@example.com');
+    await user.type(screen.getByLabelText('Current password', { selector: '#account-email-password' }), 'Secret2026!x');
     await user.click(screen.getByRole('button', { name: /save profile/i }));
 
-    expect(updateProfile).toHaveBeenCalledWith({ username: 'testuser', email: 'new@example.com' });
+    expect(updateProfile).toHaveBeenCalledWith({
+      username: 'testuser',
+      email: 'new@example.com',
+      current_password: 'Secret2026!x',
+    });
   });
 
   it('FE-COMP-ACCOUNT-069: hovering the password and camera buttons leaves no inline style behind', () => {

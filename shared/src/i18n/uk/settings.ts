@@ -270,6 +270,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': 'Морісом і зростаючою open-source спільнотою.',
   'settings.username': "Ім'я користувача",
   'settings.email': 'Ел. пошта',
+  'settings.emailPasswordHint': 'Введіть пароль, щоб змінити адресу акаунта.',
   'settings.role': 'Роль',
   'settings.roleAdmin': 'Адміністратор',
   'settings.oidcLinked': 'Пов’язаний з',

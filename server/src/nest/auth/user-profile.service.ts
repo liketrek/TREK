@@ -29,6 +29,8 @@ import { EMAIL_REGEX, mask_stored_api_key } from './auth.helpers';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { Injectable } from '@nestjs/common';
 
+import bcrypt from 'bcryptjs';
+
 /** A key check is a single request to a provider; one that hangs must not hold the settings page. */
 const KEY_CHECK_TIMEOUT_MS = 10_000;
 
@@ -41,8 +43,9 @@ const AVATAR_KEYS = { bare: 'avatars' } as const;
  * members are picked from.
  *
  * Split out of AuthService, which had grown to 1471 lines by owning identity,
- * profile, settings and tokens together. None of this is identity: no password
- * is checked here, no session is issued, no MFA secret is touched. Everything
+ * profile, settings and tokens together. None of this is identity: no session is
+ * issued, no MFA secret is touched, and a password is only checked before the
+ * account's address changes. Everything
  * moved verbatim — same statement shapes, same validation order, same masking,
  * same error strings and status codes.
  *
@@ -211,6 +214,23 @@ export class UserProfileService {
       },
       changedKeys,
     };
+  }
+
+  /**
+   * Whether this save moves the account to an address its reset links would go
+   * to, which takes the current password like a password change does. Another
+   * case of the same address does not, and neither does an account linked to
+   * SSO: it knows no password and is never sent a reset link.
+   */
+  async emailChangeNeedsPassword(userId: number, email: string): Promise<boolean> {
+    const user = await this.usersRepo.findById(userId);
+    return !!user && !user.oidc_sub && email.trim().toLowerCase() !== user.email.toLowerCase();
+  }
+
+  async confirmPassword(userId: number, password: string | undefined): Promise<void> {
+    if (!password) throw new DomainError(400, 'Current password is required');
+    const hash = await this.usersRepo.getPasswordHash(userId);
+    if (!hash || !bcrypt.compareSync(password, hash)) throw new DomainError(401, 'Current password is incorrect');
   }
 
   async updateSettings(

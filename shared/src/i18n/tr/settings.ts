@@ -319,6 +319,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': 'Maurice ve büyüyen bir açık kaynak topluluğu tarafından.',
   'settings.username': 'Kullanıcı adı',
   'settings.email': 'E-posta',
+  'settings.emailPasswordHint': 'Hesabın adresini değiştirmek için şifreni gir.',
   'settings.role': 'Rol',
   'settings.roleAdmin': 'Yönetici',
   'settings.oidcLinked': 'ile bağlantılı',

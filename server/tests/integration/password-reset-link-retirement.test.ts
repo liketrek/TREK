@@ -65,13 +65,13 @@ function useToken(token: string, newPassword: string) {
 
 describe('password reset links after the account changes', () => {
   it('PWRESET-RETIRE-001: a link sent to the old address stops working once the user changes their email', async () => {
-    const { user } = await makeUser(orm);
+    const { user, password } = await makeUser(orm);
     const oldLink = await resetToken(user.email);
 
     const changed = await request(app)
       .put('/api/auth/me/settings')
       .set('Cookie', authCookie(user.id))
-      .send({ email: 'moved@current.example.test' });
+      .send({ email: 'moved@current.example.test', current_password: password });
     expect(changed.status).toBe(200);
 
     const reset = await useToken(oldLink, 'Recovered2026!x');

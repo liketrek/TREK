@@ -209,6 +209,15 @@ export class AuthController {
     if (body.username !== undefined || body.email !== undefined) {
       refuseForDemoAccount(user, DEMO_ACCOUNT_REFUSAL.account);
     }
+    // Without password sign-in there is no reset link a new address could receive.
+    if (
+      body.email !== undefined &&
+      !(await this.auth.isOidcOnlyMode()) &&
+      (await this.profile.emailChangeNeedsPassword(user.id, body.email))
+    ) {
+      await this.limit('login', req, 5);
+      await this.profile.confirmPassword(user.id, body.current_password);
+    }
     const result = await this.profile.updateSettings(user.id, body);
     await this.auditApiKeys(user.id, result.changedKeys ?? [], req);
     // The address itself stays out of the row, like the key values above; the row

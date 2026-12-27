@@ -322,6 +322,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': 'oleh Maurice dan komunitas open-source yang terus berkembang.',
   'settings.username': 'Nama pengguna',
   'settings.email': 'Email', // same-as-en
+  'settings.emailPasswordHint': 'Masukkan kata sandi Anda untuk mengganti alamat akun.',
   'settings.role': 'Peran',
   'settings.roleAdmin': 'Administrator', // same-as-en
   'settings.oidcLinked': 'Terhubung dengan',

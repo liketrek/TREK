@@ -330,6 +330,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': 'của Maurice và cộng đồng nguồn mở đang phát triển.',
   'settings.username': 'Tên người dùng',
   'settings.email': 'Email', // same-as-en
+  'settings.emailPasswordHint': 'Nhập mật khẩu của bạn để đổi địa chỉ của tài khoản.',
   'settings.role': 'Vai trò',
   'settings.roleAdmin': 'Quản trị viên',
   'settings.oidcLinked': 'Liên kết với',

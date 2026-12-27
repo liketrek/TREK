@@ -303,6 +303,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': 'โดยมอริซและชุมชนโอเพ่นซอร์สที่กำลังเติบโต',
   'settings.username': 'ชื่อผู้ใช้',
   'settings.email': 'อีเมล',
+  'settings.emailPasswordHint': 'ป้อนรหัสผ่านของคุณเพื่อเปลี่ยนที่อยู่อีเมลของบัญชี',
   'settings.role': 'บทบาท',
   'settings.roleAdmin': 'ผู้ดูแลระบบ',
   'settings.oidcLinked': 'เชื่อมโยงกับ',

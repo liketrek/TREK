@@ -306,6 +306,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': '由 Maurice 及不斷成長的開源社群製作。',
   'settings.username': '使用者名稱',
   'settings.email': '郵箱',
+  'settings.emailPasswordHint': '變更帳戶的電子郵件地址需要輸入密碼。',
   'settings.role': '角色',
   'settings.roleAdmin': '管理員',
   'settings.oidcLinked': '已關聯',

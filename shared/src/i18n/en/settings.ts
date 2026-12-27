@@ -334,6 +334,7 @@ const settings: TranslationStrings = {
   'settings.about.madeBy': 'by Maurice and a growing open-source community.',
   'settings.username': 'Username',
   'settings.email': 'Email',
+  'settings.emailPasswordHint': 'Enter your password to move the account to another address.',
   'settings.role': 'Role',
   'settings.roleAdmin': 'Administrator',
   'settings.oidcLinked': 'Linked with',

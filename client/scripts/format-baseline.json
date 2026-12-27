@@ -1897,7 +1897,6 @@
   "tests/unit/mobile/settings/MPhotoProvidersSection.test.tsx",
   "tests/unit/mobile/settings/MScopeGroupPicker.test.tsx",
   "tests/unit/mobile/settings/MSettings.test.tsx",
-  "tests/unit/mobile/settings/MSettingsAccount.test.tsx",
   "tests/unit/mobile/settings/MSettingsAppearance.test.tsx",
   "tests/unit/mobile/settings/MSettingsGeneral.test.tsx",
   "tests/unit/mobile/settings/MSettingsIntegrations.test.tsx",

@@ -389,7 +389,7 @@ describe('GET /api/auth/oidc/callback onto an email the account set itself', () 
     const change = await request(app)
       .put('/api/auth/me/settings')
       .set('Cookie', `trek_session=${cookie}`)
-      .send({ email: 'colleague@example.com' });
+      .send({ email: 'colleague@example.com', current_password: 'Secure123!x' });
     expect(change.status).toBe(200);
     const audit = await findRows(orm(), AuditLog, { user: member.body.user.id, action: 'user.email_change' });
     expect(audit).toHaveLength(1);
