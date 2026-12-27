@@ -7,7 +7,7 @@ import { buildTripFile } from '../../../helpers/factories'
 import { buildPlanner } from '../../../helpers/mobileTrip'
 import { fireEvent, render, screen, waitFor } from '../../../helpers/render'
 
-// FE-MOB-PLFILE-001 to FE-MOB-PLFILE-018
+// FE-MOB-PLFILE-001 to FE-MOB-PLFILE-019
 
 vi.mock('../../../../src/utils/fileDownload', () => ({ openFile: vi.fn(async () => undefined) }))
 
@@ -128,6 +128,17 @@ describe('PlFileAttach', () => {
     expect(run).toHaveBeenCalledTimes(1)
     expect(screen.queryByRole('button', { name: /ticket\.pdf$/ })).toHaveTextContent('ticket.pdf')
     expect(screen.getAllByRole('button', { name: /^(Delete|Remove link): / })).toHaveLength(1)
+  })
+
+  it('FE-MOB-PLFILE-019: a file beside its remove button gives way to it, one alone fills the row', () => {
+    const removalOf = (f: TripFile) =>
+      f.id === voucher.id ? { kind: 'trash' as const, label: 'Delete', run: vi.fn(async () => undefined) } : null
+    setup({ attached: [voucher, ticket], removalOf })
+    const beside = screen.getByRole('button', { name: 'voucher.pdf' })
+    expect(beside).toHaveClass('min-w-0', 'flex-1')
+    expect(beside).not.toHaveClass('w-full')
+    expect(beside).not.toHaveClass('shrink-0')
+    expect(screen.getByRole('button', { name: 'ticket.pdf' })).toHaveClass('w-full')
   })
 
   it('FE-MOB-PLFILE-013: the link pill needs both candidates and a link handler', () => {

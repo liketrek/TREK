@@ -26,8 +26,9 @@ interface PlFileAttachProps {
   grouped?: boolean
 }
 
+const ITEM_BOX = 'flex min-h-11 min-w-0 items-center gap-2.5 rounded-xl border border-m-rowbr bg-m-sheetop px-3 py-2 text-start'
 // The picker scrolls at 200px. Keep each row tall enough for every line of its name.
-const ITEM_CLS = 'flex min-h-11 w-full min-w-0 shrink-0 items-center gap-2.5 rounded-xl border border-m-rowbr bg-m-sheetop px-3 py-2 text-start'
+const ITEM_CLS = `${ITEM_BOX} w-full shrink-0`
 const ITEM_NAME = 'min-w-0 flex-1 whitespace-normal text-control font-medium text-m-ink [overflow-wrap:anywhere]'
 
 /**
@@ -84,7 +85,7 @@ export default function PlFileAttach({ planner, files, onAdd, onRemove, canAttac
           {attached.map(file => {
             const removal = removalOf?.(file)
             const row = (
-            <button key={file.id} type="button" onClick={() => { void openFile(file.url, file.original_name) }} className={ITEM_CLS}>
+            <button key={file.id} type="button" onClick={() => { void openFile(file.url, file.original_name) }} className={removal ? `${ITEM_BOX} flex-1` : ITEM_CLS}>
               {isWalletPass(file.mime_type, file.original_name)
                 ? <Wallet size={16} className="shrink-0 text-m-ink" aria-hidden />
                 : <FileText size={16} className="shrink-0 text-m-muted" aria-hidden />}
