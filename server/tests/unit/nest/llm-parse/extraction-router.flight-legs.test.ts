@@ -376,4 +376,42 @@ describe('a receipt for seats bought for a booking (#3446)', () => {
       ['QF12', null, 'TEST42'],
     ]);
   });
+
+  it('knows a forwarded receipt by its subject, wherever the subject stands', async () => {
+    extractEnforced.mockResolvedValueOnce({ flights: [{ vehicle_number: 'QF11' }] });
+    const intro = Array.from({ length: 12 }, (_, i) => `Note ${i}`);
+    await routeExtraction([...intro, RECEIPT].join('\n'), CTX);
+    expect(legs()[0].price ?? null).toBeNull();
+  });
+
+  const CONFIRMATION = [
+    'Your flight is booked',
+    'Booking reference: TEST42',
+    'Passenger: JANE DOE',
+    'QF11 10 Jun 2027',
+    'Sydney (SYD) 10:00',
+    'Los Angeles (LAX) 06:30',
+    'Seat 40A',
+    'Total: 420.00 EUR',
+    'Bag purchase is possible until 24 hours before departure.',
+    'Your upgrade purchase is non-refundable.',
+  ].join('\n');
+
+  it('keeps the fare of a confirmation that only offers a bag or an upgrade', async () => {
+    extractEnforced.mockResolvedValueOnce({ flights: [{ vehicle_number: 'QF11', price: '' }] });
+    await routeExtraction(CONFIRMATION, CTX);
+    expect(legs()[0]).toMatchObject({ price: '420.00' });
+  });
+
+  it('keeps the total of a booking that is no flight', async () => {
+    extractEnforced.mockResolvedValueOnce({ property_name: 'Hotel Test' });
+    await routeExtraction('Hotel booking\nUpgrade purchase included\nCheck-in: 10 Jun 2027\nTotal: 200.00 AUD', CTX);
+    expect(legs()[0]).toMatchObject({ type: 'hotel', price: '200.00' });
+  });
+
+  it('corrects the currency of a price the model did read on a receipt', async () => {
+    extractEnforced.mockResolvedValueOnce({ flights: [{ vehicle_number: 'QF11', price: '50', currency: 'USD' }] });
+    await routeExtraction(RECEIPT.replace('200.00 AUD', '200.00 GBP'), CTX);
+    expect(legs()[0]).toMatchObject({ price: '50', currency: 'GBP' });
+  });
 });

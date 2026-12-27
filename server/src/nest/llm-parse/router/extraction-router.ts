@@ -510,6 +510,18 @@ async function extractSingle(
 const EXTRAS_RECEIPT =
   /\b(?:seat(?:\s+(?:selection|reservation|assignment))?|(?:extra\s+|excess\s+)?bag(?:gage)?|upgrade)\s+(?:receipt|purchase)\b/i;
 
+/** How many lines from the top count as a document's heading. */
+const HEADING_LINES = 8;
+
+/**
+ * Whether a document is such a receipt: its heading or a mail's subject says so. Further down
+ * the same words are an offer or a condition ("Bag purchase is possible until ...").
+ */
+function isExtrasReceipt(text: string): boolean {
+  const lines = text.split(/\r?\n/).filter((line) => line.trim() !== '');
+  return lines.some((line, i) => (i < HEADING_LINES || /^\s*subject:/i.test(line)) && EXTRAS_RECEIPT.test(line));
+}
+
 /**
  * Schicht 2 — fill the booking-wide fields the per-reservation model call doesn't reliably
  * carry: the confirmation/PNR and the booking total + its currency. The confirmation and a
@@ -519,7 +531,7 @@ const EXTRAS_RECEIPT =
  */
 function fillBookingWideFields(flats: Record<string, unknown>[], text: string): void {
   const ref = extractBookingRef(text);
-  const total = EXTRAS_RECEIPT.test(text) ? null : extractTotalPrice(text);
+  const total = extractTotalPrice(text);
   // A small model sometimes emits an empty string for a price it didn't find, which is
   // not `null` — treat blank/whitespace as "no price" so the deterministic total still wins.
   const priceMissing = (v: unknown) => v == null || (typeof v === 'string' && v.trim() === '');
@@ -527,7 +539,10 @@ function fillBookingWideFields(flats: Record<string, unknown>[], text: string): 
     if (!f.booking_reference && ref) f.booking_reference = ref;
     // The total belongs to the booking, so handle it once (the first item).
     if (i === 0 && total) {
-      if (priceMissing(f.price)) f.price = total.price;
+      if (priceMissing(f.price)) {
+        if (f.type === 'flight' && isExtrasReceipt(text)) return;
+        f.price = total.price;
+      }
       // The document's own currency symbol/code is authoritative; let it override the
       // model's guess (small models misread "¥" as "$").
       if (total.currency) f.currency = total.currency;
