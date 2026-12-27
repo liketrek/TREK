@@ -1,6 +1,7 @@
 package com.liketrek.trek
 
 import java.io.File
+import java.net.InetAddress
 import java.net.ServerSocket
 import java.nio.file.Files
 import org.junit.After
@@ -137,6 +138,21 @@ class TrekOfflineShellTest {
             assertTrue(connected)
             assertFalse(OfflineTakeover.takeOverAtDeadline(connected))
         }
+    }
+
+    @Test
+    fun aDeadFirstAddressDoesNotHideTheOneThatAnswers() {
+        val loopback = InetAddress.getByName("127.0.0.1")
+        // Reserved for documentation, so nothing ever takes a connection there.
+        val dead = InetAddress.getByName("192.0.2.1")
+        ServerSocket(0, 1, loopback).use { server ->
+            val started = System.nanoTime()
+            assertTrue(OfflineTakeover.reachesAny(arrayOf(dead, loopback), server.localPort, 5000))
+            // Answered by the live address, without waiting for the dead one.
+            assertTrue(System.nanoTime() - started < 4_000_000_000L)
+        }
+        val port = ServerSocket(0, 1, loopback).use { it.localPort }
+        assertFalse(OfflineTakeover.reachesAny(arrayOf(dead, loopback), port, 500))
     }
 
     @Test

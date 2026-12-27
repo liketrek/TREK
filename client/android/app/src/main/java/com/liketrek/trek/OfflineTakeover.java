@@ -1,10 +1,13 @@
 package com.liketrek.trek;
 
 import java.io.IOException;
+import java.net.InetAddress;
 import java.net.InetSocketAddress;
 import java.net.Socket;
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.util.concurrent.BlockingQueue;
+import java.util.concurrent.LinkedBlockingQueue;
 
 /**
  * When the stored copy of the server's UI (TrekOfflineShell) takes over from
@@ -73,12 +76,44 @@ final class OfflineTakeover {
      * Whether the server takes a connection within the time. Blocks, so it runs
      * off the main thread. A connection only, no request: a slow server takes
      * it at once, an address nothing answers (a home server while the VPN is
-     * off) never does.
+     * off) never does. A host with several addresses is knocked at on all of
+     * them, as the web view tries them too: a dead IPv6 address says nothing
+     * about the IPv4 one.
      */
     static boolean reaches(InetSocketAddress address, int timeoutMs) {
         if (address == null) return false;
+        try {
+            return reachesAny(InetAddress.getAllByName(address.getHostString()), address.getPort(), timeoutMs);
+        } catch (IOException | RuntimeException e) {
+            return false;
+        }
+    }
+
+    /**
+     * Whether any of the addresses takes a connection within the time, each
+     * tried on a thread of its own. The first that does answers for all; the
+     * others end by themselves once their time is up.
+     */
+    static boolean reachesAny(InetAddress[] addresses, int port, int timeoutMs) {
+        BlockingQueue<Boolean> answers = new LinkedBlockingQueue<>();
+        for (InetAddress address : addresses) {
+            Thread knock = new Thread(() -> answers.add(connects(address, port, timeoutMs)), "TrekStartKnock");
+            knock.setDaemon(true);
+            knock.start();
+        }
+        try {
+            for (int i = 0; i < addresses.length; i++) {
+                if (answers.take()) return true;
+            }
+        } catch (InterruptedException e) {
+            Thread.currentThread().interrupt();
+        }
+        return false;
+    }
+
+    private static boolean connects(InetAddress address, int port, int timeoutMs) {
         try (Socket socket = new Socket()) {
-            socket.connect(new InetSocketAddress(address.getHostString(), address.getPort()), timeoutMs);
+            socket.connect(new InetSocketAddress(address, port), timeoutMs);
             return true;
         } catch (IOException | RuntimeException e) {
             return false;
