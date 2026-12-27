@@ -1,5 +1,5 @@
-// FE-TOUR-STAGE-SPREAD-010 to FE-TOUR-STAGE-SPREAD-016, FE-TOUR-STAGE-SPREAD-024 and
-// FE-TOUR-STAGE-SPREAD-025: putting a multi-day tour on a day through the plan's one path, whole or
+// FE-TOUR-STAGE-SPREAD-010 to FE-TOUR-STAGE-SPREAD-016, FE-TOUR-STAGE-SPREAD-024,
+// FE-TOUR-STAGE-SPREAD-025 and FE-TOUR-STAGE-SPREAD-029: putting a multi-day tour on a day through the plan's one path, whole or
 // a stage a day from it on, asked first where no menu asked (MDT-02), the road trip's vias kept on
 // their legs.
 import { act, renderHook } from '@testing-library/react';
@@ -57,6 +57,7 @@ beforeEach(() => {
     onToursChanged: vi.fn(async () => undefined),
     roadtripVias: { byDay: {}, reanchor: vi.fn(async () => undefined) },
     viaLiesBefore: vi.fn(() => () => true),
+    driveShown: false,
   };
 });
 
@@ -160,9 +161,9 @@ describe('useTourDayChoice', () => {
 
     expect(writes.removeAssignment).toHaveBeenCalledWith(42, 2, 22);
     expect(writes.assignPlaceToDay.mock.calls).toEqual([
-      [42, 1, 9, null, { tourStageKey: 'stop-a' }],
-      [42, 2, 9, null, { tourStageKey: 'stop-b' }],
-      [42, 3, 9, null, { tourStageKey: 'stop-c' }],
+      [42, 1, 9, null, { tourStageKey: 'stop-a', onRoute: false }],
+      [42, 2, 9, null, { tourStageKey: 'stop-b', onRoute: false }],
+      [42, 3, 9, null, { tourStageKey: 'stop-c', onRoute: false }],
     ]);
     expect(options.assignWhole).not.toHaveBeenCalled();
     expect(options.onToursChanged).toHaveBeenCalled();
@@ -200,13 +201,25 @@ describe('useTourDayChoice', () => {
       expect(await result.current.handleAssignToDay(9, 2, undefined, 'stages')).toBe(true);
     });
     expect(writes.assignPlaceToDay.mock.calls).toEqual([
-      [42, 2, 9, null, { tourStageKey: 'stop-a' }],
-      [42, 3, 9, null, { tourStageKey: 'stop-b' }],
+      [42, 2, 9, null, { tourStageKey: 'stop-a', onRoute: false }],
+      [42, 3, 9, null, { tourStageKey: 'stop-b', onRoute: false }],
     ]);
     expect(options.toast.warning).toHaveBeenCalledWith(
       'tours.stages.placed {"from":2} tours.stages.placeStagesShort {"last":2}'
     );
     expect(options.toast.success).not.toHaveBeenCalled();
+  });
+
+  it('FE-TOUR-STAGE-SPREAD-029: stages put on days while the drive is on screen are stops of it', async () => {
+    options.driveShown = true;
+    const { result } = render();
+    await act(async () => {
+      await result.current.handleAssignToDay(9, 2, undefined, 'stages');
+    });
+    expect(writes.assignPlaceToDay.mock.calls.map((call) => call[4])).toEqual([
+      { tourStageKey: 'stop-a', onRoute: true },
+      { tourStageKey: 'stop-b', onRoute: true },
+    ]);
   });
 
   it('FE-TOUR-STAGE-SPREAD-015: a stage already on a day moves, and a move is undone by moving it back', async () => {
@@ -218,8 +231,8 @@ describe('useTourDayChoice', () => {
     });
     expect(writes.moveAssignment).toHaveBeenCalledWith(42, 31, 3, 1);
     expect(writes.assignPlaceToDay.mock.calls.map((call) => call[4])).toEqual([
-      { tourStageKey: 'stop-b' },
-      { tourStageKey: 'stop-c' },
+      { tourStageKey: 'stop-b', onRoute: false },
+      { tourStageKey: 'stop-c', onRoute: false },
     ]);
     writes.moveAssignment.mockClear();
     await act(async () => {

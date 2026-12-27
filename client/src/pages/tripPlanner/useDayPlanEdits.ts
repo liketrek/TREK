@@ -26,6 +26,8 @@ interface DayPlanEditsOptions
   places: Place[]
   tripAccommodations: Accommodation[]
   updateRouteForDay: ReturnType<typeof useRouteCalculation>['updateRouteForDay']
+  /** The drive is on screen, so a place put on a day is a stop of it whatever the trip's default. */
+  driveShown: boolean
 }
 
 /** The day's number in the trip, as the plan shows it. */
@@ -42,7 +44,7 @@ const dayNumberOf = (dayId: number) => useTripStore.getState().days.findIndex(da
 export function useDayPlanEdits(options: DayPlanEditsOptions) {
   const {
     tripId, tripActions, toast, t, selectedDayId, storedAssignments, places, tripAccommodations,
-    isTourPlace, reloadTourPlaceIds, pushUndo, updateRouteForDay, roadtripVias, roadtripStopsOf, viasAfterInsert,
+    isTourPlace, reloadTourPlaceIds, pushUndo, updateRouteForDay, roadtripVias, roadtripStopsOf, viasAfterInsert, driveShown,
   } = options
   const handleAssignToDay = useCallback(async (placeId: number, dayId?: number, position?: number) => {
     const target = dayId || selectedDayId
@@ -56,7 +58,7 @@ export function useDayPlanEdits(options: DayPlanEditsOptions) {
     const plan = viasAfterInsert(target, slot, place)
     let assignment: Awaited<ReturnType<typeof tripActions.assignPlaceToDay>>
     try {
-      assignment = await tripActions.assignPlaceToDay(tripId, target, placeId, slot)
+      assignment = await tripActions.assignPlaceToDay(tripId, target, placeId, slot, { onRoute: driveShown })
     } catch (err: unknown) {
       toast.error(err instanceof Error ? err.message : t('common.unknownError'))
       return false
@@ -77,7 +79,7 @@ export function useDayPlanEdits(options: DayPlanEditsOptions) {
     }
     updateRouteForDay(target)
     return true
-  }, [selectedDayId, tripId, toast, updateRouteForDay, pushUndo, t, places, isTourPlace, reloadTourPlaceIds, storedAssignments, tripAccommodations, roadtripVias, viasAfterInsert])
+  }, [selectedDayId, tripId, toast, updateRouteForDay, pushUndo, t, places, isTourPlace, reloadTourPlaceIds, storedAssignments, tripAccommodations, roadtripVias, viasAfterInsert, driveShown])
 
   /**
    * Moves a stop from the day list onto another day, at a row of that day or at its

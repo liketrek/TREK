@@ -629,6 +629,7 @@ export function useTripPlanner({ placeLinkState }: { placeLinkState?: unknown } 
     trip, can, toast, t, roadtripSettings, setStopDraft, roadtripRoutes, roadtripVias, roadtripCorridor, refuel,
   })
 
+  const driveShown = roadtripActive || (roadtripFeedActive && activeTab === 'roadtrip')
   const {
     handleSavePlace, handleDeletePlace, handleDeleteTour, confirmDeletePlace, confirmDeletePlaces, confirmChangeCategory,
     isTourPlace, deletePlaceId, setDeletePlaceId, deletePlaceIds, setDeletePlaceIds,
@@ -638,7 +639,7 @@ export function useTripPlanner({ placeLinkState }: { placeLinkState?: unknown } 
     toursEnabled, tourPlaceIds, invalidateTourPlaceIds, reloadTourPlaceIds, selectedPlaceId, setSelectedPlaceId,
     selectedDayId, updateRouteForDay, pushUndo, forgetPlace,
     editingPlace, editingAssignmentId, placeFormDayId, placeFormPosition, roadtripRoutes, roadtripVias, viaLiesBefore,
-    driveShown: roadtripActive || (roadtripFeedActive && activeTab === 'roadtrip'),
+    driveShown,
   })
 
   const {
@@ -658,12 +659,13 @@ export function useTripPlanner({ placeLinkState }: { placeLinkState?: unknown } 
   } = useDayPlanEdits({
     tripId, tripActions, toast, t, places, storedAssignments, tripAccommodations, selectedDayId,
     pushUndo, reloadTourPlaceIds, updateRouteForDay, isTourPlace, roadtripVias, viasAfterInsert, roadtripStopsOf,
+    driveShown,
   })
 
   // MDT-02: every way onto a day passes here; a multi-day tour asks whole or a stage a day first.
   const { tourDayQuestion, answerTourDay, handleAssignToDay } = useTourDayChoice({
     tripId, days, tours, selectedDayId, t, toast, pushUndo, assignWhole: assignWholeToDay, updateRouteForDay,
-    onToursChanged: reloadTourPlaceIds, roadtripVias, viaLiesBefore,
+    onToursChanged: reloadTourPlaceIds, roadtripVias, viaLiesBefore, driveShown,
   })
 
   const { handleAddDay, dayAdd } = useDayAdd({

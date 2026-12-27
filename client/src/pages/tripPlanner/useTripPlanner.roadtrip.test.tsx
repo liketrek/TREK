@@ -2613,7 +2613,7 @@ describe('useTripPlanner road trip: corrections measured on the stored day', () 
     // row the day plan shows.
     await act(async () => { await result.current.handleAssignToDay(300, 5, 2) })
 
-    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 5, 300, 2)
+    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 5, 300, 2, { onRoute: false })
     expect(rt.vias.reanchor).toHaveBeenCalledWith(5, { vias: [{ id: 1, after_order_index: 2 }], remove: [] })
   })
 
@@ -2626,8 +2626,7 @@ describe('useTripPlanner road trip: corrections measured on the stored day', () 
     })
     rt.corridor.day = { dayId: 5, dayNumber: 1 }
     rt.routes.days = [{
-      dayId: 5,
-      dayNumber: 1,
+      dayId: 5, dayNumber: 1,
       stops: [{ lat: 54, lng: 11 }, { lat: 55, lng: 12 }],
       geometry: [[54, 11], [55, 12]],
     }]
@@ -2637,6 +2636,7 @@ describe('useTripPlanner road trip: corrections measured on the stored day', () 
 
     await act(async () => { await result.current.handleAssignToDay(300, 5, 2) })
 
+    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 5, 300, 2, { onRoute: true })
     // Row 2 is stop 1: the via on the only leg is now behind the new stop.
     expect(rt.vias.reanchor).toHaveBeenCalledWith(5, { vias: [{ id: 1, after_order_index: 1 }], remove: [] })
   })

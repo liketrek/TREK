@@ -1603,8 +1603,8 @@ describe('useTripPlanner — day plan CRUD', () => {
 
     await act(async () => { await result.current.handleAssignToDay(tourPlace.id, 8) })
     await act(async () => { await result.current.handleAssignToDay(ordinaryPlace.id, 7) })
-    expect(actions.assignPlaceToDay).toHaveBeenNthCalledWith(1, 42, 8, tourPlace.id, undefined)
-    expect(actions.assignPlaceToDay).toHaveBeenNthCalledWith(2, 42, 7, ordinaryPlace.id, undefined)
+    expect(actions.assignPlaceToDay).toHaveBeenNthCalledWith(1, 42, 8, tourPlace.id, undefined, { onRoute: false })
+    expect(actions.assignPlaceToDay).toHaveBeenNthCalledWith(2, 42, 7, ordinaryPlace.id, undefined, { onRoute: false })
   })
 
   it('refreshes Tours only after a successful Tour assignment write', async () => {
@@ -1708,7 +1708,7 @@ describe('useTripPlanner — day plan CRUD', () => {
     const { result } = await renderPlanner()
     await act(async () => { await result.current.handleAssignToDay(1) })
 
-    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 7, 1, undefined)
+    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 7, 1, undefined, { onRoute: false })
     expect(updateRouteForDay).toHaveBeenCalledWith(7)
 
     await act(async () => { await result.current.undo() })
@@ -1755,8 +1755,8 @@ describe('useTripPlanner — day plan CRUD', () => {
     await act(async () => { await result.current.handleAssignToDay(1, 7) })
     await act(async () => { await result.current.handleAssignToDay(1, 7, 0) })
 
-    expect(actions.assignPlaceToDay).toHaveBeenNthCalledWith(1, 42, 7, 1, 1)
-    expect(actions.assignPlaceToDay).toHaveBeenNthCalledWith(2, 42, 7, 1, 1)
+    expect(actions.assignPlaceToDay).toHaveBeenNthCalledWith(1, 42, 7, 1, 1, { onRoute: false })
+    expect(actions.assignPlaceToDay).toHaveBeenNthCalledWith(2, 42, 7, 1, 1, { onRoute: false })
   })
 
   it('FE-TP-HOOK-066: removing a Tour assignment can be undone without deleting the Tour', async () => {

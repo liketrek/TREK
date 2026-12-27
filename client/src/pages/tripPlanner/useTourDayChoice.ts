@@ -44,9 +44,12 @@ interface TourDayChoiceOptions {
   /** The road trip's vias, which every write that shifts the stops of a day carries along. */
   roadtripVias: Pick<RoadtripVias, 'byDay' | 'reanchor'>;
   viaLiesBefore: RoadtripFeed['viaLiesBefore'];
+  /** The drive is on screen, so a stage put on a day is a stop of it whatever the trip's default. */
+  driveShown: boolean;
 }
 
 type ViaFeed = Pick<TourDayChoiceOptions, 'roadtripVias' | 'viaLiesBefore'>;
+type StepTarget = Pick<TourDayChoiceOptions, 'tripId' | 'driveShown'> & { placeId: number };
 type Located = Pick<Place, 'lat' | 'lng'> | null | undefined;
 
 /**
@@ -123,7 +126,8 @@ type Undo = (road: ViaKeeper) => Promise<void>;
  * middle of one carries the day's vias along (`viaKeeper`). The undo runs
  * later, and is handed the keeper of its own run.
  */
-async function runStep(tripId: number, placeId: number, step: SpreadStep, road: ViaKeeper): Promise<Undo> {
+async function runStep(target: StepTarget, step: SpreadStep, road: ViaKeeper): Promise<Undo> {
+  const { tripId, placeId, driveShown } = target;
   const store = useTripStore.getState();
   if (step.kind === 'move') {
     await road.takeOff(step.fromDayId, step.assignmentId, () =>
@@ -135,7 +139,10 @@ async function runStep(tripId: number, placeId: number, step: SpreadStep, road: 
       );
   }
   if (step.kind === 'create') {
-    const created = await store.assignPlaceToDay(tripId, step.dayId, placeId, null, { tourStageKey: step.key });
+    const created = await store.assignPlaceToDay(tripId, step.dayId, placeId, null, {
+      tourStageKey: step.key,
+      onRoute: driveShown,
+    });
     return async (back) => {
       const id = created?.id;
       if (!id) return;
@@ -193,7 +200,7 @@ function spreadMessage(plan: StageSpread, days: readonly Day[], t: Translate): s
  */
 export function useTourDayChoice(options: TourDayChoiceOptions) {
   const { tripId, days, tours, selectedDayId, t, toast } = options;
-  const { pushUndo, assignWhole, updateRouteForDay, onToursChanged, roadtripVias, viaLiesBefore } = options;
+  const { pushUndo, assignWhole, updateRouteForDay, onToursChanged, roadtripVias, viaLiesBefore, driveShown } = options;
   const [tourDayQuestion, setTourDayQuestion] = useState<TourDayQuestion | null>(null);
   const answer = useRef<((how: TourDayHow | null) => void) | null>(null);
   // The vias as the plan has them now: an undo runs long after the spread that pushed it.
@@ -239,7 +246,7 @@ export function useTourDayChoice(options: TourDayChoiceOptions) {
       let failed = false;
       for (const step of plan.steps) {
         try {
-          undos.unshift(await runStep(tripId, placeId, step, road));
+          undos.unshift(await runStep({ tripId, placeId, driveShown }, step, road));
         } catch {
           // The store has put back the write that failed; what went before stays, and the undo takes it back.
           failed = true;
@@ -275,7 +282,7 @@ export function useTourDayChoice(options: TourDayChoiceOptions) {
       else toast.success(message);
       return true;
     },
-    [days, onToursChanged, pushUndo, t, toast, tours, tripId, updateRouteForDay]
+    [days, driveShown, onToursChanged, pushUndo, t, toast, tours, tripId, updateRouteForDay]
   );
 
   const handleAssignToDay = useCallback(

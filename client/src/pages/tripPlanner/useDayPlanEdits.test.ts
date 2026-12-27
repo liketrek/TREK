@@ -1,4 +1,4 @@
-// FE-TP-DAYPLAN-001 to FE-TP-DAYPLAN-010, with 006b
+// FE-TP-DAYPLAN-001 to FE-TP-DAYPLAN-011, with 006b
 //
 // The day plan's edits, driven straight through useDayPlanEdits. The store holds the
 // day lists the remove and reorder handlers capture for their undo, every write goes
@@ -81,6 +81,7 @@ beforeEach(() => {
     roadtripVias: vias as unknown as RoadtripFeed['roadtripVias'],
     roadtripStopsOf: (dayId: number) => (dayId === 10 ? day10 : []),
     viasAfterInsert: vi.fn(() => null),
+    driveShown: false,
   }
 })
 
@@ -108,7 +109,7 @@ describe('useDayPlanEdits', () => {
     expect(assigned).toBe(true)
     // Behind the lake at eight, ahead of the castle at noon.
     expect(fixed.viasAfterInsert).toHaveBeenCalledWith(10, 1, museum)
-    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 10, 4, 1)
+    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 10, 4, 1, { onRoute: false })
     expect(toast.success).toHaveBeenCalledWith('trip.toast.assignedToDay')
     expect(vias.reanchor).toHaveBeenCalledWith(10, reanchoring)
     expect(fixed.updateRouteForDay).toHaveBeenCalledWith(10)
@@ -123,7 +124,7 @@ describe('useDayPlanEdits', () => {
     const { result } = renderEdits()
 
     await act(async () => { await result.current.handleAssignToDay(3, 12, 0) })
-    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 12, 3, 0)
+    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 12, 3, 0, { onRoute: false })
     expect(fixed.reloadTourPlaceIds).toHaveBeenCalledTimes(1)
     expect(vias.reanchor).not.toHaveBeenCalled()
 
@@ -319,5 +320,11 @@ describe('useDayPlanEdits', () => {
     await act(async () => { result.current.handleReorderDays([10, 11, 12]) })
     await settle()
     expect(toast.error).toHaveBeenLastCalledWith('dayplan.reorderError')
+  })
+
+  it('FE-TP-DAYPLAN-011: a place put on a day while the drive is on screen is a stop of it', async () => {
+    const { result } = renderEdits({ driveShown: true })
+    await act(async () => { await result.current.handleAssignToDay(4, 12) })
+    expect(actions.assignPlaceToDay).toHaveBeenCalledWith(42, 12, 4, 0, { onRoute: true })
   })
 })
