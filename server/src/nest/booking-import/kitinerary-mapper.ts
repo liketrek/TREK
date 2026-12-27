@@ -968,7 +968,7 @@ function legKey(r: KiReservation): string | null {
 /**
  * A model can write a leg once per traveller, as a seat receipt lists it (#3446). The same leg
  * under one reference becomes one node with every traveller's seat, in any order, so a journey
- * still chains leg by leg; fares per traveller add up, a differing currency keeps the first price.
+ * still chains leg by leg; fares per traveller add up, a differing currency keeps the first price stated.
  */
 function oneNodePerLeg(kiItems: KiReservation[]): KiReservation[] {
   const copies = new Map<string, KiReservation[]>();
@@ -991,7 +991,8 @@ function oneNodePerLeg(kiItems: KiReservation[]): KiReservation[] {
     const seats = [
       ...new Set(details.flatMap((detail) => (detail.seat ?? '').split(/\s*,\s*/)).filter((seat) => seat !== '')),
     ];
-    const merged: KiReservation = { ...first, ...(seats.length > 0 ? { seat: seats.join(', ') } : {}) };
+    const seat = seats.length > 0 ? { seat: seats.join(', ') } : {};
+    const merged = { ...first, ...ticketFare([first, ...rest]), ...seat } as KiReservation;
     const priced = details.filter((detail) => detail.price != null);
     if (priced.length > 1 && summable(priced)) merged.price = sumMinor(priced.map((d) => Number(d.price))) / 100;
     return merged;

@@ -777,6 +777,15 @@ describe('a leg the AI wrote once per traveller (#3446)', () => {
     expect(items.map((item) => [item.metadata?.seat, item.metadata?.price])).toEqual([['40A, 40B', 600]]);
   });
 
+  it('takes the fare and its currency from the copies that state them, whichever comes first', () => {
+    const fares = (nodes: unknown[]) =>
+      read(nodes).map((item) => [item.metadata?.seat, item.metadata?.price, item.metadata?.priceCurrency]);
+    expect(fares([out('40A'), out('40B', 300)])).toEqual([['40A, 40B', 300, 'AUD']]);
+    expect(fares([out('40A'), out('40B', 300), out('40C', 300)])).toEqual([['40A, 40B, 40C', 600, 'AUD']]);
+    const inEuro = { ...out('40C', 200), priceCurrency: 'EUR' };
+    expect(fares([out('40A'), out('40B', 300), inEuro])).toEqual([['40A, 40B, 40C', 300, 'AUD']]);
+  });
+
   it('keeps two flights apart that share a reference but not the leg', () => {
     expect(read([out('40A'), back('41A')])).toHaveLength(2);
   });
