@@ -12,8 +12,10 @@ import { AddonsService } from '../addons/addons.service';
 import { isDemoEmail } from '../common/demo';
 import { restTripWriter } from '../common/trip-writer';
 import { RealtimeService } from '../realtime/realtime.service';
+import { contentTypeFor } from '../storage/content-type';
 import { StorageService } from '../storage/storage.service';
-import { BLOCKED_EXTENSIONS } from './files.constants';
+import { AllowedFileTypesService } from './allowed-file-types.service';
+import { BLOCKED_EXTENSIONS, isUploadTypeAllowed } from './files.constants';
 // The read cap is the same number on both byte paths, so the upload side of
 // this surface reads it off the service that owns the read side.
 import { FilesService, FileContentError, FILE_CONTENT_MAX as CONTENT_MAX, attachesFile } from './files.service';
@@ -47,8 +49,8 @@ type CreateInput = {
  *
  * This surface holds no direct fs access: both byte-paths — read and write — go
  * through the storage layer, so `ctx.files` behaves identically whether the backend
- * is local disk, S3, or a mirrored pair. The extension blocklist and size cap still
- * run before the put, and a demo user is refused outright.
+ * is local disk, S3, or a mirrored pair. The extension blocklist, the admin's list of
+ * allowed file types and the size cap run before the put, and a demo user is refused outright.
  *
  * Documents gates it the way it gates the REST routes: while the trip has it off,
  * the list leaves out the files only the file manager shows, and a call on such a
@@ -64,6 +66,7 @@ export class FilesRpc {
     private readonly guards: PluginGuards,
     private readonly storage: StorageService,
     private readonly addons: AddonsService,
+    private readonly allowedTypes: AllowedFileTypesService,
   ) {}
 
   private documentsOn(tripId: number): Promise<boolean> {
@@ -152,6 +155,12 @@ export class FilesRpc {
     if (!ext || BLOCKED_EXTENSIONS.includes(ext)) {
       throw new BadParams(`file extension '${ext || '(none)'}' is not allowed`);
     }
+    // The type comes from the name, as in the MCP upload tool: what the plugin
+    // calls its bytes is not what they are stored and served as.
+    const mimetype = contentTypeFor(original);
+    if (!isUploadTypeAllowed(original, mimetype, await this.allowedTypes.get())) {
+      throw new BadParams(`file extension '${ext}' is not among the file types this TREK instance allows`);
+    }
     const buf = Buffer.from(input.content_base64, 'base64');
     if (buf.length === 0) throw new BadParams('file content is empty');
     if (buf.length > CONTENT_MAX) throw new BadParams('file exceeds the 10MB plugin upload cap');
@@ -165,11 +174,11 @@ export class FilesRpc {
     // committed to storage before anything references it — a put failure can
     // orphan a blob at worst, never create a row pointing at missing bytes.
     await this.storage.put('files', filename, Readable.from(buf), {
-      contentType: input.mimetype || 'application/octet-stream',
+      contentType: mimetype,
     });
     const file = await this.files.createFile(
       tripId,
-      { filename, originalname: original, size: buf.length, mimetype: input.mimetype || 'application/octet-stream' },
+      { filename, originalname: original, size: buf.length, mimetype },
       actingUserId,
       {
         place_id: input.place_id != null ? String(input.place_id) : null,

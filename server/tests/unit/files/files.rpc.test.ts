@@ -15,6 +15,7 @@ import { PluginGuards } from '../../../src/nest-rpc/plugin-guards.service';
 import { createTestPluginRegistry } from '../../../src/nest-rpc/rpc-kit/testing';
 import type { AddonsService } from '../../../src/nest/addons/addons.service';
 import type { TripWriter } from '../../../src/nest/common/trip-writer';
+import type { AllowedFileTypesService } from '../../../src/nest/files/allowed-file-types.service';
 import { FilesModule } from '../../../src/nest/files/files.module';
 import { FilesRpc } from '../../../src/nest/files/files.rpc';
 import { FilesService } from '../../../src/nest/files/files.service';
@@ -47,6 +48,7 @@ function build(
     allow?: (a: string) => boolean;
     documents?: boolean;
     attached?: boolean;
+    allowedTypes?: string;
   } = {},
 ) {
   const realtime = { broadcast: vi.fn() } as unknown as RealtimeService & { broadcast: ReturnType<typeof vi.fn> };
@@ -106,7 +108,9 @@ function build(
   // keep exercising that code rather than a stub of it.
   (files as unknown as { readContent: FilesService['readContent'] }).readContent =
     FilesService.prototype.readContent.bind({ getFileById: files.getFileById, storage } as unknown as FilesService);
-  const rpc = new FilesRpc(files, realtime, usersRepo, guards, storage, addons);
+  const rpc = new FilesRpc(files, realtime, usersRepo, guards, storage, addons, {
+    get: async () => opts.allowedTypes ?? '*',
+  } as unknown as AllowedFileTypesService);
   const host = (...grants: string[]) =>
     new PluginRpcHost('p', new Set(grants), makeDeps(), createTestPluginRegistry([rpc]));
   return { files, realtime, permissions, storage, host };
@@ -517,6 +521,7 @@ describe('FilesRpc writes', () => {
         guards,
         storage,
         { isEnabledForTrip: vi.fn(async () => true) } as unknown as AddonsService,
+        { get: async () => '*' } as unknown as AllowedFileTypesService,
       );
       const host = new PluginRpcHost('p', new Set(['db:write:files']), makeDeps(), createTestPluginRegistry([rpc]));
       const input = { name: 'a.pdf', content_base64: b64('x') };
@@ -597,13 +602,13 @@ describe('FilesRpc writes', () => {
     expect(opts).toEqual({ contentType: 'application/pdf' });
   });
 
-  it('FILES-RPC-019 create defaults the stored contentType like the returned mimetype', async () => {
+  it('FILES-RPC-019 create takes the stored contentType from the name when the plugin sends none', async () => {
     const f = build();
     await f
       .host('db:write:files')
       .dispatch(req('files.create', { tripId: 1, input: { name: 'a.pdf', content_base64: b64('x') } }), 42);
     const [, , , opts] = (f.storage.put as ReturnType<typeof vi.fn>).mock.calls[0];
-    expect(opts).toEqual({ contentType: 'application/octet-stream' });
+    expect(opts).toEqual({ contentType: 'application/pdf' });
   });
 
   it('FILES-RPC-020 a failed put creates no DB row and broadcasts nothing', async () => {
@@ -638,5 +643,28 @@ describe('FilesRpc writes', () => {
 
   it('FILES-RPC-017 the class is listed in its module providers', () => {
     expectRegisteredProvider(FilesModule, FilesRpc);
+  });
+});
+
+describe('FilesRpc allowed file types', () => {
+  const create = async (f: ReturnType<typeof build>, input: Record<string, unknown>) =>
+    f.host('db:write:files').dispatch(req('files.create', { tripId: 1, input }), 42);
+
+  it('FILES-RPC-TYPES-001 refuses a type the admin left off the list, before storing anything', async () => {
+    const f = build({ allowedTypes: 'pdf,jpg' });
+    const refused = (await create(f, { name: 'dump.zip', content_base64: b64('x') })) as RpcError;
+    expect(refused.error).toMatchObject({ code: 'BAD_PARAMS' });
+    expect(refused.error.message).toContain("'.zip'");
+    expect(f.storage.put).not.toHaveBeenCalled();
+    expect((await create(f, { name: 'visa.pdf', content_base64: b64('x') })).ok).toBe(true);
+  });
+
+  it('FILES-RPC-TYPES-002 stores the content type of the name, not the one the plugin sent', async () => {
+    const f = build();
+    await create(f, { name: 'visa.pdf', content_base64: b64('x'), mimetype: 'text/html' });
+    expect(f.storage.put).toHaveBeenCalledWith('files', expect.any(String), expect.anything(), {
+      contentType: 'application/pdf',
+    });
+    expect(vi.mocked(f.files.createFile).mock.calls[0][1]).toMatchObject({ mimetype: 'application/pdf' });
   });
 });

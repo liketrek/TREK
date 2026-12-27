@@ -141,7 +141,7 @@ describe('optional fields fall back rather than reaching the service as undefine
       'p',
       ALL,
       makeDeps(),
-      createTestPluginRegistry([new FilesRpc(files, realtime(), users, guards, {} as never, documentsOn)]),
+      createTestPluginRegistry([new FilesRpc(files, realtime(), users, guards, {} as never, documentsOn, {} as never)]),
     );
     await host.dispatch(req('files.createLink', { tripId: 1, fileId: 2, opts: {} }), 42);
     expect(linkFile).toHaveBeenCalledWith(
@@ -159,7 +159,9 @@ describe('optional fields fall back rather than reaching the service as undefine
       'p',
       ALL,
       makeDeps(),
-      createTestPluginRegistry([new FilesRpc(files, realtime(), {} as never, guards, {} as never, documentsOn)]),
+      createTestPluginRegistry([
+        new FilesRpc(files, realtime(), {} as never, guards, {} as never, documentsOn, {} as never),
+      ]),
     );
     await host.dispatch(
       req('files.update', { tripId: 1, fileId: 2, input: { reservation_id: null, place_id: 7 } }),

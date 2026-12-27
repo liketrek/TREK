@@ -50,6 +50,7 @@ import { DayNotesService } from '../../src/nest/day-notes/day-notes.service';
 import { DayRemovalService } from '../../src/nest/days/day-removal.service';
 import { DaysRpc } from '../../src/nest/days/days.rpc';
 import { DaysService } from '../../src/nest/days/days.service';
+import type { AllowedFileTypesService } from '../../src/nest/files/allowed-file-types.service';
 import { FilesRpc } from '../../src/nest/files/files.rpc';
 import { FilesService } from '../../src/nest/files/files.service';
 import { JournalRpc } from '../../src/nest/journey/journal.rpc';
@@ -586,7 +587,9 @@ export async function createPluginRpcHostParts(
     new TodoRpc(todos, realtime, guards),
     new DayNotesRpc(dayNotes, realtime, guards),
     new PackingRpc(packing, realtime, guards),
-    new FilesRpc(files, realtime, usersRepo, guards, generalStorage, addons),
+    new FilesRpc(files, realtime, usersRepo, guards, generalStorage, addons, {
+      get: async () => '*',
+    } as unknown as AllowedFileTypesService),
     new PlacesRpc(places, journey, realtime, guards, placeOriginsStub()),
     new DaysRpc(
       days,
