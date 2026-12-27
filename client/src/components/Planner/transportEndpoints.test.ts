@@ -740,6 +740,38 @@ describe('a booking dated outside the trip', () => {
     }
   });
 
+  it('FE-PLANNER-TRANSPORTEP-037: a departure before the trip without any arrival keeps its date, imported or saved', () => {
+    const shells = [
+      [DESKTOP, DESKTOP_SAVE],
+      [PHONE, PHONE_SAVE],
+    ] as const;
+    for (const type of ['flight', 'train', 'bus', 'car', 'taxi'] as const) {
+      const src = overnight({
+        type,
+        day_id: null,
+        end_day_id: null,
+        reservation_time: '2026-04-30T23:00',
+        reservation_end_time: null,
+        endpoints: [
+          nrtEp({ local_date: '2026-04-30', local_time: '23:00' }),
+          sydEp({ local_date: null, local_time: null }),
+        ],
+      });
+      for (const [seedOpts, saveOpts] of shells) {
+        const imported = resave(
+          src,
+          { ...seedOpts, isEdit: false },
+          { ...saveOpts, prefill: src as unknown as BookingReviewDraft }
+        );
+        const edited = resave(src, seedOpts, { ...saveOpts, reservation: src });
+        for (const payload of [imported, edited]) {
+          expect(payload.reservation_time, type).toBe('2026-04-30T23:00');
+          expect((payload.endpoints as ReservationEndpoint[])[0].local_date, type).toBe('2026-04-30');
+        }
+      }
+    }
+  });
+
   it('FE-PLANNER-TRANSPORTEP-026: picking another day for the arrival still moves it there', () => {
     const reservation = overnight();
     const meta = readTransportMeta(reservation);
@@ -871,6 +903,25 @@ describe('a booking dated outside the trip', () => {
         '2026-05-01T23:00',
         '2026-05-02T06:00',
         ['2026-05-01', '2026-05-02'],
+      ]);
+    });
+
+    it('FE-PLANNER-TRANSPORTEP-038: a return moved onto the pick-up day counts as moved without saved days', () => {
+      const car = overnight({
+        type: 'car',
+        day_id: null,
+        end_day_id: null,
+        reservation_time: '2026-04-30T09:00',
+        reservation_end_time: '2026-05-03T18:00',
+        endpoints: [
+          nrtEp({ local_date: '2026-04-30', local_time: '09:00' }),
+          sydEp({ local_date: '2026-05-03', local_time: '18:00' }),
+        ],
+      });
+      expect(reschedule(car, { arrDayId: 1 })).toEqual([
+        '2026-05-01T09:00',
+        '2026-05-01T18:00',
+        ['2026-05-01', '2026-05-01'],
       ]);
     });
 

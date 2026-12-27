@@ -550,7 +550,7 @@ interface FormEnd {
  * Whether the day the form shows for an end counts over a saved date outside the trip.
  * It does once the other end moves to another day, unless the days picked would then put
  * the arrival before the departure. The form opens on the saved days, or without one on
- * the day nearest the saved date.
+ * the day nearest the saved date. A blank arrival stands on the departure day.
  */
 function shownDayRule(
   days: Day[],
@@ -566,17 +566,20 @@ function shownDayRule(
     );
   const savedDep = legs[0]?.dep_day_id ?? source?.day_id;
   const savedArr = legs[legs.length - 1]?.arr_day_id ?? source?.end_day_id;
+  const openedFrom = savedDep == null ? [null, nearestTo('from', source?.reservation_time)] : [savedDep];
+  const openedTo = [source?.day_id, nearestTo('to', source?.reservation_end_time)];
   const openedOn = {
-    from: savedDep == null ? [null, nearestTo('from', source?.reservation_time)] : [savedDep],
-    to: savedArr == null ? [source?.day_id, nearestTo('to', source?.reservation_end_time)] : [savedArr],
+    from: openedFrom,
+    to: savedArr == null ? [...openedTo, ...(arrives.dayId ? [] : openedFrom)] : [savedArr],
   };
+  const arrivesOn = { ...arrives, dayId: arrives.dayId || departs.dayId };
   const moved = (role: 'from' | 'to', end: FormEnd) =>
     !openedOn[role].some((id) => Number(id || 0) === Number(end.dayId || 0));
   const dateOf = (end: FormEnd) => days.find((d) => d.id === Number(end.dayId))?.date;
-  const [depDate, arrDate] = [dateOf(departs), dateOf(arrives)];
+  const [depDate, arrDate] = [dateOf(departs), dateOf(arrivesOn)];
   const timed = depDate === arrDate && departs.time && arrives.time;
   const inOrder = !!depDate && !!arrDate && (timed ? departs.time <= arrives.time : depDate <= arrDate);
-  return (role) => inOrder && (role === 'from' ? moved('to', arrives) : moved('from', departs));
+  return (role) => inOrder && (role === 'from' ? moved('to', arrivesOn) : moved('from', departs));
 }
 
 /** The request body the form saves as. */
@@ -665,10 +668,7 @@ export function buildTransportPayload(
           { dayId: form.start_day_id, time: form.departure_time },
           { dayId: form.end_day_id, time: form.arrival_time },
         ];
-  const shownDayCounts = shownDayRule(days, source, origLegs, departs, {
-    ...arrives,
-    dayId: arrives.dayId || departs.dayId,
-  });
+  const shownDayCounts = shownDayRule(days, source, origLegs, departs, arrives);
 
   const metadata: Record<string, unknown> = {};
   if (form.type === 'flight') {
