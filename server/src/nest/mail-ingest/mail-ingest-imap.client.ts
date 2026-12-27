@@ -1,4 +1,5 @@
 import { checkSsrf, SsrfBlockedError } from '../../utils/ssrfGuard';
+import { logWarn } from '../audit/audit-log.logger';
 import type { MailIngestImapConfig } from './mail-ingest-settings.service';
 import { Injectable } from '@nestjs/common';
 
@@ -56,6 +57,11 @@ export class MailIngestImapClient {
       connectionTimeout: CONNECT_TIMEOUT_MS,
       greetingTimeout: CONNECT_TIMEOUT_MS,
       socketTimeout: SOCKET_TIMEOUT_MS,
+    });
+    // A reset or stalled connection arrives as an event, and without a listener it would end the
+    // process. ImapFlow closes the connection, so the command under way fails and the run with it.
+    client.on('error', (err: unknown) => {
+      logWarn(`[mail-ingest] The IMAP connection broke: ${describeImapFailure(err)}`);
     });
     await client.connect();
     return new ImapFlowSession(client);

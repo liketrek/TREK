@@ -8,10 +8,12 @@
 import { describeImapFailure, MailIngestImapClient } from '../../../../src/nest/mail-ingest/mail-ingest-imap.client';
 import { SsrfBlockedError } from '../../../../src/utils/ssrfGuard';
 
+import { EventEmitter } from 'node:events';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { checkSsrf, flow, ImapFlow } = vi.hoisted(() => {
+const { checkSsrf, flow, ImapFlow, logWarn } = vi.hoisted(() => {
   const flow = {
+    on: vi.fn(),
     connect: vi.fn(async () => undefined),
     mailboxOpen: vi.fn(async () => ({ uidValidity: 77n, exists: 3 })),
     fetch: vi.fn(),
@@ -26,9 +28,13 @@ const { checkSsrf, flow, ImapFlow } = vi.hoisted(() => {
   const ImapFlow = vi.fn(function () {
     return flow;
   });
-  return { checkSsrf: vi.fn(), flow, ImapFlow };
+  return { checkSsrf: vi.fn(), flow, ImapFlow, logWarn: vi.fn() };
 });
 vi.mock('imapflow', () => ({ ImapFlow }));
+vi.mock('../../../../src/nest/audit/audit-log.logger', async (orig) => ({
+  ...(await orig<Record<string, unknown>>()),
+  logWarn,
+}));
 vi.mock('../../../../src/utils/ssrfGuard', async (orig) => ({
   ...(await orig<Record<string, unknown>>()),
   checkSsrf,
@@ -71,6 +77,18 @@ describe('MailIngestImapClient', () => {
       }),
     );
     expect(flow.connect).toHaveBeenCalled();
+  });
+
+  it('hears a connection that breaks, from before it connects, and logs why', async () => {
+    const events = new EventEmitter();
+    flow.on.mockImplementation((name: string, listener: (err: Error) => void) => events.on(name, listener));
+    flow.connect.mockImplementationOnce(async () => {
+      expect(events.listenerCount('error')).toBe(1);
+    });
+    await new MailIngestImapClient().connect(CONFIG);
+
+    expect(() => events.emit('error', Object.assign(new Error('read'), { code: 'ECONNRESET' }))).not.toThrow();
+    expect(logWarn).toHaveBeenCalledWith(expect.stringContaining('Could not reach the IMAP server (ECONNRESET)'));
   });
 
   it('refuses a host the guard blocks, before any connection', async () => {
