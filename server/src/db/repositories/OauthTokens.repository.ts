@@ -470,22 +470,15 @@ export class OauthTokensRepository extends TrekRepository<OauthTokens> {
   // ---------------------------------------------------------------------
 
   /**
-   * `UPDATE oauth_tokens SET revoked_at = CURRENT_TIMESTAMP WHERE id = ?` —
-   * **security-sensitive**. THREE call sites share this exact statement:
-   * OA23 (`refreshTokens`'s rotation revoke-old-pair — stays NON-
-   * transactional with `issueTokens`, parity, see the deferred list in the
-   * task report), OA28 (`revokeSession`), OA33
-   * (`adminRevokeOAuthSession`). **Not** OA25 (`revokeToken`'s UPDATE half)
-   * — that statement has a genuinely different WHERE
-   * (`(access_token_hash = ? OR refresh_token_hash = ?) AND client_id = ?`,
-   * not `id = ?`); the inventory's summary prose conflated the two, the
-   * detailed per-site table (verified against `oauth.service.ts:536-540`)
-   * does not — see `revokeByAccessOrRefreshHashAndClient` below, and the
-   * task report's inventory-correction note.
+   * `UPDATE oauth_tokens SET revoked_at = CURRENT_TIMESTAMP WHERE id = ? AND
+   *  revoked_at IS NULL`: **security-sensitive**, the revoke half of
+   * `refreshTokens`'s rotation. True when this call revoked the row; false
+   * when it was revoked before (or is gone), so the caller issues no
+   * successor to a session that was ended in the meantime.
    */
-  async revokeById(id: number): Promise<void> {
+  async revokeById(id: number): Promise<boolean> {
     const platform = this.getEntityManager().getPlatform();
-    await this.nativeUpdate({ id }, { revoked_at: currentTimestamp(platform) });
+    return (await this.nativeUpdate({ id, revoked_at: null }, { revoked_at: currentTimestamp(platform) })) > 0;
   }
 
   // ---------------------------------------------------------------------

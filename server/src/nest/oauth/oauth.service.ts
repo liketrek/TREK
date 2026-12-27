@@ -602,76 +602,71 @@ export class OauthService {
     if (!row) return { error: 'invalid_grant', status: 400 };
     if (row.client_id !== clientId) return { error: 'invalid_grant', status: 400 };
 
-    // ---- Replay detection (C3) ----
-    if (row.revoked_at) {
-      // …unless the rotation that revoked it happened seconds ago and produced a
-      // successor that is still alive. That is two clients refreshing at once,
-      // not theft (#1007): they share one token, both post it, and the loser used
-      // to take the whole chain down with it. Issue a sibling pair off the same
-      // parent so each client walks away with its own token.
-      if (await this.isConcurrentRotation(row)) {
-        const tokens = await this.issueTokens(
-          clientId,
-          row.user_id,
-          decodeJson(OAUTH_TOKEN_SCOPES, row.scopes, `token ${row.id}`),
-          row.id,
-          row.audience ?? null,
-        );
-        await this.audit.writeAudit({
-          userId: row.user_id,
-          action: 'oauth.token.refresh',
-          details: { client_id: clientId, concurrent: true },
-          ip,
-        });
-        return { tokens };
-      }
-
-      // A revoked refresh token was replayed — assume token theft. Cascade-revoke the chain.
-      const rootId = await this.findChainRoot(row.id);
-      await this.revokeChain(rootId);
-
-      revokeUserSessionsForClient(row.user_id, clientId);
-
-      await this.audit.writeAudit({
-        userId: row.user_id,
-        action: 'oauth.token.replay_detected',
-        details: { client_id: clientId },
-        ip,
-      });
-      logWarn(`[OAuth] Refresh token replay detected for user=${row.user_id} client=${clientId} ip=${ip ?? '-'}`);
-
-      return { error: 'invalid_grant', status: 400 };
-    }
-
-    if (hasExpired(row.refresh_token_expires_at)) return { error: 'invalid_grant', status: 400 };
+    if (!row.revoked_at && hasExpired(row.refresh_token_expires_at)) return { error: 'invalid_grant', status: 400 };
 
     // Revoke old pair immediately (rotation) and issue new pair linked to old row.
     // Do NOT revoke active MCP sessions here: a legitimate refresh isn't a security
-    // event (that's handled above, in the replay-detection branch), and mcpHandler
+    // event (that's handled below, on a replay), and mcpHandler
     // already re-validates session.userId/clientId against the new token on every
     // request. Killing the session on every routine hourly refresh broke long-lived
     // MCP connections (#1475).
     //
     // Revoke-old and issue-new are one transaction: a failure between the two used
     // to leave the old token revoked with no successor, logging the client out.
-    const tokens = await this.uow.transactional(async () => {
-      await this.tokens.revokeById(row.id);
-      return await this.issueTokens(
+    // It also decides whether the pair is still good: the session may have been
+    // revoked since the row was read, and a revoke that committed must hold.
+    const rotation = await this.uow.transactional(async () => {
+      const rotated = await this.tokens.revokeById(row.id);
+      if (!rotated) {
+        // Already revoked. If the rotation that revoked it happened seconds ago and
+        // produced a successor that is still alive, that is two clients refreshing
+        // at once, not theft (#1007): they share one token, both post it, and the
+        // loser used to take the whole chain down with it. Issue a sibling pair off
+        // the same parent so each client walks away with its own token.
+        const current = await this.tokens.findByRefreshTokenHash(hash);
+        if (!current || !(await this.isConcurrentRotation(current))) {
+          // Revoked before it was presented: a replay, which ends the whole chain (C3).
+          // Revoked while this refresh was under way: someone ended the session, not theft.
+          if (row.revoked_at) await this.revokeChain(await this.findChainRoot(row.id));
+          return null;
+        }
+      }
+      const tokens = await this.issueTokens(
         clientId,
         row.user_id,
         decodeJson(OAUTH_TOKEN_SCOPES, row.scopes, `token ${row.id}`),
         row.id,
         row.audience ?? null,
       );
+      return { tokens, concurrent: !rotated };
     });
+
+    if (!rotation) {
+      if (row.revoked_at) await this.reportReplay(row, clientId, ip);
+      return { error: 'invalid_grant', status: 400 };
+    }
+
     await this.audit.writeAudit({
       userId: row.user_id,
       action: 'oauth.token.refresh',
-      details: { client_id: clientId },
+      details: rotation.concurrent ? { client_id: clientId, concurrent: true } : { client_id: clientId },
       ip,
     });
 
-    return { tokens };
+    return { tokens: rotation.tokens };
+  }
+
+  /** A revoked refresh token was replayed, taken as theft: its open MCP sessions end with the chain. */
+  private async reportReplay(row: OauthTokenRefreshRow, clientId: string, ip?: string | null): Promise<void> {
+    revokeUserSessionsForClient(row.user_id, clientId);
+
+    await this.audit.writeAudit({
+      userId: row.user_id,
+      action: 'oauth.token.replay_detected',
+      details: { client_id: clientId },
+      ip,
+    });
+    logWarn(`[OAuth] Refresh token replay detected for user=${row.user_id} client=${clientId} ip=${ip ?? '-'}`);
   }
 
   // -------------------------------------------------------------------------

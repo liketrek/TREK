@@ -44,7 +44,7 @@ import { resetTestDb } from '../../helpers/test-db';
 import { createTestOrm, type TestOrm } from '../../helpers/test-orm';
 
 import crypto from 'crypto';
-import { describe, it, expect, vi, beforeAll, beforeEach, afterAll } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterAll, afterEach } from 'vitest';
 
 vi.mock('../../../src/db/database', async () => {
   const { createSnapshotTestDb } = await import('../../helpers/db-mock');
@@ -1245,6 +1245,61 @@ describe('refreshTokens — concurrent rotation grace (#1007)', () => {
     // The successor was revoked with the chain, so presenting it now must not
     // find a live child and slip through as "concurrent".
     expect((await refreshTokens(second.refresh_token, clientId, rawSecret)).error).toBe('invalid_grant');
+  });
+});
+
+describe('refreshTokens next to a revoke', () => {
+  /** Runs `write` just before the next transaction opens, as a request that got the write lock first. */
+  const commitBeforeNextTransaction = (write: () => Promise<unknown>) => {
+    const open = UnitOfWork.prototype.transactional;
+    vi.spyOn(UnitOfWork.prototype, 'transactional').mockImplementationOnce(async function (this: UnitOfWork, fn) {
+      await write();
+      return open.call(this, fn);
+    });
+  };
+
+  const setup = async () => {
+    const { user } = createUser(testDb);
+    const created = await makeClient(user.id);
+    const clientId = String(created.client?.client_id);
+    await saveConsent(clientId, user.id, ['trips:read']);
+    const { refresh_token } = await issueTokens(clientId, user.id, ['trips:read']);
+    const session = (await listOAuthSessions(user.id))[0].id as number;
+    return { user, clientId, rawSecret: String(created.client?.client_secret), refresh_token, session };
+  };
+
+  afterEach(() => vi.restoreAllMocks());
+
+  it('OAUTH-RACE-001: a session revoked while its refresh is under way stays ended', async () => {
+    const { user, clientId, rawSecret, refresh_token, session } = await setup();
+    commitBeforeNextTransaction(() => revokeSession(user.id, session));
+
+    expect(await refreshTokens(refresh_token, clientId, rawSecret)).toEqual({ error: 'invalid_grant', status: 400 });
+
+    expect(await listOAuthSessions(user.id)).toEqual([]);
+    expect(await countRows(t, OauthTokens, { revoked_at: null })).toBe(0);
+    // Ending a session is not theft.
+    expect(await countRows(t, AuditLog, { action: 'oauth.token.replay_detected' })).toBe(0);
+  });
+
+  it('OAUTH-RACE-002: the grace for two clients refreshing at once does not outlive a revoke either', async () => {
+    const { user, clientId, rawSecret, refresh_token } = await setup();
+    await refreshTokens(refresh_token, clientId, rawSecret);
+    const live = (await listOAuthSessions(user.id))[0].id as number;
+    commitBeforeNextTransaction(() => revokeSession(user.id, live));
+
+    expect((await refreshTokens(refresh_token, clientId, rawSecret)).error).toBe('invalid_grant');
+
+    expect(await countRows(t, OauthTokens, { revoked_at: null })).toBe(0);
+  });
+
+  it('OAUTH-RACE-003: two clients refreshing one token at the same moment both get a pair', async () => {
+    const { user, clientId, rawSecret, refresh_token } = await setup();
+    commitBeforeNextTransaction(() => refreshTokens(refresh_token, clientId, rawSecret));
+
+    expect((await refreshTokens(refresh_token, clientId, rawSecret)).error).toBeUndefined();
+
+    expect(await listOAuthSessions(user.id)).toHaveLength(2);
   });
 });
 

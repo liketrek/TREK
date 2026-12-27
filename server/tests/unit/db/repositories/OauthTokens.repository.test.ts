@@ -152,8 +152,8 @@ describe('OauthTokensRepository', () => {
       const idA = await seedToken({ clientId: 'proto-3', userId: user.id });
       const idB = await seedToken({ clientId: 'proto-3', userId: user.id });
 
-      await tokens.revokeAllForClient('proto-3'); // legacy: datetime('now')
       await tokens.revokeById(idB); // legacy: CURRENT_TIMESTAMP
+      await tokens.revokeAllForClient('proto-3'); // legacy: datetime('now')
 
       // test-sql-allow: the stored text of revoked_at is under test, which DbTimestampType would normalise on read.
       const rowA = testDb.prepare('SELECT revoked_at FROM oauth_tokens WHERE id = ?').get(idA) as {
@@ -394,9 +394,19 @@ describe('OauthTokensRepository', () => {
       await seedClient(user.id, 'proto-18');
       const idA = await seedToken({ clientId: 'proto-18', userId: user.id });
       const idB = await seedToken({ clientId: 'proto-18', userId: user.id });
-      await tokens.revokeById(idA);
+      expect(await tokens.revokeById(idA)).toBe(true);
       expect(await revokedAtOf(idA)).not.toBeNull();
       expect(await revokedAtOf(idB)).toBeNull();
+    });
+
+    it('OAUTHTOKREPO-042: leaves a row revoked before as it is, and says so', async () => {
+      const { user } = createUser(testDb);
+      await seedClient(user.id, 'proto-41');
+      const id = await seedToken({ clientId: 'proto-41', userId: user.id, revokedAt: '2026-01-01 00:00:00' });
+      const before = await revokedAtOf(id);
+      expect(await tokens.revokeById(id)).toBe(false);
+      expect(await revokedAtOf(id)).toEqual(before);
+      expect(await tokens.revokeById(id + 1000)).toBe(false);
     });
   });
 
