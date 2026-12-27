@@ -1,6 +1,7 @@
 import { PluginCapabilityAudit } from '../../db/entities/PluginCapabilityAudit.entity';
 import { Plugins } from '../../db/entities/Plugins.entity';
 import { AppConfigModule } from '../app-config/app-config.module';
+import { SecondFactorModule } from '../auth-core/second-factor.module';
 import { PluginContributionsModule } from './contributions/plugin-contributions.module';
 import { PluginOAuthModule } from './oauth/plugin-oauth.module';
 import { PluginActivityController } from './plugin-activity.controller';
@@ -41,6 +42,7 @@ import { Module } from '@nestjs/common';
 @Module({
   imports: [
     AppConfigModule,
+    SecondFactorModule,
     PluginsRuntimeModule,
     PluginOAuthModule,
     PluginContributionsModule,

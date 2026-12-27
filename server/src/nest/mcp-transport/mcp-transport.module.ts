@@ -1,5 +1,6 @@
 import { AddonsModule } from '../addons/addons.module';
 import { AuditModule } from '../audit/audit.module';
+import { SecondFactorModule } from '../auth-core/second-factor.module';
 import { AuthModule } from '../auth/auth.module';
 import { OauthModule } from '../oauth/oauth.module';
 import { TokensModule } from '../tokens/tokens.module';
@@ -15,7 +16,7 @@ import { Module } from '@nestjs/common';
  * bearer verification, session create/resume, rate limiting, SSE keep-alive.
  */
 @Module({
-  imports: [AuthModule, TokensModule, OauthModule, AddonsModule, AuditModule],
+  imports: [AuthModule, SecondFactorModule, TokensModule, OauthModule, AddonsModule, AuditModule],
   controllers: [McpTransportController],
   providers: [McpTransportService],
 })

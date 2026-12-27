@@ -1,6 +1,7 @@
 import { UserSessions } from '../../db/entities/UserSessions.entity';
 import { Users } from '../../db/entities/Users.entity';
 import { extractToken, verifyJwtAndLoadUser } from '../auth-core/jwt-verify';
+import { MFA_REQUIRED_BODY, MfaPolicyService } from '../auth-core/mfa-policy.service';
 import { Public } from '../auth-core/public.decorator';
 import { pluginsEnabled } from './kill-switch';
 import { PluginRuntimeService } from './plugin-runtime.service';
@@ -95,6 +96,7 @@ export class PluginsProxyController {
   constructor(
     private readonly runtime: PluginRuntimeService,
     private readonly em: EntityManager,
+    private readonly mfaPolicy: MfaPolicyService,
   ) {}
 
   @All('*path')
@@ -121,6 +123,10 @@ export class PluginsProxyController {
         : null;
       if (!loaded) {
         res.status(401).json({ error: 'Access token required', code: 'AUTH_REQUIRED' });
+        return;
+      }
+      if (await this.mfaPolicy.setupPending(loaded.id)) {
+        res.status(403).json(MFA_REQUIRED_BODY);
         return;
       }
       user = loaded;

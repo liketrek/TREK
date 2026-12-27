@@ -3,6 +3,7 @@ import { sessions } from '../../../src/mcp/sessionManager';
 import type { McpRegistryService } from '../../../src/nest-mcp';
 import type { AddonsService } from '../../../src/nest/addons/addons.service';
 import type { AuditService } from '../../../src/nest/audit/audit.service';
+import type { MfaPolicyService } from '../../../src/nest/auth-core/mfa-policy.service';
 import { IS_PUBLIC } from '../../../src/nest/auth-core/public.decorator';
 import type { AuthService } from '../../../src/nest/auth/auth.service';
 import { McpTransportController } from '../../../src/nest/mcp-transport/mcp-transport.controller';
@@ -37,6 +38,7 @@ function makeService(
     tokens?: Partial<Record<'verifyMcpToken', unknown>>;
     oauth?: Partial<Record<'getUserByAccessToken', unknown>>;
     addons?: Partial<Record<'isAddonEnabled', unknown>>;
+    mfaPending?: boolean;
   } = {},
 ) {
   const auth = { verifyJwtToken: vi.fn(() => null), ...overrides.auth } as unknown as AuthService;
@@ -45,8 +47,9 @@ function makeService(
   const addons = { isAddonEnabled: vi.fn(() => true), ...overrides.addons } as unknown as AddonsService;
   const audit = { writeAudit: vi.fn() } as unknown as AuditService;
   const registry = { attach: vi.fn() } as unknown as McpRegistryService;
+  const mfaPolicy = { setupPending: async () => !!overrides.mfaPending } as unknown as MfaPolicyService;
   return {
-    svc: new McpTransportService(auth, tokens, oauth, addons, audit, registry),
+    svc: new McpTransportService(auth, tokens, oauth, addons, audit, registry, mfaPolicy),
     auth,
     tokens,
     oauth,

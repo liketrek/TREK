@@ -10,6 +10,7 @@ import { PluginGuardsModule } from '../../nest-rpc/plugin-guards.module';
 import { AddonsModule } from '../addons/addons.module';
 import { AppConfigModule } from '../app-config/app-config.module';
 import { EphemeralTokenModule } from '../auth-core/ephemeral-token.module';
+import { SecondFactorModule } from '../auth-core/second-factor.module';
 import { McpSharedModule } from '../mcp-shared/mcp-shared.module';
 import { PermissionsModule } from '../permissions/permissions.module';
 import { RealtimeModule } from '../realtime/realtime.module';
@@ -58,6 +59,8 @@ import { MulterModule } from '@nestjs/platform-express';
     MikroOrmModule.forFeature([TripFiles, FileLinks, Reservations, Places, DayAssignments, BudgetItems, Users, Trips]),
     // McpSharedModule feeds FilesMcp's RBAC guards; it is not @Global.
     EphemeralTokenModule,
+    // The download route authenticates itself, so it asks the require_mfa policy itself.
+    SecondFactorModule,
     PermissionsModule,
     AppConfigModule,
     RealtimeModule,

@@ -9,6 +9,7 @@ import { AddonsService } from '../addons/addons.service';
 import { AuditService } from '../audit/audit.service';
 import { getClientIp } from '../audit/client-ip';
 import { traceEntry } from '../audit/entry-trace.logger';
+import { MFA_REQUIRED_BODY, MfaPolicyService } from '../auth-core/mfa-policy.service';
 import { AuthService } from '../auth/auth.service';
 import { OauthService } from '../oauth/oauth.service';
 import { TokenService } from '../tokens/token.service';
@@ -149,6 +150,7 @@ export class McpTransportService {
     private readonly addons: AddonsService,
     private readonly audit: AuditService,
     private readonly registry: McpRegistryService,
+    private readonly mfaPolicy: MfaPolicyService,
   ) {}
 
   /**
@@ -209,6 +211,13 @@ export class McpTransportService {
       return;
     }
     const { user, scopes, clientId, isStaticToken } = tokenResult;
+
+    // Before the session lookup, so a session opened earlier stops too. Not a
+    // 401: a client would answer that by authorizing again, which cannot help.
+    if (await this.mfaPolicy.setupPending(user.id)) {
+      res.status(403).json(jsonRpcError(MFA_REQUIRED_BODY.error));
+      return;
+    }
 
     if (isRateLimited(user.id, clientId)) {
       res.status(429).json({ error: 'Too many requests. Please slow down.' });

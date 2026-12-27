@@ -18,9 +18,9 @@ import { OauthService } from '../../src/nest/oauth/oauth.service';
 import { setPluginMcpToolSource } from '../../src/plugin-mcp-tools';
 import { generateToken } from '../helpers/auth';
 import { countRows, deleteRows, findRow, findRows } from '../helpers/factories/rows';
-import { setAddonEnabled } from '../helpers/factories/settings';
+import { setAddonEnabled, setAppSetting } from '../helpers/factories/settings';
 import { makeMcpToken } from '../helpers/factories/tokens';
-import { makeUser } from '../helpers/factories/users';
+import { makeUser, makeUserWithMfa } from '../helpers/factories/users';
 import { resetDatabase } from '../helpers/reset-database';
 import { resetRateLimits } from '../helpers/test-db';
 import { MikroORM } from '@mikro-orm/core';
@@ -910,5 +910,50 @@ describe('MCP bearer-token verification runs inside the HTTP request context (Pl
     const after = (await findRow(orm, McpTokens, { id: tokenId }))?.last_used_at;
     expect(after).not.toBeNull();
     expect(after).not.toBe(before);
+  });
+});
+
+describe('MCP and the require_mfa policy', () => {
+  const init = (token: string, sessionId?: string) => {
+    const req = request(app)
+      .post('/mcp')
+      .set('Authorization', `Bearer ${token}`)
+      .set('Accept', 'application/json, text/event-stream');
+    if (sessionId) req.set('Mcp-Session-Id', sessionId);
+    return req.send({
+      jsonrpc: '2.0',
+      method: sessionId ? 'tools/list' : 'initialize',
+      id: 1,
+      params: sessionId
+        ? {}
+        : { protocolVersion: '2024-11-05', capabilities: {}, clientInfo: { name: 'test', version: '1' } },
+    });
+  };
+
+  it('MCP-MFA-001: an account without a second factor is refused with every kind of token, in an open session too', async () => {
+    await setAddonEnabled(orm, 'mcp', true);
+    const { user } = await makeUser(orm);
+    const web = generateToken(user.id);
+    const { rawToken } = await makeMcpToken(orm, user.id);
+    const { accessToken } = await mintOauthToken(user.id, MCP_AUDIENCE);
+    const opened = await init(web);
+    expect(opened.status).toBe(200);
+
+    await setAppSetting(orm, 'require_mfa', 'true');
+
+    const answers = await Promise.all([web, rawToken, accessToken].map((token) => init(token)));
+    expect(answers.map((res) => res.status)).toEqual([403, 403, 403]);
+    for (const res of answers) {
+      expect(res.body.error.message).toContain('Two-factor authentication is required');
+      expect(res.headers['www-authenticate']).toBeUndefined();
+    }
+    expect((await init(web, opened.headers['mcp-session-id'])).status).toBe(403);
+  });
+
+  it('MCP-MFA-002: an account with TOTP goes on working', async () => {
+    await setAddonEnabled(orm, 'mcp', true);
+    await setAppSetting(orm, 'require_mfa', 'true');
+    const { user } = await makeUserWithMfa(orm);
+    expect((await init(generateToken(user.id))).status).toBe(200);
   });
 });

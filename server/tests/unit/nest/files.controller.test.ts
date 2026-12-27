@@ -2,6 +2,7 @@ import type { AddonsService } from '../../../src/nest/addons/addons.service';
 import { REQUIRE_ADDON } from '../../../src/nest/addons/require-addon.decorator';
 import { TripAddonGuard } from '../../../src/nest/addons/trip-addon.guard';
 import { RuntimeEnvService } from '../../../src/nest/app-config/runtime-env.service';
+import type { MfaPolicyService } from '../../../src/nest/auth-core/mfa-policy.service';
 import { isDemoEmail } from '../../../src/nest/common/demo';
 import { DomainError } from '../../../src/nest/common/domain-error';
 import { FilesDownloadController } from '../../../src/nest/files/files-download.controller';
@@ -34,6 +35,7 @@ function fsvc(o: Partial<FilesService> = {}): FilesService {
 const storageStub = { put: vi.fn().mockResolvedValue(undefined) } as unknown as StorageService;
 
 /** Whether Documents applies to the trip: on, unless a test switches it off for its trip. */
+const noMfaPolicy = { setupPending: async () => false } as unknown as MfaPolicyService;
 const addonsOn = { isEnabledForTrip: vi.fn(async () => true) } as unknown as AddonsService;
 const addonsOff = { isEnabledForTrip: vi.fn(async () => false) } as unknown as AddonsService;
 
@@ -533,10 +535,27 @@ describe('FilesDownloadController', () => {
     const s = dsvc({
       authenticateDownload: vi.fn().mockRejectedValue(new DomainError(401, 'Authentication required')),
     });
-    expect(await rejected(new FilesDownloadController(s, dstor(), addonsOn).download(req, res, '5', '9'))).toEqual({
+    expect(
+      await rejected(new FilesDownloadController(s, dstor(), addonsOn, noMfaPolicy).download(req, res, '5', '9')),
+    ).toEqual({
       status: 401,
       body: { error: 'Authentication required' },
     });
+  });
+
+  it('refuses an account the require_mfa policy still holds back, before looking at the trip', async () => {
+    const s = dsvc();
+    const pending = { setupPending: vi.fn(async () => true) } as unknown as MfaPolicyService;
+    expect(
+      await rejected(new FilesDownloadController(s, dstor(), addonsOn, pending).download(req, res, '5', '9')),
+    ).toEqual({
+      status: 403,
+      body: {
+        error: 'Two-factor authentication is required. Complete setup in Settings.',
+        code: 'MFA_REQUIRED',
+      },
+    });
+    expect(s.verifyTripAccess).not.toHaveBeenCalled();
   });
 
   it('404 without trip access and 404 for an unknown file', async () => {
@@ -546,6 +565,7 @@ describe('FilesDownloadController', () => {
           dsvc({ verifyTripAccess: vi.fn().mockReturnValue(undefined) }),
           dstor(),
           addonsOn,
+          noMfaPolicy,
         ).download(req, res, '5', '9'),
       ),
     ).toEqual({ status: 404, body: { error: 'Trip not found' } });
@@ -555,6 +575,7 @@ describe('FilesDownloadController', () => {
           dsvc({ getFileById: vi.fn().mockReturnValue(undefined) }),
           dstor(),
           addonsOn,
+          noMfaPolicy,
         ).download(req, res, '5', '9'),
       ),
     ).toEqual({ status: 404, body: { error: 'File not found' } });
@@ -566,45 +587,45 @@ describe('FilesDownloadController', () => {
       isAttached: vi.fn().mockResolvedValue(false),
     } as Partial<FilesService>);
     const storage = dstor();
-    expect(await rejected(new FilesDownloadController(loose, storage, addonsOff).download(req, res, '5', '9'))).toEqual(
-      {
-        status: 404,
-        body: { error: 'Documents addon is not enabled' },
-      },
-    );
+    expect(
+      await rejected(new FilesDownloadController(loose, storage, addonsOff, noMfaPolicy).download(req, res, '5', '9')),
+    ).toEqual({
+      status: 404,
+      body: { error: 'Documents addon is not enabled' },
+    });
     expect(storage.sendToResponse).not.toHaveBeenCalled();
 
     const attached = dsvc({
       verifyTripAccess: vi.fn().mockReturnValue({ id: 5, user_id: 1 }),
       isAttached: vi.fn().mockResolvedValue(true),
     } as Partial<FilesService>);
-    await new FilesDownloadController(attached, storage, addonsOff).download(req, res, '5', '9');
+    await new FilesDownloadController(attached, storage, addonsOff, noMfaPolicy).download(req, res, '5', '9');
     expect(storage.sendToResponse).toHaveBeenCalled();
   });
 
   it('404 when the object is gone from storage', async () => {
     const storage = dstor({ exists: vi.fn().mockResolvedValue(false) });
-    expect(await rejected(new FilesDownloadController(dsvc(), storage, addonsOn).download(req, res, '5', '9'))).toEqual(
-      {
-        status: 404,
-        body: { error: 'File not found' },
-      },
-    );
+    expect(
+      await rejected(new FilesDownloadController(dsvc(), storage, addonsOn, noMfaPolicy).download(req, res, '5', '9')),
+    ).toEqual({
+      status: 404,
+      body: { error: 'File not found' },
+    });
   });
 
   it('404 when the stored name is an invalid key (exists rejects)', async () => {
     const storage = dstor({ exists: vi.fn().mockRejectedValue(new Error('invalid storage key')) });
-    expect(await rejected(new FilesDownloadController(dsvc(), storage, addonsOn).download(req, res, '5', '9'))).toEqual(
-      {
-        status: 404,
-        body: { error: 'File not found' },
-      },
-    );
+    expect(
+      await rejected(new FilesDownloadController(dsvc(), storage, addonsOn, noMfaPolicy).download(req, res, '5', '9')),
+    ).toEqual({
+      status: 404,
+      body: { error: 'File not found' },
+    });
   });
 
   it('streams a regular file through storage with no wallet headers', async () => {
     const storage = dstor();
-    await new FilesDownloadController(dsvc(), storage, addonsOn).download(req, res, '5', '9');
+    await new FilesDownloadController(dsvc(), storage, addonsOn, noMfaPolicy).download(req, res, '5', '9');
     expect(storage.exists).toHaveBeenCalledWith('files', 'x.pdf');
     expect(storage.sendToResponse).toHaveBeenCalledWith('files', 'x.pdf', res, undefined);
   });
@@ -612,7 +633,7 @@ describe('FilesDownloadController', () => {
   it('tolerates a stray prefixed row via basename(), same as the download controller', async () => {
     const storage = dstor();
     const s = dsvc({ getFileById: vi.fn().mockReturnValue({ filename: 'files/x.pdf', original_name: 'x.pdf' }) });
-    await new FilesDownloadController(s, storage, addonsOn).download(req, res, '5', '9');
+    await new FilesDownloadController(s, storage, addonsOn, noMfaPolicy).download(req, res, '5', '9');
     expect(storage.sendToResponse).toHaveBeenCalledWith('files', 'x.pdf', res, undefined);
   });
 
@@ -621,7 +642,7 @@ describe('FilesDownloadController', () => {
     const s = dsvc({
       getFileById: vi.fn().mockReturnValue({ filename: 'pass.pkpass', original_name: 'BoardingPass.pkpass' }),
     });
-    await new FilesDownloadController(s, storage, addonsOn).download(req, res, '5', '9');
+    await new FilesDownloadController(s, storage, addonsOn, noMfaPolicy).download(req, res, '5', '9');
     expect(storage.sendToResponse).toHaveBeenCalledWith('files', 'pass.pkpass', res, {
       contentType: 'application/vnd.apple.pkpass',
       disposition: 'inline; filename="BoardingPass.pkpass"',
@@ -633,7 +654,7 @@ describe('FilesDownloadController', () => {
     const s = dsvc({
       getFileById: vi.fn().mockReturnValue({ filename: 'passes.pkpasses', original_name: 'BoardingPasses.pkpasses' }),
     });
-    await new FilesDownloadController(s, storage, addonsOn).download(req, res, '5', '9');
+    await new FilesDownloadController(s, storage, addonsOn, noMfaPolicy).download(req, res, '5', '9');
     expect(storage.sendToResponse).toHaveBeenCalledWith('files', 'passes.pkpasses', res, {
       contentType: 'application/vnd.apple.pkpasses',
       disposition: 'inline; filename="BoardingPasses.pkpasses"',
@@ -643,7 +664,7 @@ describe('FilesDownloadController', () => {
   it('hands a saved mail (.eml) over as a download, never inline (#3349)', async () => {
     const storage = dstor();
     const s = dsvc({ getFileById: vi.fn().mockReturnValue({ filename: 'mail.eml', original_name: 'Booking.eml' }) });
-    await new FilesDownloadController(s, storage, addonsOn).download(req, res, '5', '9');
+    await new FilesDownloadController(s, storage, addonsOn, noMfaPolicy).download(req, res, '5', '9');
     expect(storage.sendToResponse).toHaveBeenCalledWith('files', 'mail.eml', res, {
       contentType: 'message/rfc822',
       disposition: 'attachment; filename="Booking.eml"',
@@ -653,7 +674,7 @@ describe('FilesDownloadController', () => {
   it('falls back to the stored basename when a .pkpass has no original name', async () => {
     const storage = dstor();
     const s = dsvc({ getFileById: vi.fn().mockReturnValue({ filename: 'pass.pkpass', original_name: null }) });
-    await new FilesDownloadController(s, storage, addonsOn).download(req, res, '5', '9');
+    await new FilesDownloadController(s, storage, addonsOn, noMfaPolicy).download(req, res, '5', '9');
     expect(storage.sendToResponse).toHaveBeenCalledWith('files', 'pass.pkpass', res, {
       contentType: 'application/vnd.apple.pkpass',
       disposition: 'inline; filename="pass.pkpass"',
@@ -668,7 +689,7 @@ describe('FilesDownloadController', () => {
     const s = dsvc({
       getFileById: vi.fn().mockReturnValue({ filename: 'pass.pkpass', original_name: '搭乗券.pkpass' }),
     });
-    await new FilesDownloadController(s, storage, addonsOn).download(req, res, '5', '9');
+    await new FilesDownloadController(s, storage, addonsOn, noMfaPolicy).download(req, res, '5', '9');
     expect(storage.sendToResponse).toHaveBeenCalledWith('files', 'pass.pkpass', res, {
       contentType: 'application/vnd.apple.pkpass',
       disposition: 'inline; filename="download.pkpass"; filename*=UTF-8\'\'%E6%90%AD%E4%B9%97%E5%88%B8.pkpass',

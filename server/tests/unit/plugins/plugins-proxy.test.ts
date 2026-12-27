@@ -3,6 +3,7 @@
  * routes are public), the whitelisted request view forwarded to the child, and
  * error/404 handling — all without a real fork (the runtime is faked).
  */
+import type { MfaPolicyService } from '../../../src/nest/auth-core/mfa-policy.service';
 import type { PluginRuntimeService } from '../../../src/nest/plugins/plugin-runtime.service';
 import { PluginsProxyController } from '../../../src/nest/plugins/plugins-proxy.controller';
 import type { EntityManager } from '@mikro-orm/core';
@@ -24,8 +25,9 @@ vi.mock('../../../src/nest/auth-core/jwt-verify', () => ({
 // fully mocked above, so `em.getRepository` never needs to return anything
 // meaningful; it just has to not throw when the controller calls it.
 const emStub = { getRepository: () => ({}) } as unknown as EntityManager;
-function ctrl(runtime: PluginRuntimeService): PluginsProxyController {
-  return new PluginsProxyController(runtime, emStub);
+function ctrl(runtime: PluginRuntimeService, mfaPending = false): PluginsProxyController {
+  const mfaPolicy = { setupPending: async () => mfaPending } as unknown as MfaPolicyService;
+  return new PluginsProxyController(runtime, emStub, mfaPolicy);
 }
 
 function fakeRes() {
@@ -122,6 +124,15 @@ describe('PluginsProxyController', () => {
       }),
       5,
     );
+  });
+
+  it('403 on an auth route while the require_mfa policy holds the account back', async () => {
+    const runtime = makeRuntime();
+    const res = fakeRes();
+    await ctrl(runtime, true).proxy('p', fakeReq('GET', '/status'), res as never);
+    expect(res.statusCode).toBe(403);
+    expect(res.body).toMatchObject({ code: 'MFA_REQUIRED' });
+    expect(runtime.invoke).not.toHaveBeenCalled();
   });
 
   it('maps role:admin to isAdmin:true in the forwarded user view', async () => {

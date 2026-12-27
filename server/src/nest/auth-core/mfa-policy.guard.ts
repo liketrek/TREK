@@ -1,14 +1,6 @@
-import { AppSettings } from '../../db/entities/AppSettings.entity';
-import { Users } from '../../db/entities/Users.entity';
-import type { AppSettingsRepository } from '../../db/repositories/AppSettings.repository';
-import type { UsersRepository } from '../../db/repositories/Users.repository';
 import type { User } from '../../types';
-import { RuntimeEnvService } from '../app-config/runtime-env.service';
-import { readAppSetting } from '../common/app-settings.registry';
-import { DEMO_EMAILS } from '../common/demo';
+import { MFA_REQUIRED_BODY, MfaPolicyService } from './mfa-policy.service';
 import { IS_PUBLIC } from './public.decorator';
-import { SecondFactorService } from './second-factor.service';
-import { InjectRepository } from '@mikro-orm/nestjs';
 import { CanActivate, ExecutionContext, HttpException, Injectable, SetMetadata } from '@nestjs/common';
 import { Reflector } from '@nestjs/core';
 
@@ -51,10 +43,7 @@ type MfaRequest = Request & { user?: User };
 @Injectable()
 export class MfaPolicyGuard implements CanActivate {
   constructor(
-    @InjectRepository(AppSettings) private readonly appSettings: AppSettingsRepository,
-    @InjectRepository(Users) private readonly users: UsersRepository,
-    private readonly secondFactor: SecondFactorService,
-    private readonly env: RuntimeEnvService,
+    private readonly policy: MfaPolicyService,
     private readonly reflector: Reflector,
   ) {}
 
@@ -69,33 +58,10 @@ export class MfaPolicyGuard implements CanActivate {
     // No session: whoever answers next decides, exactly as before.
     if (!user) return true;
 
-    const requireMfa = await readAppSetting(this.appSettings, 'require_mfa');
-    if (requireMfa !== 'true') return true;
-
-    if (this.env.isDemoMode() && user.email && DEMO_EMAILS.has(user.email)) return true;
-
-    const row = await this.users.getMfaEnabled(user.id);
-    if (!row) return true;
-
-    // A user-verified passkey is phishing-resistant and inherently two-factor, so
-    // owning at least one satisfies require_mfa exactly like TOTP does, as long
-    // as the account can sign in with it (SecondFactorService says when).
-    // (All stored passkeys were registered with userVerification required.)
-    // `=== 1`, not the legacy `row.mfa_enabled === 1 || row.mfa_enabled === true`:
-    // `mfa_enabled` is a SQLite INTEGER column, and `UsersRepository.getMfaEnabled`
-    // types it `number | null` — a JS `boolean` from this column never occurs
-    // through the ORM, so the `=== true` half was dead code (task-1-review.md F4).
-    if (row.mfa_enabled === 1) return true;
-    if (await this.secondFactor.passkeyCountsAsSecondFactor(user.id)) return true;
+    if (!(await this.policy.setupPending(user.id))) return true;
 
     if (this.reflector.getAllAndOverride(MFA_EXEMPT, [handler, controller])) return true;
 
-    throw new HttpException(
-      {
-        error: 'Two-factor authentication is required. Complete setup in Settings.',
-        code: 'MFA_REQUIRED',
-      },
-      403,
-    );
+    throw new HttpException(MFA_REQUIRED_BODY, 403);
   }
 }

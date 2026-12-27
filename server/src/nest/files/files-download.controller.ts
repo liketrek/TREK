@@ -1,6 +1,7 @@
 import { ADDON_IDS } from '../../addons';
 import { addonOffMessage } from '../addons/addons.constants';
 import { AddonsService } from '../addons/addons.service';
+import { MFA_REQUIRED_BODY, MfaPolicyService } from '../auth-core/mfa-policy.service';
 import { Public } from '../auth-core/public.decorator';
 import { contentDisposition } from '../common/content-disposition';
 import { StorageService } from '../storage/storage.service';
@@ -29,6 +30,7 @@ export class FilesDownloadController {
     private readonly files: FilesService,
     private readonly storage: StorageService,
     private readonly addons: AddonsService,
+    private readonly mfaPolicy: MfaPolicyService,
   ) {}
 
   // response-contract-exempt: streams the file through @Res(), there is no JSON body to check.
@@ -40,6 +42,7 @@ export class FilesDownloadController {
     @Param('id') id: string,
   ): Promise<void> {
     const auth = await this.files.authenticateDownload(req);
+    if (await this.mfaPolicy.setupPending(auth.userId)) throw new HttpException(MFA_REQUIRED_BODY, 403);
 
     const trip = await this.files.verifyTripAccess(tripId, auth.userId);
     if (!trip) {
