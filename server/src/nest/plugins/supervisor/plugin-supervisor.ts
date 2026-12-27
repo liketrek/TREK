@@ -890,22 +890,24 @@ export class PluginSupervisor {
     }
     const delay = Math.min(this.tuning.backoffCapMs, 1000 * 2 ** (recent.length - 1));
     this.hooks.onLog?.(sup.id, 'warn', `crashed (code=${code} sig=${signal}); restarting in ${delay}ms`);
-    // Cancel the previous activation deadline: a crash late in the activation budget
-    // leaves it armed, and if it fired during this backoff wait it would mark the entry
-    // 'error' and silently cancel the scheduled retry. (Clears the respawnTimer slot too,
-    // which we set immediately below.)
+    // Cancel the previous activation deadline: a crash late in the activation budget leaves it armed,
+    // and firing during this backoff wait it would mark the entry 'error' and silently cancel the
+    // scheduled retry. (Clears the respawnTimer slot too, which we set immediately below.)
     this.clearActivationTimer(sup);
     this.setStatus(sup, 'starting');
     sup.respawnTimer = setTimeout(() => {
-      // Identity + status check, not just presence: a disable + re-enable in the backoff
-      // window replaces `running[id]` with a NEW sup, so `running.has(id)` would still be
-      // true and this stale timer would respawn a GHOST child from the old entry. Only
-      // respawn when the entry is still THIS one and still awaiting its restart.
+      // Identity + status check, not just presence: a disable + re-enable in the backoff window
+      // puts a NEW sup under the id, and this stale timer would respawn a GHOST child from the old one.
       if (this.running.get(sup.id) !== sup || sup.status !== 'starting') return;
-      this.spawn(sup);
-      // A respawn needs the SAME activation deadline as a first activation — otherwise a
-      // plugin that hangs in onLoad after a crash sits in 'starting' forever, pegging a
-      // core and buffering events that never flush (the reaper ignores non-active).
+      try {
+        this.spawn(sup);
+      } catch (e) {
+        // Out of memory, fork() throws: one more crash, with its backoff and limit.
+        this.hooks.onLog?.(sup.id, 'error', `restart failed: ${e instanceof Error ? e.message : String(e)}`);
+        return this.onExit(sup, null, null);
+      }
+      // The SAME activation deadline as a first activation: otherwise a plugin that hangs in onLoad
+      // after a crash sits in 'starting' forever, pegging a core and buffering events that never flush.
       this.armActivationDeadline(sup);
     }, delay);
     sup.respawnTimer.unref?.();

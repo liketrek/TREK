@@ -146,6 +146,40 @@ describe('supervisor crash-restart does not leak cron tasks', () => {
   });
 });
 
+describe('supervisor restart whose fork throws', () => {
+  it('counts as another crash of that plugin, up to the auto-disable, and never leaves the timer', async () => {
+    vi.useFakeTimers();
+    try {
+      const dispose = vi.fn();
+      const onLog = vi.fn();
+      const onStatus = vi.fn();
+      const hostFor = (() => ({ dispose })) as unknown as ConstructorParameters<typeof PluginSupervisor>[0];
+      const s = new PluginSupervisor(hostFor, { onLog, onStatus }, { crashLimit: 3 });
+      const internals = s as unknown as { spawn(): void; onExit(sup: unknown, code: number, signal: null): void };
+      internals.spawn = vi.fn();
+      const activation = s.activate('p', new Set());
+      const outcome = expect(activation).rejects.toThrow('plugin crashed repeatedly');
+
+      internals.spawn = vi.fn(() => {
+        throw new Error('spawn ENOMEM');
+      });
+      internals.onExit(entry(s, 'p'), 1, null);
+      await vi.advanceTimersByTimeAsync(1000);
+      expect(onLog).toHaveBeenCalledWith('p', 'error', 'restart failed: spawn ENOMEM');
+      expect(s.statusOf('p')).toBe('starting'); // waiting for its next try
+
+      await vi.advanceTimersByTimeAsync(2000);
+      await outcome;
+      expect(internals.spawn).toHaveBeenCalledTimes(2);
+      expect(onStatus).toHaveBeenLastCalledWith('p', 'error', 'auto-disabled after 3 crashes');
+      expect(dispose).toHaveBeenCalledTimes(1);
+      await s.shutdownAll();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe('supervisor buffers events across a restart and replays on activation', () => {
   // A subscriber with a grant + one subscription, at an arbitrary status.
   const sub = (status: string) => ({
