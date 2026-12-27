@@ -584,6 +584,36 @@ describe('prefetchTilesForTrip — repeat runs', () => {
     expect(vi.mocked(fetch)).toHaveBeenCalled();
   });
 
+  it('goes on with a stored area once the window is larger than the one it was stored for', async () => {
+    const { innerWidth, innerHeight } = window;
+    const resize = (width: number, height: number) => Object.assign(window, { innerWidth: width, innerHeight: height });
+    const runs = async (width: number, height: number) => {
+      resize(width, height);
+      vi.mocked(fetch).mockClear();
+      await prefetchTilesForTrip(1, places, tmpl);
+      return vi.mocked(fetch).mock.calls.length > 0;
+    };
+    try {
+      expect(await runs(700, 1000)).toBe(true);
+      expect(await runs(700, 600)).toBe(false);
+      expect(await runs(1000, 700)).toBe(true);
+      expect(await runs(1000, 700)).toBe(false);
+      expect(await runs(1000, 900)).toBe(true);
+
+      // Turned while the tiles were on their way: neither way round is sure to be stored.
+      resize(1200, 700);
+      vi.mocked(fetch).mockImplementationOnce(async () => {
+        resize(700, 1200);
+        return { ok: true } as Response;
+      });
+      await prefetchTilesForTrip(1, places, tmpl);
+      expect(await runs(700, 1200)).toBe(true);
+      expect(await runs(700, 1200)).toBe(false);
+    } finally {
+      resize(innerWidth, innerHeight);
+    }
+  });
+
   it('runs anyway when forced (prepare for offline)', async () => {
     await prefetchTilesForTrip(1, places, tmpl);
     vi.mocked(fetch).mockClear();

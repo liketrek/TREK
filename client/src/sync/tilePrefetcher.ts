@@ -581,6 +581,7 @@ export async function prefetchTilesForTrip(
   const existing = await offlineDb.syncMeta.get(tripId)
   if (!isCurrent()) return
   if (!force && existing && tilesStored(existing, bbox, tilesKey)) return
+  const screen = mapSizePx()
 
   // The default basemap is a vector style, and walking a {z}/{x}/{y} template
   // over one would fetch nothing the map ever asks for. A user who configured
@@ -596,7 +597,7 @@ export async function prefetchTilesForTrip(
     const { tiles, complete: styleComplete } = OFFLINE_BASEMAPS.includes(template)
       ? { tiles: 0, complete: true }
       : await prefetchVectorForPlaces(places, template, cancelled)
-    await recordTiles(tripId, basemapStored && styleComplete ? bbox : null, tilesKey, isCurrent)
+    await recordTiles(tripId, basemapStored && styleComplete ? bbox : null, tilesKey, screen, isCurrent)
     if (tiles > 0) console.info(`[tilePrefetch] trip ${tripId}: cached ${tiles} vector tiles`)
     return
   }
@@ -627,7 +628,7 @@ export async function prefetchTilesForTrip(
     ? { fetched: 0, complete: true }
     : await runPrefetch(bbox, template, { minZoom: 0, maxZoom, cartoKey, isCurrent })
 
-  await recordTiles(tripId, basemapStored && raster.complete ? bbox : null, tilesKey, isCurrent)
+  await recordTiles(tripId, basemapStored && raster.complete ? bbox : null, tilesKey, screen, isCurrent)
 
   if (raster.fetched > 0) {
     console.info(`[tilePrefetch] trip ${tripId}: cached ${raster.fetched} tiles`)
@@ -637,6 +638,10 @@ export async function prefetchTilesForTrip(
 /** Whether an earlier run stored all tiles of this area with these options, recently enough to still have them. */
 function tilesStored(meta: SyncMeta, bbox: TileBbox, tilesKey: string): boolean {
   if (!meta.tilesBbox || !sameBbox(meta.tilesBbox, bbox) || meta.tilesKey !== tilesKey) return false
+  // A larger window opens on more of the map than the run went for (tileRange).
+  const [width, height] = meta.tilesScreen ?? [0, 0]
+  const screen = mapSizePx()
+  if (screen.width > width || screen.height > height) return false
   return Date.now() - (meta.tilesStoredAt ?? 0) < TILES_FRESH_MS
 }
 
@@ -645,16 +650,20 @@ async function recordTiles(
   tripId: number,
   bbox: TileBbox | null,
   tilesKey: string,
+  startedOn: { width: number; height: number },
   isCurrent: () => boolean,
 ): Promise<void> {
   if (!isCurrent()) return
   const meta = await offlineDb.syncMeta.get(tripId)
+  // A window turned or resized meanwhile counts with what both sizes share.
+  const screen = mapSizePx()
   if (meta && isCurrent()) {
     await upsertSyncMeta({
       ...meta,
       tilesBbox: bbox && [bbox.minLng, bbox.minLat, bbox.maxLng, bbox.maxLat],
       tilesKey,
       tilesStoredAt: Date.now(),
+      tilesScreen: [Math.min(screen.width, startedOn.width), Math.min(screen.height, startedOn.height)],
     })
   }
 }

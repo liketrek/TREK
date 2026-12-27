@@ -288,6 +288,8 @@ export interface SyncMeta {
   /** The basemap options `tilesBbox` was completely downloaded with, and when that run ended. */
   tilesKey?: string;
   tilesStoredAt?: number;
+  /** Width and height of the window that run widened the area to. */
+  tilesScreen?: [number, number];
 }
 
 export interface BlobCacheEntry {
