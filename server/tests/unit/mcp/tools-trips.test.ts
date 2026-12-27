@@ -1247,6 +1247,19 @@ describe('Trip writes, as REST makes them', () => {
     expect(await tripRow(trip.id)).toMatchObject({ title: 'After', is_archived: 1 });
   });
 
+  it('MCP-TRIPS-006: update_trip takes the route default as the trip lists it, 0/1, and as a boolean', async () => {
+    const { user } = await makeUser(orm);
+    const trip = await makeTrip(orm, user.id, { title: 'Faro' });
+    await withHarness(user.id, async (h) => {
+      const set = (route_excluded_by_default: boolean | number) =>
+        h.client.callTool({ name: 'update_trip', arguments: { tripId: trip.id, route_excluded_by_default } });
+      expect((await set(1)).isError).toBeFalsy();
+      expect((await tripRow(trip.id)).route_excluded_by_default).toBe(1);
+      expect((await set(false)).isError).toBeFalsy();
+      expect((await tripRow(trip.id)).route_excluded_by_default).toBe(0);
+    });
+  });
+
   it('MCP-TRIPS-005: update_trip sets the costs mode on budget_edit, as the route does (#1714)', async () => {
     const { user: owner } = await makeUser(orm);
     const { user: member } = await makeUser(orm);

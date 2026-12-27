@@ -321,7 +321,7 @@ export class TripsMcp {
       tags?: string[];
       add_tags?: string[];
       remove_tags?: string[];
-      route_excluded_by_default?: boolean;
+      route_excluded_by_default?: boolean | number;
     },
     ctx: McpContext,
   ) {

@@ -464,7 +464,7 @@ export class TripsService {
     // A stored trip is read as one of the two modes the column allows.
     const storedCostsMode = trip.costs_mode === TripsCostsMode.TOTALS ? TripsCostsMode.TOTALS : TripsCostsMode.SPLIT;
     const newCostsMode = costs_mode ?? storedCostsMode;
-    const newRouteOff = Number(data.route_excluded_by_default ?? trip.route_excluded_by_default);
+    const newRouteOff = (data.route_excluded_by_default ?? trip.route_excluded_by_default) ? 1 : 0;
     const oldReminder = (trip as any).reminder_days ?? 3;
     const newReminder = reminder_days !== undefined
       ? (Number(reminder_days) >= 0 && Number(reminder_days) <= 30 ? Number(reminder_days) : oldReminder)

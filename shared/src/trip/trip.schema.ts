@@ -161,7 +161,7 @@ export const tripUpdateRequestSchema = z.object({
   /** Costs as totals only or split between the travellers; needs `budget_edit`, not `trip_edit`. */
   costs_mode: tripCostsModeSchema.optional(),
   /** Whether a place added to a day from now on starts out of the day's route. */
-  route_excluded_by_default: z.boolean().optional(),
+  route_excluded_by_default: z.union([z.boolean(), z.number().int()]).optional(),
 });
 export type TripUpdateRequest = z.infer<typeof tripUpdateRequestSchema>;
 

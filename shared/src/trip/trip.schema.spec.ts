@@ -51,6 +51,14 @@ describe('tripUpdateRequestSchema', () => {
     expect(tripUpdateRequestSchema.safeParse({ is_archived: 1, cover_image: null }).success).toBe(true);
   });
 
+  it('takes the flags of a trip as they are answered, 0/1, and as booleans', () => {
+    for (const value of [0, 1, true, false]) {
+      expect(tripUpdateRequestSchema.safeParse({ is_archived: value }).success).toBe(true);
+      expect(tripUpdateRequestSchema.safeParse({ route_excluded_by_default: value }).success).toBe(true);
+    }
+    expect(tripUpdateRequestSchema.safeParse({ route_excluded_by_default: 'yes' }).success).toBe(false);
+  });
+
   it('bounds cover_image like a place image url: a replaced cover is queued for release', () => {
     expect(tripUpdateRequestSchema.safeParse({ cover_image: `/uploads/covers/${'a'.repeat(2000)}` }).success).toBe(
       true,

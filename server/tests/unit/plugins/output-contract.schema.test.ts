@@ -211,6 +211,14 @@ describe('the output contract drops only the withheld fields', () => {
 
   const idOf = (value: unknown): number => (value as { id: number }).id;
 
+  it('OUTCONTRACT-005 trips.update takes the trip trips.getById returned, with one field changed', async () => {
+    const trip = shapePluginOutput('trips.getById', await callHandler('trips.getById', { tripId })) as object;
+    expect(await callHandler('trips.update', { tripId, input: { ...trip, title: 'Read and written' } })).toMatchObject({
+      title: 'Read and written',
+      route_excluded_by_default: 0,
+    });
+  });
+
   it('OUTCONTRACT-001 the writes return every field they returned before, minus credentials', async () => {
     await callAndCheck('trips.update', { tripId, input: { title: 'Renamed' } });
     await callAndCheck('trips.create', { input: { title: 'Another trip' } });
