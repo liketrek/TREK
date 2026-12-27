@@ -1,4 +1,3 @@
-import { roadtripPreferencesRepo } from '../repo/roadtripPreferencesRepo'
 /**
  * Trip sync manager — seeds Dexie with trip data for offline use.
  *
@@ -12,8 +11,9 @@ import { roadtripPreferencesRepo } from '../repo/roadtripPreferencesRepo'
  *   - the network coming back or work-offline being lifted (syncTriggers)
  *   - Re-sync and switching a trip on in the offline settings
  */
-import { tripsApi, tagsApi, categoriesApi, toursApi } from '../api/client'
+import { apiClient, tripsApi, tagsApi, categoriesApi, toursApi } from '../api/client'
 import { tourVisitsApi } from '../api/tourVisits'
+import { tripAddonsApi } from '../api/tripAddons'
 import { tripTagsApi } from '../api/tripTags'
 import { cacheTourAnswer } from '../db/cacheTour'
 import { replaceTripVisits } from '../db/cacheTourVisits'
@@ -42,9 +42,10 @@ import { keepOfflineShellFresh } from '../native/offlineShell'
 import { isNativeIos } from '../native/platform'
 import { useSettingsStore } from '../store/settingsStore'
 import { useAddonStore } from '../store/addonStore'
-import { useTripAddonsStore } from '../store/tripAddonsStore'
+import { cachedTripAddons, tripAddonsRepo } from '../repo/tripAddonsRepo'
+import { tripAddonsEntry, useTripAddonsStore } from '../store/tripAddonsStore'
 import { tripAddonEnabled } from '../utils/tripAddons'
-import type { TripAddon } from '@trek/shared'
+import { roadtripPreferencesResponseSchema, tripAddonsResponseSchema, type TripAddon } from '@trek/shared'
 import type { Trip, Day, Place, PackingItem, TodoItem, BudgetItem, Reservation, TripFile, Accommodation, TripMember } from '../types'
 
 // ── Types ─────────────────────────────────────────────────────────────────────
@@ -193,21 +194,21 @@ async function syncTrip(tripId: number, isCurrent: () => boolean, always = false
   // optional caches below. Never fatal: without the list each addon follows the
   // instance switch, as it did before a trip could switch its own.
   if (!isCurrent()) return
-  const tripAddons = await readTripAddons(tripId)
+  const addonsRead = await isSettled(cacheTripAddons(tripId, isCurrent))
+  const tripAddons = await knownTripAddons(tripId)
   if (!isCurrent()) return
   const addonOn = (id: string) => tripAddonEnabled(tripAddons, id, useAddonStore.getState().isEnabled(id))
-  const settled = [tripAddons !== null]
+  const settled = [addonsRead]
 
   // Last, and never fatal. Driving settings belong to an optional addon: the
-  // route answers 404 when it is off, and the repo's own offline fallback throws
-  // a bare Error when there is no cached row yet, which is exactly the state a
-  // first sync is in. Ahead of the writes and rethrowing anything but a 404, it
-  // threw the whole downloaded bundle away for that trip while the run still
-  // reported it stored, so Settings said "N trips ready" over an empty database.
+  // route answers 404 when it is off. Ahead of the writes and rethrowing, a
+  // failed read threw the whole downloaded bundle away for that trip while the
+  // run still reported it stored, so Settings said "N trips ready" over an empty
+  // database.
   // Asked only while the addon is on, like the tours below: with it off, every
   // trip of a dashboard load spent a request on a 404.
   if (addonOn('roadtrip')) {
-    settled.push(await isSettled(roadtripPreferencesRepo.read(tripId)))
+    settled.push(await isSettled(cacheDrivingSettings(tripId, isCurrent)))
   }
 
   if (!isCurrent()) return
@@ -246,12 +247,35 @@ async function cacheTags(tripId: number, isCurrent: () => boolean): Promise<void
   if (isCurrent()) await cacheTripTags(tripId, tags)
 }
 
-/** The trip's addons, read and kept for offline use, and put in the store for the open views; null when unreadable. */
-async function readTripAddons(tripId: number): Promise<TripAddon[] | null> {
-  // Through load, so a push that lands while the read is on its way stays. An
-  // optional cache like the ones after it: a trip opened offline without a list
-  // shows the instance switches, until the next sync reads its own.
-  return useTripAddonsStore.getState().load(tripId)
+/** Read from the API itself, like the tags. */
+async function cacheDrivingSettings(tripId: number, isCurrent: () => boolean): Promise<void> {
+  const { data } = await apiClient.get(`/trips/${tripId}/roadtrip/preferences`)
+  const saved = roadtripPreferencesResponseSchema.parse(data)
+  if (isCurrent()) await offlineDb.roadtripPreferences.put(saved)
+}
+
+/**
+ * Reads the trip's addons from the API itself, like the tags, puts them in the
+ * store for the open views and keeps them for offline use. A list that reached
+ * the store meanwhile, by a push or an open view, stays. Answers false then, as
+ * that one may come from the device's older copy.
+ */
+async function cacheTripAddons(tripId: number, isCurrent: () => boolean): Promise<boolean> {
+  const before = heldTripAddons(tripId)
+  const { addons } = tripAddonsResponseSchema.parse(await tripAddonsApi.list(tripId))
+  if (!isCurrent() || heldTripAddons(tripId) !== before) return false
+  useTripAddonsStore.getState().publish(tripId, addons)
+  await tripAddonsRepo.remember(tripId, addons)
+  return heldTripAddons(tripId) === addons
+}
+
+function heldTripAddons(tripId: number): TripAddon[] | null {
+  return tripAddonsEntry(useTripAddonsStore.getState(), tripId)?.addons ?? null
+}
+
+/** The latest list this device has, from the store or its offline copy; null when it never read one. */
+async function knownTripAddons(tripId: number): Promise<TripAddon[] | null> {
+  return heldTripAddons(tripId) ?? cachedTripAddons(tripId)
 }
 
 /**

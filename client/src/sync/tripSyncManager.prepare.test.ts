@@ -457,5 +457,3 @@ describe('tripSyncManager.syncAll — background tile pass', () => {
     })
   })
 })
-
-vi.mock('../repo/roadtripPreferencesRepo', () => ({ roadtripPreferencesRepo: { read: vi.fn(async () => ({})) } }))
