@@ -33,6 +33,7 @@ import { prefetchPlacesForTrip } from './placePrefetcher'
 import { prefetchTilesForTrip } from './tilePrefetcher'
 import { isAuthed, trackSyncSession } from './authGate'
 import { mutationQueue } from './mutationQueue'
+import { isRetryableStatus } from './queuePolicy'
 import { isEffectivelyOffline } from './networkMode'
 import { getOfflinePrefs, isTripOfflineEnabled, isTripPinned, setTripOfflineEnabled, setTripPinned } from './offlinePrefs'
 import { keepOfflineShellFresh } from '../native/offlineShell'
@@ -121,22 +122,32 @@ function isVideo(file: TripFile): boolean {
 // Trips to download again once their own writes, queued during the last sync, were sent.
 const _leftOut = new Set<number>()
 
+/** Whether a failed download may work the next time: the server was not reached, was busy or broke down. */
+function mayWorkLater(err: unknown): boolean {
+  const status = (err as { response?: { status?: number } } | null)?.response?.status
+  return status === undefined || status >= 500 || isRetryableStatus(status)
+}
+
 const logFailedTrip = (tripId: number) => (err: unknown) => console.error(`[tripSync] failed for trip ${tripId}:`, err)
 
 /**
  * Fetch bundle + write all entities for one trip into Dexie. A stored trip with
  * queued writes is passed over unless `always` is set, and read again by
  * syncLeftOut once they were sent. Downloaded all the same, the rows those
- * writes changed stay as they are here (see replaceTripRows).
+ * writes changed stay as they are here (see replaceTripRows). A left out trip
+ * whose download fails on the way stays left out, so the next call tries again.
  */
 async function syncTrip(tripId: number, isCurrent: () => boolean, always = false): Promise<void> {
-  _leftOut.delete(tripId)
+  const wasLeftOut = _leftOut.delete(tripId)
   if (await mutationQueue.hasWaitingWrites(tripId)) {
     _leftOut.add(tripId)
     if (!always && (await offlineDb.syncMeta.get(tripId))) return
   }
   if (!isCurrent()) return
-  const bundle = await tripsApi.bundle(tripId) as TripBundle
+  const bundle = await (tripsApi.bundle(tripId) as Promise<TripBundle>).catch((err: unknown) => {
+    if (wasLeftOut && isCurrent() && mayWorkLater(err)) _leftOut.add(tripId)
+    throw err
+  })
 
   // Replace, not merge: deletions made elsewhere while this device was offline
   // reach the cache only through here, since the live events were missed.
@@ -392,11 +403,13 @@ export const tripSyncManager = {
     if (skipped) return skipped
     const isCurrent = trackSyncSession()
     _syncing = true
-    _leftOut.clear()
     try {
       const [{ trips }, archived] = await Promise.all([tripsApi.list() as Promise<{ trips: Trip[] }>, archivedTrips()])
       if (!isCurrent()) return signedOut
       const eligible = await reconcileTrips(trips, archived, isCurrent)
+      if (!isCurrent()) return signedOut
+      const kept = new Set(eligible.map(t => t.id))
+      for (const id of [..._leftOut]) if (!kept.has(id)) _leftOut.delete(id)
       const toSync = skipRecent ? await withoutRecentlySynced(eligible) : eligible
       if (!isCurrent()) return signedOut
 

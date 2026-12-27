@@ -146,6 +146,7 @@ afterEach(async () => {
   await settle();
   unregisterSyncTriggers();
   setAuthed(false);
+  vi.restoreAllMocks();
 });
 
 describe('a reconnect that leaves writes queued', () => {
@@ -247,6 +248,86 @@ describe('a reconnect that leaves writes queued', () => {
     await offlineDb.mutationQueue.toCollection().modify({ retryAfter: undefined });
     document.dispatchEvent(new Event('visibilitychange'));
     await vi.waitFor(async () => expect(await offlineDb.places.get(25)).toBeDefined());
+  });
+
+  it('FE-SYNC-QUEUED-011: tries a passed over trip again after its download or the trip list failed', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    openTrips = [];
+    setOnline(false);
+    await placeRepo.create(1, { name: 'Added offline' });
+    remote.places.push(buildPlace({ id: 25, name: 'From a friend', ...T }));
+    await goOnline();
+
+    writes = 'up';
+    await offlineDb.mutationQueue.toCollection().modify({ retryAfter: undefined });
+    const comeBack = async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+      await settle();
+    };
+    let asked = 0;
+    const answerOnce = (path: string, answer: () => Response) =>
+      server.use(
+        http.get(
+          path,
+          () => {
+            asked++;
+            return answer();
+          },
+          { once: true }
+        )
+      );
+    for (const answer of [
+      () => HttpResponse.error(),
+      () => new HttpResponse(null, { status: 502 }),
+      () => new HttpResponse(null, { status: 429 }),
+    ]) {
+      answerOnce('/api/trips/1/bundle', answer);
+      await comeBack();
+    }
+    expect(asked).toBe(3);
+
+    // A full sync that cannot read the trips does not forget it either.
+    answerOnce('/api/trips', () => new HttpResponse(null, { status: 502 }));
+    answerOnce('/api/trips', () => new HttpResponse(null, { status: 502 }));
+    await goOnline();
+    expect(await offlineDb.places.get(25)).toBeUndefined();
+
+    await comeBack();
+    expect(await offlineDb.places.get(25)).toBeDefined();
+  });
+
+  it('FE-SYNC-QUEUED-012: stops asking for a passed over trip the server refuses or no longer lists', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {});
+    openTrips = [];
+    const leaveOut = async () => {
+      writes = 'down';
+      setOnline(false);
+      await placeRepo.create(1, { name: 'Added offline' });
+      await goOnline();
+      writes = 'up';
+      await offlineDb.mutationQueue.toCollection().modify({ retryAfter: undefined });
+    };
+    let asked = 0;
+    const refuse = http.get('/api/trips/1/bundle', () => {
+      asked++;
+      return new HttpResponse(null, { status: 404 });
+    });
+    const comeBack = async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+      await settle();
+    };
+
+    await leaveOut();
+    server.use(refuse);
+    await comeBack();
+    await comeBack();
+    expect(asked).toBe(1);
+
+    await leaveOut();
+    server.use(http.get('/api/trips', () => HttpResponse.json({ trips: [] })));
+    await goOnline();
+    await comeBack();
+    expect(asked).toBe(1);
   });
 
   it('FE-SYNC-QUEUED-008: a trip opened again while writes wait keeps them and shows what others added', async () => {
