@@ -43,6 +43,7 @@ const admin: TranslationStrings = {
   'admin.editUser': 'Editar usuário',
   'admin.newPassword': 'Nova senha',
   'admin.newPasswordHint': 'Deixe em branco para manter a senha atual',
+  'admin.ownAccountHint': 'Você altera seu próprio e-mail e sua senha nas configurações, em Conta.',
   'admin.deleteUser':
     'Excluir o usuário "{name}"? A conta e todas as viagens e diários que ele possui serão excluídos permanentemente, inclusive as viagens compartilhadas com outros membros, que perderão o acesso. As viagens de outras pessoas permanecem.',
   'admin.deleteUserTitle': 'Excluir usuário',

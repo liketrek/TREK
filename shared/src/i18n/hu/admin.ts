@@ -43,6 +43,7 @@ const admin: TranslationStrings = {
   'admin.editUser': 'Felhasználó szerkesztése',
   'admin.newPassword': 'Új jelszó',
   'admin.newPasswordHint': 'Hagyd üresen a jelenlegi jelszó megtartásához',
+  'admin.ownAccountHint': 'A saját e-mail-címedet és jelszavadat a beállításokban, a Fiók alatt módosíthatod.',
   'admin.deleteUser':
     'Törlöd a(z) "{name}" felhasználót? A fiókja, valamint minden általa birtokolt utazás és napló véglegesen törlődik, azokat az utazásokat is beleértve, amelyeket más tagokkal osztott meg; ők elveszítik a hozzáférést. Mások utazásai megmaradnak.',
   'admin.deleteUserTitle': 'Felhasználó törlése',

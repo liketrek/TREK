@@ -48,6 +48,8 @@ A session ends when:
 | Recovery script `reset-admin.js` | Every session of the account it resets. |
 | Disabling two-factor authentication | Every other session; the one that proved the password and code stays. |
 | Admin clears a user's two-factor authentication (**Reset 2FA** in **Admin → Users**) | Every session of that user. |
+| Admin removes a user's passkeys (**Reset passkeys** in **Admin → Users**) | Every session of that user. |
+| Admin rotates the JWT secret | Every session of every user, with their open live connections and MCP sessions. |
 | Account deletion | Every session, with the account. |
 
 `GET /api/auth/sessions` lists the active sessions of your account, most recently used first, with when each started, when it was last used (refreshed at most every few minutes), when it expires, the browser's User-Agent at sign-in (cut to 256 characters) and which one is the current one. No IP address is stored. The settings screen does not show this list yet; the routes are there for it and for API clients. On a demo instance the shared demo account sees only its own session in the list and cannot end sessions (403), since its sessions are other visitors' browsers.

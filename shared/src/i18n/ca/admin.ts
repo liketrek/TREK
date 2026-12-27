@@ -44,6 +44,7 @@ const admin: TranslationStrings = {
   'admin.editUser': 'Editar usuari',
   'admin.newPassword': 'Contrasenya nova',
   'admin.newPasswordHint': 'Deixa-ho buit per mantenir la contrasenya actual',
+  'admin.ownAccountHint': 'El teu correu i la teva contrasenya es canvien a la configuració, a Compte.',
   'admin.deleteUser':
     "Vols eliminar l'usuari \"{name}\"? El seu compte i tots els viatges i diaris que té seran eliminats definitivament, també els viatges compartits amb altres membres, que en perdran l'accés. Els viatges d'altres persones es mantenen.",
   'admin.deleteUserTitle': 'Eliminar usuari',

@@ -40,6 +40,7 @@ const admin: TranslationStrings = {
   'admin.editUser': '编辑用户',
   'admin.newPassword': '新密码',
   'admin.newPasswordHint': '留空则保持当前密码',
+  'admin.ownAccountHint': '您自己的邮箱和密码请在设置的“账户”中更改。',
   'admin.deleteUser':
     '要删除用户“{name}”吗？其账号以及其拥有的所有行程和日志将被永久删除，包括与其他成员共享的行程，这些成员将失去访问权限。他人拥有的行程会保留。',
   'admin.deleteUserTitle': '删除用户',

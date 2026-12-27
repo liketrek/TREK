@@ -97,6 +97,7 @@ const admin: TranslationStrings = {
   'admin.editUser': 'Muuda kasutajat',
   'admin.newPassword': 'Uus parool',
   'admin.newPasswordHint': 'Praeguse parooli säilitamiseks jäta tühjaks',
+  'admin.ownAccountHint': 'Enda e-posti ja parooli saad muuta seadetes, jaotises Konto.',
   'admin.deleteUser':
     'Kas kustutada kasutaja "{name}"? Tema konto ning kõik tema reisid ja päevikud kustutatakse jäädavalt, sealhulgas teiste liikmetega jagatud reisid, mille juurdepääsu nad kaotavad. Teiste omanduses olevad reisid jäävad alles.',
   'admin.deleteUserTitle': 'Kustuta kasutaja',

@@ -96,6 +96,7 @@ const admin: TranslationStrings = {
   'admin.editUser': 'Kullanıcıyı Düzenle',
   'admin.newPassword': 'Yeni Şifre',
   'admin.newPasswordHint': 'Mevcut şifreyi korumak için boş bırakın',
+  'admin.ownAccountHint': 'Kendi e-postanı ve şifreni ayarlarda, Hesap bölümünde değiştirirsin.',
   'admin.deleteUser':
     '"{name}" kullanıcısı silinsin mi? Hesabı ile sahibi olduğu tüm geziler ve günlükler kalıcı olarak silinir; diğer üyelerle paylaşılan geziler de buna dahildir ve bu üyeler erişimi kaybeder. Başkalarına ait geziler kalır.',
   'admin.deleteUserTitle': 'Kullanıcıyı sil',

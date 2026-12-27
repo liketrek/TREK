@@ -44,6 +44,7 @@ const admin: TranslationStrings = {
   'admin.editUser': 'Benutzer bearbeiten',
   'admin.newPassword': 'Neues Passwort',
   'admin.newPasswordHint': 'Leer lassen, um das Passwort nicht zu ändern',
+  'admin.ownAccountHint': 'Deine eigene E-Mail und dein Passwort änderst du in den Einstellungen unter Konto.',
   'admin.deleteUser':
     'Benutzer "{name}" löschen? Das Konto sowie alle Reisen und Journale, die dem Benutzer gehören, werden endgültig gelöscht, auch Reisen, die mit anderen Mitgliedern geteilt sind; diese verlieren den Zugriff. Reisen anderer bleiben erhalten.',
   'admin.deleteUserTitle': 'Benutzer löschen',

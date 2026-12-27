@@ -104,7 +104,7 @@ export class AdminController {
     @Body() body: AdminUserUpdateDto,
     @Req() req: Request,
   ) {
-    const result = await this.admin.updateUser(id, body);
+    const result = await this.admin.updateUser(id, body, user.id);
     await this.audit.writeAudit({
       userId: user.id,
       action: 'admin.user_update',
@@ -132,7 +132,7 @@ export class AdminController {
 
   @Delete('users/:id/passkeys')
   async resetUserPasskeys(@CurrentUser() user: User, @Param('id') id: string, @Req() req: Request) {
-    const result = await this.admin.resetUserPasskeys(id);
+    const result = await this.admin.resetUserPasskeys(id, user.id);
     await this.audit.writeAudit({
       userId: user.id,
       action: 'admin.user_passkeys_reset',
@@ -601,7 +601,7 @@ export class AdminController {
   @Post('rotate-jwt-secret')
   @HttpCode(200)
   async rotateJwtSecret(@CurrentUser() user: User, @Req() req: Request) {
-    this.admin.rotateJwtSecret();
+    await this.admin.rotateJwtSecret();
     await this.audit.writeAudit({ userId: user.id, action: 'admin.rotate_jwt_secret', ip: getClientIp(req) });
     return { success: true };
   }

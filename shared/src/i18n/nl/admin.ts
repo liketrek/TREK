@@ -44,6 +44,7 @@ const admin: TranslationStrings = {
   'admin.editUser': 'Gebruiker bewerken',
   'admin.newPassword': 'Nieuw wachtwoord',
   'admin.newPasswordHint': 'Laat leeg om het huidige wachtwoord te behouden',
+  'admin.ownAccountHint': 'Je eigen e-mailadres en wachtwoord wijzig je in de instellingen, onder Account.',
   'admin.deleteUser':
     'Gebruiker "{name}" verwijderen? Het account en alle reizen en dagboeken van deze gebruiker worden definitief verwijderd, ook reizen die met andere leden zijn gedeeld; zij verliezen de toegang. Reizen van anderen blijven bestaan.',
   'admin.deleteUserTitle': 'Gebruiker verwijderen',

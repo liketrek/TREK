@@ -90,6 +90,7 @@ const admin: TranslationStrings = {
   'admin.editUser': '사용자 편집',
   'admin.newPassword': '새 비밀번호',
   'admin.newPasswordHint': '비워두면 현재 비밀번호 유지',
+  'admin.ownAccountHint': '본인의 이메일과 비밀번호는 설정의 계정에서 변경합니다.',
   'admin.deleteUser':
     '사용자 "{name}"을(를) 삭제할까요? 계정과 본인이 소유한 모든 여행 및 저널이 영구적으로 삭제되며, 다른 멤버와 공유 중인 여행도 포함되어 해당 멤버는 접근할 수 없게 됩니다. 다른 사람이 소유한 여행은 유지됩니다.',
   'admin.deleteUserTitle': '사용자 삭제',

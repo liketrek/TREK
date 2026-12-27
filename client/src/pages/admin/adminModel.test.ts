@@ -1,7 +1,16 @@
 // FE-ADMMODEL-001 to -005: the invite status both admin user views show; -010 to -012 the users list.
 import { describe, expect, it } from 'vitest';
+import { buildUser } from '../../../tests/helpers/factories';
 
-import { adminHelpId, formatLastActive, inviteMeta, inviteStatus, mergeSavedUser, type AdminUser } from './adminModel';
+import {
+  adminHelpId,
+  formatLastActive,
+  inviteMeta,
+  inviteStatus,
+  mergeSavedUser,
+  ownAccount,
+  type AdminUser,
+} from './adminModel';
 
 const NOW = new Date('2026-10-09T12:00:00Z');
 
@@ -113,5 +122,18 @@ describe('adminHelpId', () => {
     expect(adminHelpId('services')).toBe('admin-settings');
     expect(adminHelpId('users')).toBe('admin-users');
     expect(adminHelpId('no-such-tab')).toBe('admin');
+  });
+});
+
+describe('ownAccount', () => {
+  it('tells the own account from others, and leaves an account on SSO its fields', () => {
+    const me = buildUser({ id: 7 });
+    expect(ownAccount({ id: 7 }, me)).toEqual({ isSelf: true, ownInSettings: true });
+    expect(ownAccount({ id: 7 }, { ...me, oidc_issuer: 'https://idp' } as never)).toEqual({
+      isSelf: true,
+      ownInSettings: false,
+    });
+    expect(ownAccount({ id: 8 }, me)).toEqual({ isSelf: false, ownInSettings: false });
+    expect(ownAccount(null, null)).toEqual({ isSelf: false, ownInSettings: false });
   });
 });

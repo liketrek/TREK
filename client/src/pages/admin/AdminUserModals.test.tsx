@@ -2,9 +2,9 @@
 import { http, HttpResponse } from 'msw';
 import React from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { buildAdminHook, buildAdminUser, type AdminHook } from '../../../tests/helpers/mobileAdmin';
 import { server } from '../../../tests/helpers/msw/server';
 import { fireEvent, render, screen, waitFor } from '../../../tests/helpers/render';
-import { buildAdminHook, buildAdminUser, type AdminHook } from '../../../tests/helpers/mobileAdmin';
 import { resetAllStores } from '../../../tests/helpers/store';
 import { useTranslation } from '../../i18n';
 import type { UpdateInfo } from './adminModel';
@@ -188,6 +188,20 @@ describe('AdminUserModals', () => {
 
     fireEvent.click(screen.getByRole('button', { name: /^save$/i }));
     expect(admin.handleSaveUser).toHaveBeenCalledTimes(1);
+  });
+
+  it('FE-ADMMOD-011b: your own account changes email, password and passkeys in Settings, not here', () => {
+    renderModals({ ...editing, currentUser: alice });
+    expect(screen.getByDisplayValue('alice@example.com')).toBeDisabled();
+    expect(screen.getByText(/change your own email and password in settings/i)).toBeInTheDocument();
+    expect(screen.queryByText('Leave empty to keep current password')).not.toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /reset passkeys/i })).not.toBeInTheDocument();
+  });
+
+  it('FE-ADMMOD-011c: an admin on SSO keeps the own email and password fields', () => {
+    renderModals({ ...editing, currentUser: { ...alice, oidc_issuer: 'https://idp.example.com' } });
+    expect(screen.getByDisplayValue('alice@example.com')).toBeEnabled();
+    expect(screen.getByText('Leave empty to keep current password')).toBeInTheDocument();
   });
 
   it('FE-ADMMOD-012: resetting passkeys is skipped when the confirm is cancelled', async () => {

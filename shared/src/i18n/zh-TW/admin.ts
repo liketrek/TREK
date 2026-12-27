@@ -88,6 +88,7 @@ const admin: TranslationStrings = {
   'admin.editUser': '編輯使用者',
   'admin.newPassword': '新密碼',
   'admin.newPasswordHint': '留空則保持當前密碼',
+  'admin.ownAccountHint': '您自己的電子郵件和密碼請在設定的「帳戶」中變更。',
   'admin.deleteUser':
     '要刪除使用者「{name}」嗎？其帳號以及其擁有的所有行程與日誌將被永久刪除，包括與其他成員共享的行程，這些成員將失去存取權。他人擁有的行程會保留。',
   'admin.deleteUserTitle': '刪除使用者',

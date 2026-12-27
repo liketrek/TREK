@@ -44,6 +44,7 @@ const admin: TranslationStrings = {
   'admin.editUser': 'Editar usuario',
   'admin.newPassword': 'Nueva contraseña',
   'admin.newPasswordHint': 'Déjalo vacío para mantener la contraseña actual',
+  'admin.ownAccountHint': 'Tu propio correo y tu contraseña se cambian en Ajustes, en Cuenta.',
   'admin.deleteUser':
     '¿Eliminar al usuario "{name}"? Su cuenta y todos los viajes y diarios que posee se eliminarán de forma permanente, incluidos los viajes compartidos con otros miembros, que perderán el acceso. Los viajes de otras personas se conservan.',
   'admin.deleteUserTitle': 'Eliminar usuario',

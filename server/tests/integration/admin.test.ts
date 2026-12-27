@@ -39,6 +39,11 @@ import { VisitedCountries } from '../../src/db/entities/VisitedCountries.entity'
 import { VisitedRegions } from '../../src/db/entities/VisitedRegions.entity';
 import { oauthClientRef } from '../../src/db/repositories/_shared/oauth-client-ref';
 import { dbNow } from '../../src/db/types/db-timestamp.type';
+import { sessions as mcpSessions } from '../../src/mcp/sessionManager';
+import { consumeEphemeralToken, createEphemeralToken } from '../../src/nest/auth-core/ephemeral-tokens';
+import { withRequestContext } from '../../src/nest/database/request-context';
+import { RealtimeService } from '../../src/nest/realtime/realtime.service';
+import { SessionsService } from '../../src/nest/sessions/sessions.service';
 import { authCookie } from '../helpers/auth';
 import { makeBucketListItem, markCountryVisited } from '../helpers/factories/atlas';
 import { makeBudgetItem } from '../helpers/factories/budget';
@@ -62,7 +67,7 @@ import type { INestApplication } from '@nestjs/common';
 
 import type { Application } from 'express';
 import request from 'supertest';
-import { describe, it, expect, beforeAll, beforeEach, afterAll } from 'vitest';
+import { describe, it, expect, vi, beforeAll, beforeEach, afterAll } from 'vitest';
 
 let nestApp: INestApplication;
 let app: Application;
@@ -660,6 +665,65 @@ describe('JWT rotation', () => {
     const res = await request(app).post('/api/admin/rotate-jwt-secret').set('Cookie', authCookie(admin.id));
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
+  });
+
+  it('ADMIN-018b: the rotation ends every session, open socket, MCP session and one-time token', async () => {
+    const { user: admin } = await makeAdmin(orm);
+    const { user } = await makeUser(orm);
+    const sessionsSvc = nestApp.get(SessionsService);
+    await withRequestContext(orm, () => sessionsSvc.issue({ id: user.id, pv: 0 }));
+    const ticket = createEphemeralToken(user.id, 'ws');
+    expect(ticket).toBeTruthy();
+    const close = vi.spyOn(nestApp.get(RealtimeService), 'closeAllSockets');
+    const mcpSession = { userId: user.id, server: { close: vi.fn() }, transport: { close: vi.fn() } };
+    mcpSessions.set('rotated', mcpSession as never);
+
+    const res = await request(app).post('/api/admin/rotate-jwt-secret').set('Cookie', authCookie(admin.id));
+
+    expect(res.status).toBe(200);
+    expect(close).toHaveBeenCalled();
+    expect(mcpSessions.has('rotated')).toBe(false);
+    expect(consumeEphemeralToken(String(ticket), 'ws')).toBeNull();
+    expect(await withRequestContext(orm, () => sessionsSvc.list(user.id))).toEqual([]);
+    close.mockRestore();
+  });
+});
+
+describe('An admin and their own account', () => {
+  const edit = (admin: number, target: number, body: Record<string, unknown>) =>
+    request(app).put(`/api/admin/users/${target}`).set('Cookie', authCookie(admin)).send(body);
+
+  it('ADMIN-SELF-001: refuses the own password and a new own address, takes the rest of the form', async () => {
+    const { user: admin } = await makeAdmin(orm);
+    const refused = await Promise.all([
+      edit(admin.id, admin.id, { password: 'Stolen2026!x' }),
+      edit(admin.id, admin.id, { email: 'thief@example.test' }),
+    ]);
+    const answer = { status: 400, body: { error: 'Use Settings to change your own email or password' } };
+    expect(refused).toEqual([expect.objectContaining(answer), expect.objectContaining(answer)]);
+    // The dialog sends the address on every save.
+    expect((await edit(admin.id, admin.id, { username: 'renamed', email: admin.email, role: 'admin' })).status).toBe(
+      200,
+    );
+  });
+
+  it('ADMIN-SELF-002: an admin on SSO still sets a first password here', async () => {
+    const { user: admin } = await makeAdmin(orm);
+    await updateRows(orm, Users, { id: admin.id }, { oidc_sub: 'sub-admin' });
+    expect((await edit(admin.id, admin.id, { password: 'FirstOne2026!x' })).status).toBe(200);
+  });
+
+  it("ADMIN-SELF-003: resetting passkeys ends that user's sessions and is refused for the own account", async () => {
+    const { user: admin } = await makeAdmin(orm);
+    const { user } = await makeUser(orm);
+    const sessionsSvc = nestApp.get(SessionsService);
+    await withRequestContext(orm, () => sessionsSvc.issue({ id: user.id, pv: 0 }));
+
+    const own = await request(app).delete(`/api/admin/users/${admin.id}/passkeys`).set('Cookie', authCookie(admin.id));
+    expect(own.status).toBe(400);
+    const other = await request(app).delete(`/api/admin/users/${user.id}/passkeys`).set('Cookie', authCookie(admin.id));
+    expect(other.status).toBe(200);
+    expect(await withRequestContext(orm, () => sessionsSvc.list(user.id))).toEqual([]);
   });
 });
 

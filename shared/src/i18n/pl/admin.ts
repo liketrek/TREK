@@ -40,6 +40,7 @@ const admin: TranslationStrings = {
   'admin.editUser': 'Edytuj użytkownika',
   'admin.newPassword': 'Nowe hasło',
   'admin.newPasswordHint': 'Pozostaw puste, aby zachować obecne hasło',
+  'admin.ownAccountHint': 'Własny adres e-mail i hasło zmienisz w ustawieniach, w sekcji Konto.',
   'admin.deleteUser':
     'Usunąć użytkownika "{name}"? Jego konto oraz wszystkie należące do niego podróże i dzienniki zostaną trwale usunięte, także podróże udostępnione innym członkom, którzy utracą do nich dostęp. Podróże należące do innych osób pozostają.',
   'admin.deleteUserTitle': 'Usuń użytkownika',

@@ -64,6 +64,11 @@ export function consumeEphemeralTokenWithMeta(
   return { userId: entry.userId, pv: entry.pv, session: entry.session };
 }
 
+/** Drops every token not used yet, for when all sessions end at once. */
+export function clearEphemeralTokens(): void {
+  store.clear();
+}
+
 let cleanupInterval: ReturnType<typeof setInterval> | null = null;
 
 export function startTokenCleanup(): void {

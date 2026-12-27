@@ -92,6 +92,7 @@ const admin: TranslationStrings = {
   'admin.editUser': 'Chỉnh sửa người dùng',
   'admin.newPassword': 'Mật khẩu mới',
   'admin.newPasswordHint': 'Để trống để giữ mật khẩu hiện tại',
+  'admin.ownAccountHint': 'Bạn đổi email và mật khẩu của chính mình trong phần cài đặt, mục Tài khoản.',
   'admin.deleteUser':
     'Xóa người dùng "{name}"? Tài khoản và mọi chuyến đi, nhật ký do họ sở hữu sẽ bị xóa vĩnh viễn, kể cả các chuyến đi chia sẻ với thành viên khác, những người này sẽ mất quyền truy cập. Các chuyến đi do người khác sở hữu vẫn được giữ lại.',
   'admin.deleteUserTitle': 'Xóa người dùng',

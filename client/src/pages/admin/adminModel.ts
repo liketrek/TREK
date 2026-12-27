@@ -3,6 +3,7 @@ import { ADMIN_TAB_HELP } from '../../help/contexts/admin'
 import { getHelpContext } from '../../help/registry'
 import { readDateFormat } from '../../hooks/useDateFormat'
 import { formatDisplayDate } from '../../utils/dateFormat'
+import type { User, UserWithOidc } from '../../types'
 
 export interface AdminUser {
   id: number
@@ -25,6 +26,16 @@ export interface AdminUser {
  */
 export function mergeSavedUser(row: AdminUser, saved: Pick<AdminUser, 'username' | 'email' | 'role'>): AdminUser {
   return { ...row, username: saved.username, email: saved.email, role: saved.role }
+}
+
+/**
+ * Whether the edited user is the admin themselves. Your own email, password and
+ * passkeys change in Settings, which asks for the current password; an account
+ * on SSO has none to type, so it sets its email and first password here.
+ */
+export function ownAccount(edited: Pick<AdminUser, 'id'> | null, me: User | null) {
+  const isSelf = !!edited && edited.id === me?.id
+  return { isSelf, ownInSettings: isSelf && !(me as UserWithOidc).oidc_issuer }
 }
 
 /** When a user was last active, with the year once it is not this one. */

@@ -91,6 +91,7 @@ const admin: TranslationStrings = {
   'admin.editUser': 'Edit Pengguna',
   'admin.newPassword': 'Kata Sandi Baru',
   'admin.newPasswordHint': 'Kosongkan untuk mempertahankan kata sandi saat ini',
+  'admin.ownAccountHint': 'Email dan kata sandi Anda sendiri diubah di pengaturan, pada bagian Akun.',
   'admin.deleteUser':
     'Hapus pengguna "{name}"? Akunnya serta semua perjalanan dan jurnal miliknya akan dihapus permanen, termasuk perjalanan yang dibagikan dengan anggota lain, yang akan kehilangan akses. Perjalanan milik orang lain tetap ada.',
   'admin.deleteUserTitle': 'Hapus pengguna',

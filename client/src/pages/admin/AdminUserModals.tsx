@@ -1,4 +1,4 @@
-import { KeyRound,
+import {
   AlertTriangle,
   ArrowUpCircle,
   CheckCircle,
@@ -6,6 +6,8 @@ import { KeyRound,
   Eye,
   EyeOff,
   Fingerprint,
+  KeyRound,
+  type LucideIcon,
   RefreshCw,
   ShieldOff,
   Unlink,
@@ -14,9 +16,9 @@ import { KeyRound,
 } from 'lucide-react';
 import React, { useId } from 'react';
 import { useAdminUserActions } from '../../components/Admin/useAdminUserActions';
-import CustomSelect from '../../components/shared/CustomSelect';
+import { SETTINGS_BUTTON, SETTINGS_BUTTON_DANGER } from '../../components/Settings/settingsKit';
 import ConfirmDialog from '../../components/shared/ConfirmDialog';
-import { Tooltip } from '../../components/shared/Tooltip';
+import CustomSelect from '../../components/shared/CustomSelect';
 import {
   DialogButton,
   DialogFooter,
@@ -28,12 +30,13 @@ import {
   NEUTRAL_TINT,
   fs,
 } from '../../components/shared/DialogShell';
-import { EditorField, GRID_2, INPUT } from '../../components/shared/dialogParts';
-import { SETTINGS_BUTTON, SETTINGS_BUTTON_DANGER } from '../../components/Settings/settingsKit';
-import type { TranslationFn } from '../../types';
-import type { useAdmin } from './useAdmin';
 import PasswordChecklist from '../../components/shared/PasswordChecklist';
+import { Tooltip } from '../../components/shared/Tooltip';
+import { EditorField, GRID_2, INPUT } from '../../components/shared/dialogParts';
+import type { TranslationFn } from '../../types';
 import { NO_AUTOFILL } from '../../utils/noAutofill';
+import { ownAccount } from './adminModel';
+import type { useAdmin } from './useAdmin';
 
 interface AdminUserModalsProps {
   admin: ReturnType<typeof useAdmin>;
@@ -93,6 +96,33 @@ function PasswordInput({
   );
 }
 
+function ResetSection({
+  icon,
+  buttonIcon: ButtonIcon = icon,
+  label,
+  hint,
+  onReset,
+}: {
+  icon: LucideIcon;
+  buttonIcon?: LucideIcon;
+  label: string;
+  hint: string;
+  onReset: () => void;
+}) {
+  return (
+    <DialogSection icon={icon} label={label}>
+      <div className="flex flex-wrap items-center gap-3 rounded-[12px] border border-edge-faint bg-surface-secondary px-3.5 py-3">
+        <p className="m-0 min-w-0 flex-1 basis-52 leading-snug text-content-muted" style={fs(12, 'body')}>
+          {hint}
+        </p>
+        <button type="button" onClick={onReset} className={`${SETTINGS_BUTTON_DANGER} flex-none`}>
+          <ButtonIcon size={14} /> {label}
+        </button>
+      </div>
+    </DialogSection>
+  );
+}
+
 // The admin page's modal layer: create-user, edit-user, the "how to update"
 // popup and the rotate-JWT confirmation, all in the planner's dialog frame.
 // Pure layout around the useAdmin hook.
@@ -118,6 +148,7 @@ export default function AdminUserModals({ admin, t }: AdminUserModalsProps): Rea
     oidcConfigured,
   } = admin;
   const { rotateJwt, resetPasskeys, resetMfa, unlinkSso } = useAdminUserActions(admin, t);
+  const { isSelf, ownInSettings } = ownAccount(editingUser, currentUser);
   const [showCreatePw, setShowCreatePw] = React.useState(false);
   const [showEditPw, setShowEditPw] = React.useState(false);
   // The user whose passkeys wait for the admin's answer in the confirm dialog.
@@ -253,8 +284,13 @@ export default function AdminUserModals({ admin, t }: AdminUserModalsProps): Rea
                   {...NO_AUTOFILL}
                 />
               </EditorField>
-              <EditorField label={t('common.email')} htmlFor={`${editId}-email`}>
+              <EditorField
+                label={t('common.email')}
+                htmlFor={`${editId}-email`}
+                hint={ownInSettings ? t('admin.ownAccountHint') : undefined}
+              >
                 <input
+                  disabled={ownInSettings}
                   id={`${editId}-email`}
                   type="email"
                   value={editForm.email}
@@ -264,21 +300,23 @@ export default function AdminUserModals({ admin, t }: AdminUserModalsProps): Rea
                 />
               </EditorField>
             </div>
-            <EditorField
-              label={t('admin.newPassword')}
-              htmlFor={`${editId}-password`}
-              hint={t('admin.newPasswordHint')}
-            >
-              <PasswordInput
-                id={`${editId}-password`}
-                value={editForm.password}
-                onChange={(value) => setEditForm((f) => ({ ...f, password: value }))}
-                placeholder={t('admin.newPasswordPlaceholder')}
-                shown={showEditPw}
-                onToggle={() => setShowEditPw((v) => !v)}
-              />
-              <PasswordChecklist password={editForm.password.trim()} className="mt-2" />
-            </EditorField>
+            {!ownInSettings && (
+              <EditorField
+                label={t('admin.newPassword')}
+                htmlFor={`${editId}-password`}
+                hint={t('admin.newPasswordHint')}
+              >
+                <PasswordInput
+                  id={`${editId}-password`}
+                  value={editForm.password}
+                  onChange={(value) => setEditForm((f) => ({ ...f, password: value }))}
+                  placeholder={t('admin.newPasswordPlaceholder')}
+                  shown={showEditPw}
+                  onToggle={() => setShowEditPw((v) => !v)}
+                />
+                <PasswordChecklist password={editForm.password.trim()} className="mt-2" />
+              </EditorField>
+            )}
             <EditorField label={t('settings.role')}>
               <CustomSelect
                 value={editForm.role}
@@ -286,37 +324,22 @@ export default function AdminUserModals({ admin, t }: AdminUserModalsProps): Rea
                 options={roleOptions}
               />
             </EditorField>
-            <DialogSection icon={Fingerprint} label={t('admin.passkey.reset')}>
-              <div className="flex flex-wrap items-center gap-3 rounded-[12px] border border-edge-faint bg-surface-secondary px-3.5 py-3">
-                <p className="m-0 min-w-0 flex-1 basis-52 leading-snug text-content-muted" style={fs(12, 'body')}>
-                  {t('admin.passkey.resetHint')}
-                </p>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (editingUser) setPasskeyResetUser(editingUser);
-                  }}
-                  className={`${SETTINGS_BUTTON_DANGER} flex-none`}
-                >
-                  <Fingerprint size={14} /> {t('admin.passkey.reset')}
-                </button>
-              </div>
-            </DialogSection>
-            {editingUser && editingUser.id !== currentUser?.id && (
-              <DialogSection icon={KeyRound} label={t('admin.mfa.reset')}>
-                <div className="flex flex-wrap items-center gap-3 rounded-[12px] border border-edge-faint bg-surface-secondary px-3.5 py-3">
-                  <p className="m-0 min-w-0 flex-1 basis-52 leading-snug text-content-muted" style={fs(12, 'body')}>
-                    {t('admin.mfa.resetHint')}
-                  </p>
-                  <button
-                    type="button"
-                    onClick={() => setMfaResetUser(editingUser)}
-                    className={`${SETTINGS_BUTTON_DANGER} flex-none`}
-                  >
-                    <ShieldOff size={14} /> {t('admin.mfa.reset')}
-                  </button>
-                </div>
-              </DialogSection>
+            {!isSelf && (
+              <>
+                <ResetSection
+                  icon={Fingerprint}
+                  label={t('admin.passkey.reset')}
+                  hint={t('admin.passkey.resetHint')}
+                  onReset={() => setPasskeyResetUser(editingUser)}
+                />
+                <ResetSection
+                  icon={KeyRound}
+                  buttonIcon={ShieldOff}
+                  label={t('admin.mfa.reset')}
+                  hint={t('admin.mfa.resetHint')}
+                  onReset={() => setMfaResetUser(editingUser)}
+                />
+              </>
             )}
             <SsoUnlinkSection
               user={editingUser}
@@ -352,12 +375,7 @@ export default function AdminUserModals({ admin, t }: AdminUserModalsProps): Rea
         footer={
           <DialogFooter>
             {updateInfo?.release_url && (
-              <a
-                href={updateInfo.release_url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className={SETTINGS_BUTTON}
-              >
+              <a href={updateInfo.release_url} target="_blank" rel="noopener noreferrer" className={SETTINGS_BUTTON}>
                 <ExternalLink size={14} strokeWidth={2.1} className="flex-none" />
                 {t('admin.update.button')}
               </a>
@@ -486,7 +504,6 @@ docker run -d --name trek \\
         confirmLabel={t('admin.mfa.reset')}
         danger
       />
-
     </>
   );
 }
@@ -518,11 +535,7 @@ function SsoUnlinkSection({
           <p className="m-0 min-w-0 flex-1 basis-52 leading-snug text-content-muted" style={fs(12, 'body')}>
             {t('admin.sso.unlinkHint')}
           </p>
-          <button
-            type="button"
-            onClick={() => setAsking(true)}
-            className={`${SETTINGS_BUTTON_DANGER} flex-none`}
-          >
+          <button type="button" onClick={() => setAsking(true)} className={`${SETTINGS_BUTTON_DANGER} flex-none`}>
             <Unlink size={14} /> {t('admin.sso.unlink')}
           </button>
         </div>

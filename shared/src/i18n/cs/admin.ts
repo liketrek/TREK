@@ -47,6 +47,7 @@ const admin: TranslationStrings = {
   'admin.editUser': 'Upravit uživatele',
   'admin.newPassword': 'Nové heslo',
   'admin.newPasswordHint': 'Ponechte prázdné pro zachování současného hesla',
+  'admin.ownAccountHint': 'Vlastní e-mail a heslo změníte v nastavení v části Účet.',
   'admin.deleteUser':
     'Smazat uživatele "{name}"? Jeho účet a všechny cesty a deníky, které vlastní, budou trvale smazány, včetně cest sdílených s dalšími členy, kteří k nim ztratí přístup. Cesty vlastněné jinými zůstanou.',
   'admin.deleteUserTitle': 'Smazat uživatele',

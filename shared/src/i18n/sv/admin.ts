@@ -96,6 +96,7 @@ const admin: TranslationStrings = {
   'admin.editUser': 'Redigera anvädnare',
   'admin.newPassword': 'Nytt lösenord',
   'admin.newPasswordHint': 'Lämna fältet tomt för att behålla det nuvarande lösenordet',
+  'admin.ownAccountHint': 'Din egen e-post och ditt lösenord ändrar du i inställningarna, under Konto.',
   'admin.deleteUser':
     'Ta bort användaren "{name}"? Kontot och alla resor och journaler som användaren äger tas bort permanent, även resor som delas med andra medlemmar, som förlorar åtkomsten. Resor som ägs av andra finns kvar.',
   'admin.deleteUserTitle': 'Ta bort användare',

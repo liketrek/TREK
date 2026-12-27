@@ -97,6 +97,7 @@ const admin: TranslationStrings = {
   'admin.editUser': 'עריכת משתמש',
   'admin.newPassword': 'סיסמה חדשה',
   'admin.newPasswordHint': 'השאירו ריק כדי לשמור את הסיסמה הנוכחית',
+  'admin.ownAccountHint': 'את האימייל והסיסמה שלכם משנים בהגדרות, תחת חשבון.',
   'admin.deleteUser':
     'למחוק את המשתמש "{name}"? החשבון שלו וכל טיול ויומן מסע שבבעלותו יימחקו לצמיתות, כולל טיולים ששותפו עם חברים אחרים, שיאבדו אליהם גישה. טיולים שבבעלות אחרים נשארים.',
   'admin.deleteUserTitle': 'מחיקת משתמש',

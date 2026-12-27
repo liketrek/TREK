@@ -153,6 +153,11 @@ export class RealtimeService {
     closeSockets(4001, reason, userId);
   }
 
+  /** The same for everybody, once no session is valid any more (the JWT secret was rotated). */
+  closeAllSockets(reason: string): void {
+    closeSockets(4001, reason);
+  }
+
   /**
    * The same for one ended session: only the sockets opened under it, so the
    * account's other devices stay connected. A socket whose session is not

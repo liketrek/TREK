@@ -95,6 +95,7 @@ const admin: TranslationStrings = {
   'admin.editUser': 'Edit User',
   'admin.newPassword': 'New Password',
   'admin.newPasswordHint': 'Leave empty to keep current password',
+  'admin.ownAccountHint': 'You change your own email and password in Settings, under Account.',
   'admin.deleteUser':
     'Delete user "{name}"? Their account and every trip and journey they own will be permanently deleted, including trips shared with other members, who lose access to them. Trips owned by others stay.',
   'admin.deleteUserTitle': 'Delete user',

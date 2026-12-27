@@ -85,6 +85,7 @@ const admin: TranslationStrings = {
   'admin.editUser': 'ユーザーを編集',
   'admin.newPassword': '新しいパスワード',
   'admin.newPasswordHint': '空欄の場合は現在のパスワードを維持',
+  'admin.ownAccountHint': 'ご自身のメールアドレスとパスワードは、設定のアカウントで変更できます。',
   'admin.deleteUser':
     'ユーザー「{name}」を削除しますか？アカウントと、本人が所有するすべての旅行とジャーナルが完全に削除されます。他のメンバーと共有している旅行も含まれ、そのメンバーはアクセスできなくなります。他の人が所有する旅行は残ります。',
   'admin.deleteUserTitle': 'ユーザー削除',

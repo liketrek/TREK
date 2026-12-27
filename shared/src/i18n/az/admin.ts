@@ -99,6 +99,7 @@ const admin: TranslationStrings = {
   'admin.editUser': 'İstifadəçini redaktə et',
   'admin.newPassword': 'Yeni parol',
   'admin.newPasswordHint': 'Cari parolu saxlamaq üçün boş saxlayın',
+  'admin.ownAccountHint': 'Öz e-poçtunuzu və parolunuzu tənzimləmələrdə, Hesab bölməsində dəyişirsiniz.',
   'admin.deleteUser':
     '"{name}" istifadəçisi silinsin? Onun hesabı və sahib olduğu bütün səyahətlər və jurnallar, o cümlədən digər üzvlərlə paylaşılan səyahətlər həmişəlik silinəcək, həmin üzvlər onlara girişi itirəcək. Başqalarına məxsus səyahətlər qalır.',
   'admin.deleteUserTitle': 'İstifadəçini sil',

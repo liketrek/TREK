@@ -228,7 +228,11 @@ export class AdminService {
     };
   }
 
-  async updateUser(id: string, data: { username?: string; email?: string; role?: string; password?: string }) {
+  async updateUser(
+    id: string,
+    data: { username?: string; email?: string; role?: string; password?: string },
+    actingUserId: number,
+  ) {
     // toRowId, not Number(): '0x2' or '2e0' named user 2.
     const userId = toRowId(id);
     const username = typeof data.username === 'string' ? data.username.trim() : data.username;
@@ -246,6 +250,14 @@ export class AdminService {
     // silently mean "leave unchanged". Say so instead of pretending it worked.
     if (username === '') throw new DomainError(400, 'Username cannot be empty');
     if (email === '') throw new DomainError(400, 'Email cannot be empty');
+
+    const emailChanged = !!email && email.toLowerCase() !== user.email.toLowerCase();
+    // As in resetUserMfa: Settings asks for the current password, so a stolen
+    // admin session must not get around it here. An account linked to SSO has no
+    // password it could type there and gets no reset mail, so it keeps this way.
+    if (userId === actingUserId && !user.oidc_sub && (password || emailChanged)) {
+      throw new DomainError(400, 'Use Settings to change your own email or password');
+    }
 
     if (username && username !== user.username) {
       const conflict = await this.users.findIdByUsernameExactExcluding(username, userId);
@@ -275,7 +287,6 @@ export class AdminService {
     // An address the admin enters is one the admin vouches for, so an SSO sign-in
     // may link to it again. The edit dialog sends the email on every save, so only
     // a new address counts, not the unchanged one or the same one in another case.
-    const emailChanged = !!email && email.toLowerCase() !== user.email.toLowerCase();
     if (emailChanged) patch.email_self_asserted = 0;
     if (role) patch.role = role;
     if (password) {
@@ -370,10 +381,20 @@ export class AdminService {
     return { email: userToDel.email };
   }
 
-  async resetUserPasskeys(id: string) {
+  /**
+   * Clear another account's passkeys, which an admin does when one may be in the
+   * wrong hands: the sessions opened with them end as well. Never for the caller
+   * themselves, for the same reason as resetUserMfa.
+   */
+  async resetUserPasskeys(id: string, actingUserId: number) {
     const userId = toRowId(id);
     if (userId === null) throw new DomainError(404, 'User not found');
-    return this.passkeys.adminResetPasskeys(userId);
+    if (userId === actingUserId) throw new DomainError(400, 'Use Settings to remove your own passkeys');
+    return this.uow.transactional(async () => {
+      const result = await this.passkeys.adminResetPasskeys(userId);
+      await this.sessions.revokeAll(userId);
+      return result;
+    });
   }
 
   /**
@@ -852,7 +873,11 @@ export class AdminService {
 
   // ── JWT Rotation ───────────────────────────────────────────────────────────
 
-  rotateJwtSecret(): void {
+  /**
+   * Signs everybody out. Later requests fail on the new secret; what was opened
+   * under the old one (sockets, MCP sessions) is ended with it.
+   */
+  async rotateJwtSecret(): Promise<void> {
     const newSecret = crypto.randomBytes(32).toString('hex');
     const { dataDir, jwtSecretFile: secretFile } = this.dataPaths;
     try {
@@ -862,6 +887,8 @@ export class AdminService {
       throw new DomainError(500, 'Failed to persist new JWT secret to disk');
     }
     updateJwtSecret(newSecret);
+    invalidateMcpSessions();
+    await this.sessions.revokeEveryone();
   }
 
   invalidateMcpSessions() {

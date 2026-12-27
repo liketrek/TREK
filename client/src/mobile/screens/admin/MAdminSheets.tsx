@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { AlertTriangle, CheckCircle, ExternalLink, Fingerprint, ShieldOff, Trash2, Unlink, UserPlus, UserCog, Download, KeyRound, RotateCcw } from 'lucide-react'
 import { useAdminUserActions } from '../../../components/Admin/useAdminUserActions'
 import type { TranslationFn } from '../../../types'
+import { ownAccount } from '../../../pages/admin/adminModel'
 import type { useAdmin } from '../../../pages/admin/useAdmin'
 import MSheet from '../../components/MSheet'
 import MSegmented from '../../components/MSegmented'
@@ -28,12 +29,13 @@ docker run -d --name trek \\
 // and delete), the "how to update" instructions and the rotate-JWT confirm.
 export default function MAdminSheets({ admin, t }: MAdminSheetsProps) {
   const {
-    editingUser, setEditingUser, editForm, setEditForm,
+    currentUser, editingUser, setEditingUser, editForm, setEditForm,
     showCreateUser, setShowCreateUser, createForm, setCreateForm,
     updateInfo, showUpdateModal, setShowUpdateModal,
     showRotateJwtModal, setShowRotateJwtModal, rotatingJwt,
     handleCreateUser, handleSaveUser,
   } = admin
+  const { ownInSettings } = ownAccount(editingUser, currentUser)
 
   const roleOptions = [
     { value: 'user', label: t('settings.roleUser') },
@@ -125,22 +127,25 @@ export default function MAdminSheets({ admin, t }: MAdminSheetsProps) {
                   {...NO_AUTOFILL}
                 />
               </MAdminField>
-              <MAdminField label={t('common.email')}>
+              <MAdminField label={t('common.email')} hint={ownInSettings ? t('admin.ownAccountHint') : undefined}>
                 <MAdminInput
                   type="email"
+                  disabled={ownInSettings}
                   value={editForm.email}
                   onChange={(e) => setEditForm((f) => ({ ...f, email: e.target.value }))}
                   {...NO_AUTOFILL}
                 />
               </MAdminField>
-              <MAdminField label={t('admin.newPassword')} hint={t('admin.newPasswordHint')}>
-                <MAdminSecretInput
-                  value={editForm.password}
-                  onChange={(e) => setEditForm((f) => ({ ...f, password: e.target.value }))}
-                  placeholder={t('admin.newPasswordPlaceholder')}
-                  autoComplete="new-password"
-                />
-              </MAdminField>
+              {!ownInSettings && (
+                <MAdminField label={t('admin.newPassword')} hint={t('admin.newPasswordHint')}>
+                  <MAdminSecretInput
+                    value={editForm.password}
+                    onChange={(e) => setEditForm((f) => ({ ...f, password: e.target.value }))}
+                    placeholder={t('admin.newPasswordPlaceholder')}
+                    autoComplete="new-password"
+                  />
+                </MAdminField>
+              )}
               <MAdminField label={t('settings.role')}>
                 <MSegmented
                   options={roleOptions}
@@ -251,6 +256,7 @@ export default function MAdminSheets({ admin, t }: MAdminSheetsProps) {
 function MUserDangerActions({ admin, t, user }: { admin: MAdminSheetsProps['admin']; t: TranslationFn; user: NonNullable<MAdminSheetsProps['admin']['editingUser']> }) {
   const { currentUser, setEditingUser, handleDeleteUser, oidcConfigured } = admin
   const editingUser = user
+  const { isSelf } = ownAccount(user, currentUser)
   const [showResetPasskeys, setShowResetPasskeys] = useState(false)
   const [resettingPk, setResettingPk] = useState(false)
   const [showResetMfa, setShowResetMfa] = useState(false)
@@ -271,15 +277,19 @@ function MUserDangerActions({ admin, t, user }: { admin: MAdminSheetsProps['admi
   return (
     <>
       <div className="border-t border-[color:var(--m-rowbr)] pt-3">
-        <p className="mb-2 font-geist text-[0.625rem] leading-relaxed text-m-muted">
-          {t('admin.passkey.resetHint')}
-        </p>
+        {!isSelf && (
+          <p className="mb-2 font-geist text-[0.625rem] leading-relaxed text-m-muted">
+            {t('admin.passkey.resetHint')}
+          </p>
+        )}
         <div className="flex flex-wrap gap-2">
-          <MAdminButton variant="ghost" className="text-[color:var(--m-st-danger)]" onClick={() => setShowResetPasskeys(true)}>
-            <Fingerprint size={12} strokeWidth={2.2} />
-            {t('admin.passkey.reset')}
-          </MAdminButton>
-          {editingUser.id !== currentUser?.id && (
+          {!isSelf && (
+            <MAdminButton variant="ghost" className="text-[color:var(--m-st-danger)]" onClick={() => setShowResetPasskeys(true)}>
+              <Fingerprint size={12} strokeWidth={2.2} />
+              {t('admin.passkey.reset')}
+            </MAdminButton>
+          )}
+          {!isSelf && (
             <MAdminButton variant="ghost" className="text-[color:var(--m-st-danger)]" onClick={() => setShowResetMfa(true)}>
               <ShieldOff size={12} strokeWidth={2.2} />
               {t('admin.mfa.reset')}

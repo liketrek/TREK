@@ -1482,8 +1482,6 @@
   "src/pages/admin/AdminSettingsTab.tsx",
   "src/pages/admin/AdminStatCard.tsx",
   "src/pages/admin/AdminUpdateBanner.tsx",
-  "src/pages/admin/AdminUserModals.test.tsx",
-  "src/pages/admin/AdminUserModals.tsx",
   "src/pages/admin/AdminUsersTab.test.tsx",
   "src/pages/admin/AdminUsersTab.tsx",
   "src/pages/admin/GoogleOptions.tsx",

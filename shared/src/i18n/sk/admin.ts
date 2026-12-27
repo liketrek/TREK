@@ -99,6 +99,7 @@ const admin: TranslationStrings = {
   'admin.editUser': 'Upraviť používateľa',
   'admin.newPassword': 'Nové heslo',
   'admin.newPasswordHint': 'Ponechajte prázdne pre zachovanie súčasného hesla',
+  'admin.ownAccountHint': 'Vlastný e-mail a heslo zmeníte v nastaveniach v časti Účet.',
   'admin.deleteUser':
     'Odstrániť používateľa "{name}"? Jeho účet a všetky cesty a denníky, ktoré vlastní, sa natrvalo odstránia, vrátane ciest zdieľaných s ďalšími členmi, ktorí k nim stratia prístup. Cesty vlastnené inými zostanú.',
   'admin.deleteUserTitle': 'Odstrániť používateľa',

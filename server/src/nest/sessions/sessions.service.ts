@@ -2,6 +2,7 @@ import { JWT_SECRET, SESSION_DURATION_SECONDS, SESSION_DURATION_REMEMBER_SECONDS
 import { UserSessions } from '../../db/entities/UserSessions.entity';
 import type { UserSessionsRepository } from '../../db/repositories/UserSessions.repository';
 import { dbNow } from '../../db/types';
+import { clearEphemeralTokens } from '../auth-core/ephemeral-tokens';
 import { RealtimeService } from '../realtime/realtime.service';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { Injectable } from '@nestjs/common';
@@ -232,6 +233,17 @@ export class SessionsService {
     const revoked = await this.sessions.revokeAllForUser(userId, dbNow(), exceptId);
     if (revoked > 0) this.realtime.closeUserSockets(userId, 'Session ended');
     return revoked;
+  }
+
+  /**
+   * End every session of every account, once the secret they were signed with
+   * is gone. The one-time tokens minted from them go first, or one of them
+   * could still open a socket after the open ones were closed.
+   */
+  async revokeEveryone(): Promise<void> {
+    clearEphemeralTokens();
+    this.realtime.closeAllSockets('Session ended');
+    await this.sessions.revokeEveryone(dbNow());
   }
 
   /**

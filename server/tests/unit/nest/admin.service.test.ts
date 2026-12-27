@@ -241,7 +241,8 @@ beforeAll(async () => {
 // exactly as they did before the fold.
 const listUsers = () => svc.listUsers();
 const svcCreateUser = (d: Parameters<AdminService['createUser']>[0]) => asLegacyResult(svc.createUser(d));
-const updateUser = (id: string, d: Parameters<AdminService['updateUser']>[1]) => asLegacyResult(svc.updateUser(id, d));
+const updateUser = (id: string, d: Parameters<AdminService['updateUser']>[1]) =>
+  asLegacyResult(svc.updateUser(id, d, 0));
 const deleteUser = (id: string, actingId: number) => asLegacyResult(svc.deleteUser(id, actingId));
 const getStats = () => svc.getStats();
 const getPermissions = () => svc.getPermissions();

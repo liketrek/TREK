@@ -176,6 +176,11 @@ export class UserSessionsRepository extends TrekRepository<UserSessions> {
     );
   }
 
+  /** `UPDATE user_sessions SET revoked_at = ? WHERE revoked_at IS NULL`: every session of every account. */
+  async revokeEveryone(now: string): Promise<number> {
+    return await this.nativeUpdate({ revoked_at: null }, { revoked_at: now });
+  }
+
   /**
    * A back-channel logout naming the provider's session:
    * `UPDATE user_sessions SET revoked_at = ? WHERE oidc_sid = ? AND revoked_at IS NULL

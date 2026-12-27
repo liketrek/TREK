@@ -43,6 +43,7 @@ const admin: TranslationStrings = {
   'admin.editUser': "Modifier l'utilisateur",
   'admin.newPassword': 'Nouveau mot de passe',
   'admin.newPasswordHint': 'Laissez vide pour conserver le mot de passe actuel',
+  'admin.ownAccountHint': 'Vous modifiez votre propre e-mail et votre mot de passe dans les paramètres, sous Compte.',
   'admin.deleteUser':
     "Supprimer l'utilisateur \"{name}\" ? Son compte ainsi que tous les voyages et journaux dont il est propriétaire seront définitivement supprimés, y compris les voyages partagés avec d'autres membres, qui en perdront l'accès. Les voyages appartenant à d'autres restent.",
   'admin.deleteUserTitle': "Supprimer l'utilisateur",
