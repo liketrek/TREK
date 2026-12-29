@@ -30,7 +30,7 @@ export function StudioMenu({ role, children }: { role: 'menu' | 'listbox'; child
   }, []);
 
   return (
-    <div ref={ref} className="st-menu" role={role} style={{ overflowY: 'auto' }}>
+    <div ref={ref} className="st-menu [&>*]:shrink-0" role={role} style={{ overflowY: 'auto' }}>
       {children}
     </div>
   );
