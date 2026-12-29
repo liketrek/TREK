@@ -2474,31 +2474,33 @@ const DayPlanSidebar = React.memo(function DayPlanSidebar(props: DayPlanSidebarP
                   {showRouteTools && (
                     <div data-dp="route-tools" className="mt-1 flex flex-col gap-2 border-t border-edge-faint px-1 pb-0.5 pt-2 [container-type:inline-size]">
                       <div className="trek-desktop-panel flex flex-wrap items-center gap-2">
-                        <button type="button"
-                          onClick={() => {
-                            if (showRouteToolsWhenExpanded) {
-                              // Mobile: toggle this day's inline leg distances in place.
-                              // Selecting the day would close the sheet, so we don't — the
-                              // distances between places appear right here instead (#1374).
-                              setExpandedRouteDayIds(prev => {
-                                const next = new Set(prev)
-                                next.has(day.id) ? next.delete(day.id) : next.add(day.id)
-                                return next
-                              })
-                            } else {
-                              // Desktop: the tools only render for the selected day, so the
-                              // toggle always applies to it.
-                              onToggleRoute?.()
-                            }
-                          }}
-                          aria-label={t('dayplan.route')}
-                          aria-pressed={routeActive}
-                          className={`inline-flex h-8 flex-none items-center justify-center gap-1.5 rounded-[10px] px-3 font-semibold transition-colors [@container(max-width:340px)]:w-8 [@container(max-width:340px)]:px-0 ${routeActive ? 'bg-accent text-accent-text' : `${ROUTE_TOOL} text-content-secondary hover:text-content`}`}
-                          style={fs(12, 'body')}
-                        >
-                          <RouteIcon size={14} strokeWidth={2} />
-                          <span className="whitespace-nowrap [@container(max-width:340px)]:hidden">{t('dayplan.route')}</span>
-                        </button>
+                        <Tooltip label={t('dayplan.route')} placement="top">
+                          <button type="button"
+                            onClick={() => {
+                              if (showRouteToolsWhenExpanded) {
+                                // Mobile: toggle this day's inline leg distances in place.
+                                // Selecting the day would close the sheet, so we don't — the
+                                // distances between places appear right here instead (#1374).
+                                setExpandedRouteDayIds(prev => {
+                                  const next = new Set(prev)
+                                  next.has(day.id) ? next.delete(day.id) : next.add(day.id)
+                                  return next
+                                })
+                              } else {
+                                // Desktop: the tools only render for the selected day, so the
+                                // toggle always applies to it.
+                                onToggleRoute?.()
+                              }
+                            }}
+                            aria-label={t('dayplan.route')}
+                            aria-pressed={routeActive}
+                            className={`inline-flex h-8 flex-none items-center justify-center gap-1.5 rounded-[10px] px-3 font-semibold transition-colors [@container(max-width:340px)]:w-8 [@container(max-width:340px)]:px-0 ${routeActive ? 'bg-accent text-accent-text' : `${ROUTE_TOOL} text-content-secondary hover:text-content`}`}
+                            style={fs(12, 'body')}
+                          >
+                            <RouteIcon size={14} strokeWidth={2} />
+                            <span className="whitespace-nowrap [@container(max-width:340px)]:hidden">{t('dayplan.route')}</span>
+                          </button>
+                        </Tooltip>
                         {/* The day's travel mode as one segmented control. */}
                         <div role="group" aria-label={t('dayplan.route')}
                           className={`inline-flex h-8 flex-none items-center gap-1 rounded-[10px] px-1 ${ROUTE_TOOL}`}>
