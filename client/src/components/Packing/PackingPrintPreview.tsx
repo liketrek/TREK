@@ -2,6 +2,7 @@ import { useId, useRef } from 'react'
 import { Printer } from 'lucide-react'
 import { DialogButton, DialogFooter, DialogHeader, DialogShell, DialogTile, FooterSpacer, NEUTRAL_TINT } from '../shared/DialogShell'
 import { useTranslation } from '../../i18n'
+import { printFrame } from '../../native/printing'
 
 interface PackingPrintPreviewProps {
   /** The page to print; the preview is closed while this is null. */
@@ -42,7 +43,7 @@ export default function PackingPrintPreview({ html, title, onClose }: PackingPri
           <DialogButton onClick={onClose}>{t('common.close')}</DialogButton>
           <DialogButton
             variant="primary"
-            onClick={() => frameRef.current?.contentWindow?.print()}
+            onClick={() => { if (frameRef.current) printFrame(frameRef.current, t) }}
             icon={<Printer size={15} strokeWidth={2.2} />}
           >
             {t('packing.exportPrint')}

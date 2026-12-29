@@ -398,14 +398,17 @@ function TripPlannerPageDesktop(): React.ReactElement | null {
                   onCreatePlaceForDay={can('place_edit', trip) ? (dayId) => { setEditingPlace(null); setPlaceFormDayId(dayId); setShowPlaceForm(true) } : undefined}
                 />
                 )}
-                {!leftHidden && (
-                  <PanelResizeHandle side="left" width={leftWidth} min={resizeMin} max={resizeMaxLeft} onStart={startResizeLeft} onNudge={nudgeLeft} />
-                )}
               </div>
+              {!leftHidden && (
+                <PanelResizeHandle side="left" width={leftWidth} min={resizeMin} max={resizeMaxLeft} onStart={startResizeLeft} onNudge={nudgeLeft} />
+              )}
             </div>
 
             <div className="hidden md:block" style={{ position: 'absolute', right: 10, top: 10, bottom: 10, zIndex: 20 }}>
               <PanelTab side="right" hidden={rightHidden} label={rightHidden ? t('trip.mobilePlaces') : t('common.collapse')} onToggle={toggleRight} />
+              {!rightHidden && (
+                <PanelResizeHandle side="right" width={rightWidth} min={resizeMin} max={resizeMaxRight} onStart={startResizeRight} onNudge={nudgeRight} />
+              )}
 
               <div className={roadtripActive ? 'trek-desktop-panel bg-surface' : undefined} style={{
                 width: rightHidden ? 0 : rightWidth, height: '100%',
@@ -418,9 +421,6 @@ function TripPlannerPageDesktop(): React.ReactElement | null {
                 transition: resizing ? 'none' : 'width 0.25s ease',
                 opacity: rightHidden ? 0 : 1,
               }}>
-                {!rightHidden && (
-                  <PanelResizeHandle side="right" width={rightWidth} min={resizeMin} max={resizeMaxRight} onStart={startResizeRight} onNudge={nudgeRight} />
-                )}
                 <div style={{ flex: 1, overflow: 'hidden', display: 'flex', flexDirection: 'column' }}>
                   {roadtripActive ? (
                     <LazyPanel id="roadtrip-corridor">
@@ -627,13 +627,13 @@ function TripPlannerPageDesktop(): React.ReactElement | null {
             />
             <div className="hidden md:block" style={{ position: 'absolute', left: 10, top: 10, bottom: 10, zIndex: 20 }}>
               <PanelTab hidden={leftHidden} label={leftHidden ? t('trip.mobilePlan') : t('common.collapse')} onToggle={toggleLeft} />
+              {!leftHidden && <PanelResizeHandle side="left" width={leftWidth} min={resizeMin} max={resizeMaxLeft} onStart={startResizeLeft} onNudge={nudgeLeft} />}
               <div className="trek-desktop-panel trek-tour-panel bg-surface" style={{
                 width: leftHidden ? 0 : leftPanelPx, height: '100%', position: 'relative',
                 boxShadow: leftHidden ? 'none' : 'var(--sidebar-shadow)',
                 borderRadius: 16, overflow: 'hidden', display: 'flex', flexDirection: 'column',
                 transition: resizing ? 'none' : 'width 0.25s ease', opacity: leftHidden ? 0 : 1,
               }}>
-                {!leftHidden && <PanelResizeHandle side="left" width={leftWidth} min={resizeMin} max={resizeMaxLeft} onStart={startResizeLeft} onNudge={nudgeLeft} />}
                 <LazyPanel id="tour-planner-rail"><TourWorkspaceRail workspace={pageState} canEdit={canPlaceEdit} canAssign={canDayEdit} desktopLayout /></LazyPanel>
               </div>
             </div>
@@ -647,6 +647,9 @@ function TripPlannerPageDesktop(): React.ReactElement | null {
                   {rightHidden ? <PanelRightOpen size={16} /> : <PanelRightClose size={16} />}
                 </button>
               </Tooltip>
+              {!rightHidden && (
+                <PanelResizeHandle side="right" width={rightWidth} min={resizeMin} max={resizeMaxRight} onStart={startResizeRight} onNudge={nudgeRight} />
+              )}
               <div
                 className="trek-desktop-panel trek-tour-panel h-full overflow-hidden rounded-2xl bg-surface"
                 style={{
@@ -656,9 +659,6 @@ function TripPlannerPageDesktop(): React.ReactElement | null {
                   boxShadow: rightHidden ? 'none' : 'var(--sidebar-shadow)',
                 }}
               >
-                {!rightHidden && (
-                  <PanelResizeHandle side="right" width={rightWidth} min={resizeMin} max={resizeMaxRight} onStart={startResizeRight} onNudge={nudgeRight} />
-                )}
                 {!rightHidden && (
                   <LazyPanel id="tour-planner-tours">
                     <TourPlannerToursRail

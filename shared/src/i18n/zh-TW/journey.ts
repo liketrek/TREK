@@ -628,6 +628,7 @@ const journey: TranslationStrings = {
   'journey.studio.mapZoomAuto': '自動',
   'journey.studio.saving': '正在儲存',
   'journey.studio.saved': '已儲存',
+  'journey.studio.loadFailed': '無法載入相片書。',
   'journey.studio.saveFailed': '未儲存',
   'journey.studio.saveRetry': '重試',
   'journey.studio.saveConflict': '其他人儲存了這本書',

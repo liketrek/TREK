@@ -21,6 +21,44 @@ export function boxOf(frames: readonly BookFrame[]): BookFrame {
   return { x, y, w: right - x, h: bottom - y };
 }
 
+function orientation(degrees: number) {
+  const radians = (degrees * Math.PI) / 180;
+  // Quarter turns have exact axes. A tiny residual component would make
+  // the geometry depend on which side of a snap line we approached from.
+  return {
+    cos: Math.abs(degrees % 180) === 90 ? 0 : Math.cos(radians),
+    sin: degrees % 180 === 0 ? 0 : Math.sin(radians),
+  };
+}
+
+/** The outer edges on the sheet after a turn around the frame's centre. */
+export function visibleFrame(frame: BookFrame, rotation: number): BookFrame {
+  if (!rotation) return frame;
+  const { cos, sin } = orientation(rotation);
+  const w = Math.abs(cos) * frame.w + Math.abs(sin) * frame.h;
+  const h = Math.abs(sin) * frame.w + Math.abs(cos) * frame.h;
+  return { x: frame.x + (frame.w - w) / 2, y: frame.y + (frame.h - h) / 2, w, h };
+}
+
+export function selectionBounds(elements: readonly BookElement[]): BookFrame {
+  return boxOf(elements.map((el) => visibleFrame(el.frame, el.rotation)));
+}
+
+/** Project the pointer or marquee centre onto the element's own axes. */
+function localPoint({ frame, rotation }: BookElement, x: number, y: number) {
+  const { cos, sin } = orientation(rotation);
+  const dx = x - frame.x - frame.w / 2;
+  const dy = y - frame.y - frame.h / 2;
+  return { x: dx * cos + dy * sin, y: dy * cos - dx * sin };
+}
+
+export function frameContains(el: BookElement, x: number, y: number): boolean {
+  const local = localPoint(el, x, y);
+  return Math.abs(local.x) <= el.frame.w / 2 && Math.abs(local.y) <= el.frame.h / 2;
+}
+
+type SnapEdge = (axis: 'x' | 'y', edge: number, projection: number, size: number) => number;
+
 /**
  * A box dragged by one of its handles by `dx`/`dy` millimetres.
  *
@@ -34,16 +72,51 @@ export function resizeBox(
   base: BookFrame,
   handle: HandleId,
   by: { dx: number; dy: number },
-  keepAspect: boolean
+  keepAspect: boolean,
+  { rotation = 0, snap }: { rotation?: number; snap?: SnapEdge } = {}
 ): BookFrame {
   const side = sidesOf(handle);
-  const w = base.w + (side.east ? by.dx : side.west ? -by.dx : 0);
-  const h = base.h + (side.south ? by.dy : side.north ? -by.dy : 0);
+  const { cos, sin } = orientation(rotation);
+  // On the sheet, these vectors point outwards from the two grabbed sides.
+  // Projecting the pointer onto them gives the change in each local dimension.
+  const across = side.east ? 1 : side.west ? -1 : 0;
+  const down = side.south ? 1 : side.north ? -1 : 0;
+  const width = { x: across * cos, y: across * sin };
+  const height = { x: -down * sin, y: down * cos };
+  const w = base.w + width.x * by.dx + width.y * by.dy;
+  const h = base.h + height.x * by.dx + height.y * by.dy;
   const size =
     keepAspect && base.w > 0 && base.h > 0
       ? heldSize(base, side, w, h)
       : { w: Math.max(w, MIN_FRAME_MM), h: Math.max(h, MIN_FRAME_MM) };
-  return placed(base, side, size);
+  // The centre travels half as far as the dragged sides. This fixes the
+  // opposite corner in place even when the size is clamped or snapped.
+  const placed = (): BookFrame => {
+    const dw = size.w - base.w;
+    const dh = size.h - base.h;
+    return {
+      x: base.x + (width.x * dw + height.x * dh - dw) / 2,
+      y: base.y + (width.y * dw + height.y * dh - dh) / 2,
+      ...size,
+    };
+  };
+  if (snap && !keepAspect) {
+    const align = (dimension: 'w' | 'h', axis: 'x' | 'y', projection: number) => {
+      if (!projection) return;
+      const bounds = visibleFrame(placed(), rotation);
+      const edge = bounds[axis] + (projection > 0 ? bounds[axis === 'x' ? 'w' : 'h'] : 0);
+      size[dimension] = snap(axis, edge, projection, size[dimension]);
+    };
+    // Use each side's strongest axis so a small snap never causes a large
+    // resize. If both sides extend the same outer edge, align it last.
+    const a = Math.abs(cos) >= Math.abs(sin) ? 'x' : 'y';
+    const b = a === 'x' ? 'y' : 'x';
+    const shared = width[a] * height[a] > 0;
+    if (shared) align('h', b, height[b]);
+    align('w', a, width[a]);
+    if (!shared) align('h', b, height[b]);
+  }
+  return placed();
 }
 
 interface Sides {
@@ -71,22 +144,20 @@ function heldSize(base: BookFrame, side: Sides, w: number, h: number): { w: numb
   return { w: width, h: width / ratio };
 }
 
-/** Where the resized box sits: against the edges that did not move, centred on an axis no handle moved. */
-function placed(base: BookFrame, side: Sides, size: { w: number; h: number }): BookFrame {
-  const x = side.west ? base.x + base.w - size.w : side.east ? base.x : base.x + (base.w - size.w) / 2;
-  const y = side.north ? base.y + base.h - size.h : side.south ? base.y : base.y + (base.h - size.h) / 2;
-  return { x, y, w: size.w, h: size.h };
-}
-
-/** A frame inside `from` carried into `to`, scaled with it. */
-export function mapFrame(frame: BookFrame, from: BookFrame, to: BookFrame): BookFrame {
+/** A member's centre moves with the selection. Its sides scale along their own axes. */
+export function mapFrame(frame: BookFrame, from: BookFrame, to: BookFrame, rotation = 0): BookFrame {
   const sx = from.w > 0 ? to.w / from.w : 1;
   const sy = from.h > 0 ? to.h / from.h : 1;
+  const { cos, sin } = orientation(rotation);
+  // Keep the frame rectangular at its original angle. At a quarter turn
+  // the horizontal stretch belongs entirely to the frame's height.
+  const w = Math.max(frame.w * Math.hypot(sx * cos, sy * sin), 0.5);
+  const h = Math.max(frame.h * Math.hypot(sx * sin, sy * cos), 0.5);
   return {
-    x: to.x + (frame.x - from.x) * sx,
-    y: to.y + (frame.y - from.y) * sy,
-    w: Math.max(frame.w * sx, 0.5),
-    h: Math.max(frame.h * sy, 0.5),
+    x: to.x + (frame.x + frame.w / 2 - from.x) * sx - w / 2,
+    y: to.y + (frame.y + frame.h / 2 - from.y) * sy - h / 2,
+    w,
+    h,
   };
 }
 
@@ -104,6 +175,17 @@ const contains = (outer: BookFrame, inner: BookFrame) =>
   outer.x + outer.w >= inner.x + inner.w &&
   outer.y + outer.h >= inner.y + inner.h;
 
+/** Rectangles must overlap along both the page axes and the element's axes. */
+function crossesFrame(el: BookElement, rect: BookFrame): boolean {
+  const { frame, rotation } = el;
+  if (!intersects(rect, visibleFrame(frame, rotation))) return false;
+  if (!rotation) return !contains(frame, rect);
+  const centre = localPoint(el, rect.x + rect.w / 2, rect.y + rect.h / 2);
+  const { w, h } = visibleFrame(rect, -rotation);
+  const local = { x: frame.x + (frame.w - w) / 2 + centre.x, y: frame.y + (frame.h - h) / 2 + centre.y, w, h };
+  return intersects(local, frame) && !contains(frame, local);
+}
+
 /**
  * What a marquee picks: every element it touches, with its whole group.
  *
@@ -116,7 +198,7 @@ export function marqueeHits(spread: BookSpread, rect: BookFrame): string[] {
   if (rect.w <= 0 && rect.h <= 0) return [];
   const hits = spread.elements
     .filter((e) => !e.locked && !e.hidden)
-    .filter((e) => intersects(rect, e.frame) && !contains(e.frame, rect))
+    .filter((e) => crossesFrame(e, rect))
     .map((e) => e.id);
   return expandToGroups(spread, hits);
 }
@@ -142,7 +224,7 @@ export function selectionShape(spread: BookSpread, sel: readonly BookElement[]) 
   const many = sel.length > 1;
   return {
     many,
-    box: many ? boxOf(sel.map((e) => e.frame)) : null,
+    box: many ? selectionBounds(sel) : null,
     asGroup:
       many &&
       isWholeGroup(

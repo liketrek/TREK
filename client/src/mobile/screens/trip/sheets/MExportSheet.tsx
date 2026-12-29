@@ -39,6 +39,7 @@ export default function MExportSheet({ planner, shell }: MTripSheetsProps) {
       dayNotes,
       viasByDay: planner.roadtripVias.byDay,
       tourStageStops: planner.tourStageStops,
+      tourOfPlace: placeId => planner.tours.find(tour => tour.place_id === placeId),
     },
     t,
     locale,

@@ -65,7 +65,7 @@ export function useJourneyStudio() {
   const isMobile = useIsMobile()
   const { current, loading, refreshJourney } = useJourneyStore()
 
-  const doc = useStudioStore(s => s.doc)
+  const storedDoc = useStudioStore(s => s.doc)
   const loadDoc = useStudioStore(s => s.load)
   const adoptRemote = useStudioStore(s => s.adoptRemote)
   const selfId = useAuthStore(s => s.user?.id ?? null)
@@ -117,6 +117,8 @@ export function useJourneyStudio() {
   // Pulled out because close() needs it and the store object itself is new on
   // every render — depending on that made the save effect fire per render.
   const { queueSave, saveNow, loaded: bookLoaded } = book
+  const doc = bookLoaded && statsSettled ? storedDoc : null
+  const ready = doc !== null
 
   /*
    * A book a newer Studio saved is shown and never changed here.
@@ -144,6 +146,12 @@ export function useJourneyStudio() {
 
   const workRef = useRef<HTMLDivElement>(null)
   const builtFor = useRef<number | null>(null)
+  // The editor outlives the route. Drop the previous book before starting a new read
+  // and stop late uploads from writing through this session after it closes.
+  useLayoutEffect(() => {
+    loadDoc(null)
+    return () => { builtFor.current = null }
+  }, [loadDoc])
   /*
    * What the book was laid out from, kept so it can be laid out again.
    *
@@ -556,7 +564,7 @@ export function useJourneyStudio() {
   // zoom — otherwise a window resize would silently undo their choice.
   useLayoutEffect(() => {
     if (autoFit) setZoom(fitZoom())
-  }, [autoFit, fitZoom])
+  }, [autoFit, fitZoom, ready])
 
   useEffect(() => {
     const el = workRef.current
@@ -564,7 +572,7 @@ export function useJourneyStudio() {
     const ro = new ResizeObserver(() => { if (autoFit) setZoom(fitZoom()) })
     ro.observe(el)
     return () => ro.disconnect()
-  }, [autoFit, fitZoom])
+  }, [autoFit, fitZoom, ready])
 
   const stepZoom = useCallback((dir: 1 | -1) => {
     setAutoFit(false)
@@ -591,7 +599,7 @@ export function useJourneyStudio() {
       // Undo belongs to the field while somebody is in one: Studio text commits
       // on blur, so the sentence being typed is not in the history yet and the
       // document-level undo would take back the change before it instead.
-      if (typing) return
+      if (typing || (!ready && e.key !== 'Escape')) return
 
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault()
@@ -601,7 +609,7 @@ export function useJourneyStudio() {
       // Taken already: the sheet stepped out of a group with it (useStudioKeys).
       if (e.key !== 'Escape' || typing || e.defaultPrevented) return
       // An editor's Escape clears the selection first; only a second one leaves.
-      if (selection.length) {
+      if (ready && selection.length) {
         e.preventDefault()
         select([])
         return
@@ -611,7 +619,7 @@ export function useJourneyStudio() {
     }
     window.addEventListener('keydown', onKey)
     return () => window.removeEventListener('keydown', onKey)
-  }, [selection, select, close, undo, redo])
+  }, [selection, select, close, undo, redo, ready])
 
 
   /*
@@ -620,7 +628,7 @@ export function useJourneyStudio() {
    * controls that would only ever answer with a 403 off the screen. A book a
    * newer Studio saved is held the same way, for everyone (see `newerBook`).
    */
-  const canEdit = (journey?.my_role ?? 'owner') !== 'viewer' && !newerBook
+  const canEdit = ready && (journey?.my_role ?? 'owner') !== 'viewer' && !newerBook
   const toast = useToast()
 
   /**
@@ -708,7 +716,9 @@ export function useJourneyStudio() {
    */
   const dropFiles = useCallback(async (files: File[], at: { x: number; y: number }, targetFrameId: string | null) => {
     if (!canEdit || !files.length) return
-    const spreadIndex = useStudioStore.getState().activeSpread
+    const state = useStudioStore.getState()
+    const spreadId = state.doc?.spreads[state.activeSpread]?.id
+    if (!spreadId) return
     setCanvasUpload({ done: 0, total: files.length })
     let photoIds: number[] = []
     try {
@@ -716,10 +726,11 @@ export function useJourneyStudio() {
     } finally {
       setCanvasUpload(null)
     }
-    if (!photoIds.length) return
+    if (!photoIds.length || builtFor.current !== journeyId) return
 
     const placed: string[] = []
     commit(d => {
+      const spreadIndex = d.spreads.findIndex(s => s.id === spreadId)
       const sp = d.spreads[spreadIndex]
       if (!sp) return d
       const w = Math.min(d.page.pageWidth, d.page.pageHeight) * 0.5
@@ -742,8 +753,8 @@ export function useJourneyStudio() {
         spreads: d.spreads.map((s, i) => (i === spreadIndex ? { ...s, elements: [...filled, ...fresh] } : s)),
       }
     })
-    select(placed)
-  }, [canEdit, uploadPhotos, commit, select])
+    if (placed.length) select(placed)
+  }, [canEdit, journeyId, uploadPhotos, commit, select])
 
   const coverUrl = journey?.cover_image
     ? (journey.cover_image.startsWith('/uploads/') ? journey.cover_image : `/uploads/${journey.cover_image}`)
@@ -756,6 +767,8 @@ export function useJourneyStudio() {
     journeyId,
     journey,
     loading: loading || !journey || !doc,
+    loadFailed: book.loadFailed,
+    retryLoad: book.retryLoad,
     backTo,
     origin,
     closing,

@@ -45,9 +45,11 @@ describe('getAccommodationAnchors', () => {
     })
   })
 
-  it('loops a single hotel on its check-out day (home base for the day)', () => {
+  it('anchors only the start on check-out day, even for local stops (#3553)', () => {
     const accs = [hotel({ start_day_id: 10, end_day_id: 20, place_lat: 1, place_lng: 2 })]
-    expect(getAccommodationAnchors(days[1], days, accs)).toEqual({ start: { lat: 1, lng: 2 }, end: { lat: 1, lng: 2 } })
+    const anchors = { start: { lat: 1, lng: 2 } }
+    expect(getAccommodationAnchors(days[1], days, accs)).toEqual(anchors)
+    expect(getAccommodationAnchors(days[1], days, accs, [{ lat: 1.01, lng: 2.01 }])).toEqual(anchors)
   })
 
   it('loops a single hotel on its check-in day (home base for the day)', () => {
@@ -381,10 +383,10 @@ describe('shouldDrawEveningLeg', () => {
     expect(shouldDrawEveningLeg(bookends, checkOutDay, { isPlace: true, time: null })).toBe(false)
   })
 
-  it('DOES draw on a check-out day when the stay records no check-out time (#2009)', () => {
+  it('skips the return when the stay records no check-out time (#3553)', () => {
     const noCheckOut = { evening: out({ check_out: null }), eveningIsOvernight: false }
-    expect(shouldDrawEveningLeg(noCheckOut, checkOutDay, { isPlace: true, time: '09:00' })).toBe(true)
-    expect(shouldDrawEveningLeg(noCheckOut, checkOutDay, { isPlace: true, time: null })).toBe(true)
+    expect(shouldDrawEveningLeg(noCheckOut, checkOutDay, { isPlace: true, time: '09:00' })).toBe(false)
+    expect(shouldDrawEveningLeg(noCheckOut, checkOutDay, { isPlace: true, time: null })).toBe(false)
     // An evening transport departure is still not a drive back to the hotel (S7).
     expect(shouldDrawEveningLeg(noCheckOut, checkOutDay, { isPlace: false, time: '09:00' })).toBe(false)
   })
@@ -394,44 +396,9 @@ describe('shouldDrawEveningLeg', () => {
     expect(shouldDrawEveningLeg(bookends, checkOutDay, { isPlace: false, time: '09:00' })).toBe(false)
   })
 
-  it('does NOT draw on a no-check-out-time day when a carrier arrives or leaves that day (#2157)', () => {
-    // The reported last day: fly home, then a "Home" entry — nothing drives from
-    // Home back to the hotel you left that morning.
-    const noCheckOut = { evening: out({ check_out: null }), eveningIsOvernight: false }
-    expect(shouldDrawEveningLeg(noCheckOut, checkOutDay, { isPlace: true, time: null }, true)).toBe(false)
-    expect(shouldDrawEveningLeg(noCheckOut, checkOutDay, { isPlace: true, time: '09:00' }, true)).toBe(false)
-  })
-
-  it('still closes the no-time loop when the day has no carrier (#2009 preserved)', () => {
-    const noCheckOut = { evening: out({ check_out: null }), eveningIsOvernight: false }
-    expect(shouldDrawEveningLeg(noCheckOut, checkOutDay, { isPlace: true, time: null }, false)).toBe(true)
-    expect(shouldDrawEveningLeg(noCheckOut, checkOutDay, { isPlace: true, time: null })).toBe(true)
-  })
-
-  it('a recorded check-out time keeps the timed rule even on a carrier day (#2157)', () => {
-    const bookends = { evening: out({ check_out: '11:00' }), eveningIsOvernight: false }
-    expect(shouldDrawEveningLeg(bookends, checkOutDay, { isPlace: true, time: '09:00' }, true)).toBe(true)
-    expect(shouldDrawEveningLeg(bookends, checkOutDay, { isPlace: true, time: '18:00' }, true)).toBe(false)
-  })
-
-  it('a carrier does not touch the overnight evening leg (#2157)', () => {
-    // You sleep here tonight — the day-trip train changes nothing about that.
-    const bookends = { evening: out(), eveningIsOvernight: true }
-    expect(shouldDrawEveningLeg(bookends, checkOutDay, { isPlace: true, time: '23:00' }, true)).toBe(true)
-  })
-
-  it('the no-time default does not reach an edge place out of day-trip range (#2157)', () => {
+  it('skips the return for both nearby and distant stops (#2157, #3553)', () => {
     const noCheckOut = { evening: out({ check_out: null }), eveningIsOvernight: false }
     expect(shouldDrawEveningLeg(noCheckOut, checkOutDay, { isPlace: true, time: null, lat: 21.28, lng: -157.83 })).toBe(false)
-    expect(shouldDrawEveningLeg(noCheckOut, checkOutDay, { isPlace: true, time: null, lat: 48.2, lng: 11.6 })).toBe(true)
-  })
-
-  it('a drivable edge place is still out of range when no day out of the hotel reaches it (#2157)', () => {
-    // Mirror of the morning case: the reporter drives home from Warnemünde to Frankfurt
-    // on the last day, and nothing routes those 508 km back to the hotel he checked
-    // out of that morning.
-    const noCheckOut = { evening: out({ check_out: null, place_lat: 54.18, place_lng: 12.08 }), eveningIsOvernight: false }
-    expect(shouldDrawEveningLeg(noCheckOut, checkOutDay, { isPlace: true, time: null, lat: 50.11, lng: 8.68 })).toBe(false)
-    expect(shouldDrawEveningLeg(noCheckOut, checkOutDay, { isPlace: true, time: null, lat: 54.08, lng: 12.10 })).toBe(true)
+    expect(shouldDrawEveningLeg(noCheckOut, checkOutDay, { isPlace: true, time: null, lat: 48.2, lng: 11.6 })).toBe(false)
   })
 })

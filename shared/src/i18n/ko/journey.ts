@@ -636,6 +636,7 @@ const journey: TranslationStrings = {
   'journey.studio.mapZoomAuto': '자동',
   'journey.studio.saving': '저장 중',
   'journey.studio.saved': '저장됨',
+  'journey.studio.loadFailed': '포토북을 불러오지 못했습니다.',
   'journey.studio.saveFailed': '저장되지 않음',
   'journey.studio.saveRetry': '다시 시도',
   'journey.studio.saveConflict': '다른 사람이 이 책을 저장했습니다',

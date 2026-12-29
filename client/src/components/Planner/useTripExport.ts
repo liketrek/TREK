@@ -10,6 +10,7 @@ import type { ViasByDay } from '../../utils/dayRouteVias';
 import { downloadBlob } from '../../utils/fileDownload';
 import type { TourStageStops } from '../Map/dayTourProjection';
 import { hasPersonalPlan } from '../PDF/pdfScope';
+import type { TourOf } from '../Tours/walk/walkTransit';
 
 type Translate = (key: string, params?: Record<string, string | number>) => string;
 
@@ -28,6 +29,7 @@ export interface TripExportData {
   /** The road trip's vias and the multi-day tour stages, so the PDF map routes what the planner map does. */
   viasByDay?: ViasByDay;
   tourStageStops?: TourStageStops;
+  tourOfPlace?: TourOf;
 }
 
 /** How far the PDF's route map has got: legs answered or given up on, out of all of them. */
@@ -169,7 +171,7 @@ export function useTripExport({
     const job: ExportJob = mine ? 'pdf:mine' : 'pdf';
     if ((requireTrip && !data.trip) || running[laneOf(job)]) return;
     begin(job);
-    const flatNotes = flatDayNotes(data.dayNotes);
+    const { dayNotes, viasByDay, tourStageStops, ...plan } = data;
     const { givenUp, ...routing } = pdfRouting.start();
     try {
       // Loaded on click: the PDF builder is ~226 kB, so every trip used to pay for it
@@ -177,13 +179,8 @@ export function useTripExport({
       // the same error the export already had.
       const { downloadTripPDF } = await importChunk(() => import('../PDF/TripPDF'));
       await downloadTripPDF({
-        trip: data.trip,
-        days: data.days,
-        places: data.places,
-        assignments: data.assignments,
-        categories: data.categories,
-        dayNotes: flatNotes,
-        reservations: data.reservations,
+        ...plan,
+        dayNotes: flatDayNotes(dayNotes),
         t,
         locale,
         timeFormat,
@@ -192,7 +189,7 @@ export function useTripExport({
         costsEnabled,
         toursEnabled,
         onlyUserId: mine ? myId : undefined,
-        route: { viasByDay: data.viasByDay, tourStageStops: data.tourStageStops, ...routing },
+        route: { viasByDay, tourStageStops, ...routing },
         signal: givenUp,
       });
       if (closeAfterPdf && !givenUp.aborted) onExported();

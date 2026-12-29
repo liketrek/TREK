@@ -14,14 +14,13 @@ import { ReservationWritesService } from './reservation-writes.service';
 import { DaysService } from '../days/days.service';
 import { findByIata } from '../airports/airports.data';
 import type { EndpointInput } from './reservations.service';
+import { applyLegs, parseStoredMetadata, withoutLegMirrors } from './reservation-legs';
 import { AssignmentsService } from '../assignments/assignments.service';
 import {
   idSchema, transportLegInputSchema, reservationUrlSchema, type TransportLegInput, bookingPriceSchema, bookingBudgetCategorySchema,
-  TRANSPORT_RESERVATION_TYPES, MCP_CREATABLE_TRANSPORT_TYPES, LEG_RESERVATION_TYPES, BOOKING_RESERVATION_TYPES,
-  RESERVATION_STATUSES, initialReservationStatusSchema, type ReservationStatus, typeToCostCategory,
+  TRANSPORT_RESERVATION_TYPES, MCP_CREATABLE_TRANSPORT_TYPES, BOOKING_RESERVATION_TYPES,
+  RESERVATION_STATUSES, initialReservationStatusSchema, type ReservationStatus, typeToCostCategory, storedAirlineCode,
 } from '@trek/shared';
-import { RESERVATION_METADATA } from '../../db/json-columns';
-import { decodeJson } from '../../utils/json-column';
 
 // The type lists come from the shared reservation catalog (RESERVATION_TYPES),
 // in the pickers' order, so the enums below list their values as the UI does.
@@ -40,8 +39,6 @@ const TRANSPORT_TYPES = TRANSPORT_RESERVATION_TYPES;
 // is what writes one. A hand-made `transit` row would be a shape the transit UI
 // does not expect.
 const CREATABLE_TRANSPORT_TYPES = MCP_CREATABLE_TRANSPORT_TYPES;
-/** Only these two carry per-segment detail: the transport form writes metadata.legs for a flight or a train and for nothing else. */
-const LEG_TRANSPORT_TYPES = LEG_RESERVATION_TYPES;
 /** Everything the picker offers that is not a transport: create_reservation's half. */
 const BOOKING_TYPES = BOOKING_RESERVATION_TYPES;
 
@@ -131,8 +128,8 @@ const sameFareWarning = (earlier: { id: number; title: string }) =>
 // The endpoint of a stop carries the ONWARD DEPARTURE only (the planner form
 // writes `isLast ? arrTime : depTime`), so without legs the arrival at that stop
 // exists nowhere and every reader falls back to showing one time twice, which is
-// the symptom in the report. These helpers accept the same leg shape the form
-// and the importers write, and keep the two stores in step.
+// the symptom in the report. The helpers in reservation-legs.ts accept the same
+// leg shape the form and the importers write, and keep the two stores in step.
 // ---------------------------------------------------------------------------
 
 // Strict at this boundary: a leg written as flightNumber must not save half-empty.
@@ -143,188 +140,6 @@ const legsSchema = z.array(z.strictObject(transportLegInputSchema.shape)).option
   + "Required for a booking with stopovers: a stop's endpoint stores only the onward departure, so without legs that one time is shown as both the arrival and the departure. "
   + 'Omit it for a direct booking. Blank endpoint times/dates, day_id/end_day_id and reservation_time are derived from the legs; a value that contradicts them is rejected.'
 );
-
-type MetaRecord = Record<string, unknown>;
-
-/**
- * The stored metadata a legs-only update starts from, without the flat keys
- * that only mirrored the stored first leg's own detail. Those are set again
- * from the new legs; kept, a first leg's seat taken away stayed in the flat
- * seat, and the planner, which reads that as the first leg's, brought it back.
- * A flat value the first leg never had (an older booking) is the booking's own
- * and stays.
- */
-function withoutLegMirrors(stored: MetaRecord, type: string): MetaRecord {
-  const mirrored = type === 'flight' ? ['airline', 'flight_number', 'seat'] : ['train_number', 'platform', 'seat'];
-  const leg: unknown = Array.isArray(stored.legs) ? stored.legs[0] : null;
-  const firstLeg = leg && typeof leg === 'object' ? (leg as MetaRecord) : null;
-  return Object.fromEntries(
-    Object.entries(stored).filter(([key, value]) => !(firstLeg && mirrored.includes(key) && firstLeg[key] === value)),
-  );
-}
-
-/**
- * `reservations.metadata` as stored: a JSON string, or (from an old
- * double-encoding bug the client readers still heal around) a JSON string of a
- * JSON string. Reading it must never throw: a booking with unparseable metadata
- * still has to accept a legs update.
- */
-function parseStoredMetadata(raw: unknown): MetaRecord {
-  return typeof raw === 'string' ? decodeJson(RESERVATION_METADATA, raw) : {};
-}
-
-interface LegPlan {
-  legs: TransportLegInput[];
-  type: string;
-  /** Resolved geometry the legs run over (one more entry than legs). */
-  endpoints: EndpointInput[];
-  baseMetadata: MetaRecord;
-  /** Stored legs of the same booking, for the day-planner positions. */
-  previousLegs: unknown[];
-  startDayId?: number;
-  endDayId?: number;
-  reservationTime?: string;
-  reservationEndTime?: string;
-  // A day row carries an optional date, so the caller cannot promise one. Every
-  // read below treats a dateless day as "no date known" rather than stamping undefined.
-  lookupDay: (id: number) => Promise<{ date?: string | null } | undefined>;
-}
-
-interface LegOutcome {
-  metadata: MetaRecord;
-  endpoints: EndpointInput[];
-  /** True when a blank endpoint time/date was filled in from the legs. */
-  endpointsChanged: boolean;
-  day_id?: number;
-  end_day_id?: number;
-  reservation_time?: string;
-  reservation_end_time?: string;
-}
-
-/**
- * Validate the legs against the endpoints and fold them into the metadata.
- * Returns the values the write should use, or the first error as text.
- */
-async function applyLegs(plan: LegPlan): Promise<LegOutcome | { error: string }> {
-  const { legs, lookupDay } = plan;
-  const last = legs.length - 1;
-
-  if (!(LEG_TRANSPORT_TYPES as readonly string[]).includes(plan.type))
-    return { error: 'legs are only supported for flight and train bookings.' };
-  // Readers treat legs.length > 1 as the multi-segment marker and the form drops
-  // a single-leg list on the next save, so a 1-entry list would be inert.
-  if (legs.length < 2)
-    return { error: 'legs describes a booking with at least one stopover, so it needs at least 2 entries. Omit legs for a direct booking.' };
-  if (plan.endpoints.length !== legs.length + 1)
-    return { error: `legs must contain exactly one entry fewer than endpoints (got ${legs.length} legs for ${plan.endpoints.length} endpoints).` };
-
-  for (let i = 0; i < legs.length; i++) {
-    for (const field of ['dep_day_id', 'arr_day_id'] as const) {
-      const dayId = legs[i][field];
-      if (dayId != null && !(await lookupDay(dayId)))
-        return { error: `legs[${i}].${field} does not belong to this trip.` };
-    }
-  }
-
-  const firstDepDay = legs[0].dep_day_id ?? null;
-  const lastArrDay = legs[last].arr_day_id ?? null;
-  if (plan.startDayId != null && firstDepDay != null && plan.startDayId !== firstDepDay)
-    return { error: `start_day_id (${plan.startDayId}) does not match legs[0].dep_day_id (${firstDepDay}).` };
-  if (plan.endDayId != null && lastArrDay != null && plan.endDayId !== lastArrDay)
-    return { error: `end_day_id (${plan.endDayId}) does not match legs[${last}].arr_day_id (${lastArrDay}).` };
-
-  const endpoints = plan.endpoints.map(e => ({ ...e }));
-  let endpointsChanged = false;
-  const syncEndpoint = async (index: number, time: string | null | undefined, dayId: number | null | undefined, label: string): Promise<string | null> => {
-    const ep = endpoints[index];
-    if (dayId != null && !ep.local_date) {
-      const day = await lookupDay(dayId);
-      if (day?.date) { ep.local_date = day.date; endpointsChanged = true; }
-    }
-    if (!time) return null;
-    if (!ep.local_time) { ep.local_time = time; endpointsChanged = true; return null; }
-    if (ep.local_time !== time)
-      return `${label} (${time}) does not match endpoints[${index}].local_time (${ep.local_time}). A stop's endpoint carries the onward departure time; only the final endpoint carries an arrival time.`;
-    return null;
-  };
-
-  const merged: MetaRecord[] = [];
-  for (let i = 0; i < legs.length; i++) {
-    const leg = legs[i];
-    const depEp = endpoints[i];
-    const arrEp = endpoints[i + 1];
-    // Codes only: a train endpoint is a free-text station label, and comparing
-    // those would reject perfectly good input over a spelling difference.
-    if (leg.from && depEp.code && leg.from.toUpperCase() !== depEp.code.toUpperCase())
-      return { error: `legs[${i}].from (${leg.from}) does not match endpoints[${i}] (${depEp.code}).` };
-    if (leg.to && arrEp.code && leg.to.toUpperCase() !== arrEp.code.toUpperCase())
-      return { error: `legs[${i}].to (${leg.to}) does not match endpoints[${i + 1}] (${arrEp.code}).` };
-
-    const depConflict = await syncEndpoint(i, leg.dep_time, leg.dep_day_id, `legs[${i}].dep_time`);
-    if (depConflict) return { error: depConflict };
-
-    const entry: MetaRecord = {
-      from: leg.from ?? depEp.code ?? depEp.name,
-      to: leg.to ?? arrEp.code ?? arrEp.name,
-    };
-    for (const key of ['airline', 'flight_number', 'train_number', 'platform', 'seat', 'confirmation_number'] as const) {
-      const value = leg[key];
-      if (value) entry[key] = value;
-    }
-    entry.dep_day_id = leg.dep_day_id ?? null;
-    entry.dep_time = leg.dep_time ?? null;
-    entry.arr_day_id = leg.arr_day_id ?? null;
-    entry.arr_time = leg.arr_time ?? null;
-    // day_positions belongs to the day planner, not to this input, so carry the
-    // stored value at the same index over, exactly as a form re-save does.
-    const positions = (plan.previousLegs[i] as MetaRecord | undefined)?.day_positions;
-    if (positions) entry.day_positions = positions;
-    merged.push(entry);
-  }
-
-  const arrConflict = await syncEndpoint(legs.length, legs[last].arr_time, lastArrDay, `legs[${last}].arr_time`);
-  if (arrConflict) return { error: arrConflict };
-
-  const metadata: MetaRecord = { ...plan.baseMetadata, legs: merged };
-  const first = merged[0];
-  const final = merged[last];
-  // Mirror the flat keys off the first/last leg the way the form and the
-  // importers do, so readers that never learned about legs keep working. Never
-  // overwrite what the caller set itself.
-  const mirror = (key: string, value: unknown) => {
-    if (value != null && metadata[key] == null) metadata[key] = value;
-  };
-  if (plan.type === 'flight') {
-    mirror('departure_airport', first.from);
-    mirror('arrival_airport', final.to);
-    mirror('airline', first.airline);
-    mirror('flight_number', first.flight_number);
-  } else {
-    mirror('train_number', first.train_number);
-    mirror('platform', first.platform);
-  }
-  mirror('seat', first.seat);
-
-  const dayId = plan.startDayId ?? firstDepDay ?? undefined;
-  const endDayId = plan.endDayId ?? lastArrDay ?? undefined;
-  // Same fallback as the form's buildTime: date the time when the day is known,
-  // otherwise keep the bare 'HH:mm' rather than dropping it.
-  const stamp = async (day: number | undefined, time: string | null | undefined) => {
-    if (!time) return undefined;
-    const row = day === undefined ? undefined : await lookupDay(day);
-    return row?.date ? `${row.date}T${time}` : time;
-  };
-
-  return {
-    metadata,
-    endpoints,
-    endpointsChanged,
-    day_id: dayId,
-    end_day_id: endDayId,
-    reservation_time: plan.reservationTime ?? await stamp(dayId, legs[0].dep_time),
-    reservation_end_time: plan.reservationEndTime ?? await stamp(endDayId, legs[last].arr_time),
-  };
-}
 
 /**
  * `metadata` is a flat string map, so segments smuggled through it can only ever
@@ -739,6 +554,7 @@ export class ReservationsMcp {
         endpoints: resolved.endpoints,
         baseMetadata: meta,
         previousLegs: [],
+        previousMetadata: {},
         startDayId: start_day_id,
         endDayId: end_day_id,
         reservationTime: reservation_time,
@@ -834,7 +650,13 @@ export class ReservationsMcp {
       resolvedEndpoints = resolved.endpoints;
     }
 
-    let nextMetadata: unknown = metadata;
+    // Metadata sent here replaces what is stored; the airline code of an import, which
+    // no tool shows, stays while its airline does.
+    const airlineCode =
+      metadata && resolvedType === 'flight' && metadata.airline_code === undefined
+        ? storedAirlineCode(parseStoredMetadata(existing.metadata), metadata.airline)
+        : null;
+    let nextMetadata: unknown = airlineCode ? { ...metadata, airline_code: airlineCode } : metadata;
     let dayId = start_day_id;
     let spanEndDayId: number | undefined = end_day_id;
     let departureTime = reservation_time;
@@ -857,6 +679,7 @@ export class ReservationsMcp {
         // into what is stored instead, less the first leg's mirrored detail.
         baseMetadata: metadata !== undefined ? { ...metadata } : withoutLegMirrors(stored, resolvedType),
         previousLegs: Array.isArray(stored.legs) ? stored.legs as unknown[] : [],
+        previousMetadata: stored,
         startDayId: start_day_id,
         endDayId: end_day_id,
         reservationTime: reservation_time,

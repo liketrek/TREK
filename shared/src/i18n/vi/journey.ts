@@ -640,6 +640,7 @@ const journey: TranslationStrings = {
   'journey.studio.mapZoomAuto': 'Vừa khung',
   'journey.studio.saving': 'Đang lưu',
   'journey.studio.saved': 'Đã lưu',
+  'journey.studio.loadFailed': 'Không thể tải sách ảnh.',
   'journey.studio.saveFailed': 'Chưa lưu',
   'journey.studio.saveRetry': 'Thử lại',
   'journey.studio.saveConflict': 'Người khác đã lưu cuốn sách này',

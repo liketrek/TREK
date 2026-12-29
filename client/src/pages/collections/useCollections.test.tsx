@@ -505,12 +505,14 @@ describe('useCollections — list handlers', () => {
 
   it('FE-PAGE-COLL-034: adding a place refreshes the active list', async () => {
     const { result } = await setup()
+    store.refreshActive.mockClear()
     act(() => result.current.handlePlaceAdded())
     expect(store.refreshActive).toHaveBeenCalledTimes(1)
   })
 
   it('FE-PAGE-COLL-101: a tag, note or picture written from the place sheet refreshes the active list', async () => {
     const { result } = await setup()
+    store.refreshActive.mockClear()
     act(() => result.current.handlePlaceChanged())
     expect(store.refreshActive).toHaveBeenCalledTimes(1)
   })
@@ -942,6 +944,7 @@ describe('useCollections — websocket sync', () => {
     store.activeId = 'all'
     await setup()
     store.setActive.mockClear()
+    store.refreshActive.mockClear()
     vi.useFakeTimers()
     act(() => wsHandler()({ type: 'collections:accepted' }))
     act(() => { vi.advanceTimersByTime(WS_SETTLE_MS) })

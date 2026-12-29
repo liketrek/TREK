@@ -656,6 +656,7 @@ const journey: TranslationStrings = {
   'journey.studio.mapZoomAuto': 'Ajustar',
   'journey.studio.saving': 'Desant',
   'journey.studio.saved': 'Desat',
+  'journey.studio.loadFailed': 'No s’ha pogut carregar el fotollibre.',
   'journey.studio.saveFailed': 'Sense desar',
   'journey.studio.saveRetry': 'Torna-ho a provar',
   'journey.studio.saveConflict': 'Una altra persona ha desat aquest llibre',

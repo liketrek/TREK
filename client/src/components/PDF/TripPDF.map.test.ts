@@ -3,6 +3,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { http, HttpResponse } from 'msw'
 import { server } from '../../../tests/helpers/msw/server'
 import type { RouteSegment } from '../../types'
+import type { TourListItem } from '@trek/shared'
+import { tourRepo } from '../../repo/tourRepo'
 import { useAddonStore } from '../../store/addonStore'
 
 vi.mock('../Map/RouteCalculator', async (importActual) => {
@@ -78,6 +80,70 @@ beforeEach(() => {
 afterEach(() => {
   document.getElementById('pdf-preview-overlay')?.remove()
   useAddonStore.setState({ addons: [] })
+})
+
+describe('tour duration in the trip PDF (#3564)', () => {
+  const hike = { place_id: 7, name: 'Hike', tour_type: 'hike', duration: 283 } as TourListItem
+  const visit = {
+    ...assign(7, 1, 0, 48.1, 11.1), tour_place_id: 7, stay_minutes: null,
+    place: { ...place(7, 48.1, 11.1), duration_minutes: 60, place_time: null, end_time: null },
+  }
+  const durations = () => {
+    const doc = new DOMParser().parseFromString(srcdoc(), 'text/html')
+    return [...doc.querySelectorAll('.timeline .facts .chip')].map(chip => chip.textContent)
+  }
+
+  it('FE-PDFTOUR-001: uses the walking time unless this visit has its own stay or end', async () => {
+    const plan = {
+      ...args, days: [args.days[0]], toursEnabled: true, tourOfPlace: () => hike,
+      assignments: { '1': [
+        visit,
+        { ...visit, id: 8, order_index: 1, stay_minutes: 75 },
+        { ...visit, id: 9, order_index: 2, stay_minutes: 0 },
+        { ...visit, id: 10, order_index: 3, assignment_time: '10:00', assignment_end_time: '12:00' },
+        { ...visit, id: 11, order_index: 4, assignment_end_time: '13:00' },
+      ] },
+    }
+    await downloadTripPDF(plan)
+    expect(durations()).toEqual(['4 h 43 min', '1 h 15 min', '2 h'])
+  })
+
+  it('FE-PDFTOUR-002: omits an unknown time and keeps the ordinary place default with Tours off', async () => {
+    const plan = { ...args, days: [args.days[0]], assignments: { '1': [visit] } }
+    await downloadTripPDF({ ...plan, toursEnabled: true, tourOfPlace: () => ({ ...hike, duration: null }) })
+    expect(durations()).toEqual([])
+    document.getElementById('pdf-preview-overlay')?.remove()
+    await downloadTripPDF({ ...plan, toursEnabled: false, tourOfPlace: () => hike })
+    expect(durations()).toEqual(['1 h'])
+  })
+
+  it('FE-PDFTOUR-003: prints only the assigned stages of a multi-day tour', async () => {
+    const tour = { ...hike, duration: 180, stage_count: 2 }
+    const detail = vi.spyOn(tourRepo, 'detail').mockResolvedValue({ tour, waypoints: [
+      { lat: 47, lng: 11, role: 'start', sequence: 0, key: 'stop-start' },
+      { lat: 47.01, lng: 11, role: 'via', sequence: 1, key: 'stop-hut', stage_end: true },
+      { lat: 47.02, lng: 11, role: 'end', sequence: 2, key: 'stop-end' },
+    ] })
+    const line = JSON.stringify([[47, 11], [47.01, 11], [47.02, 11]])
+    try {
+      await downloadTripPDF({ ...args, days: [args.days[0]], toursEnabled: true, tourOfPlace: () => tour,
+        assignments: { '1': [
+          { ...visit, tour_stage_key: 'stop-start', tour_route_geometry: line },
+          { ...visit, id: 8, order_index: 1, tour_stage_key: 'stop-hut', tour_route_geometry: line },
+        ] } })
+      expect(durations()).toEqual(['1 h 30 min', '1 h 30 min'])
+      expect(detail).toHaveBeenCalledTimes(1)
+    } finally {
+      detail.mockRestore()
+    }
+  })
+
+  it('FE-PDFTOUR-004: leaves a tour untimed if its data is missing, without changing ordinary visits', async () => {
+    const ordinary = { ...visit, id: 8, place_id: 8, place: { ...visit.place, id: 8 }, tour_place_id: null }
+    await downloadTripPDF({ ...args, days: [args.days[0]], toursEnabled: true,
+      assignments: { '1': [visit, ordinary] } })
+    expect(durations()).toEqual(['1 h'])
+  })
 })
 
 describe('trip route map in the PDF', () => {

@@ -62,6 +62,7 @@ export function useDashboardTimezones(locale: string) {
   const isLoaded = useSettingsStore((s) => s.isLoaded);
   const updateSetting = useSettingsStore((s) => s.updateSetting);
   const stored = useSettingsStore((s) => s.settings.dashboard_timezones);
+  const hour12 = useSettingsStore((s) => s.settings.time_format === '12h');
   // Unset (never chosen) falls back to home + defaults; an explicit list is honoured.
   // A browser that names no zone (#2694) or a zone this browser does not know
   // would throw while rendering a clock, so such entries are left out.
@@ -122,7 +123,7 @@ export function useDashboardTimezones(locale: string) {
   const removeZone = (tz: string) => setZones(zones.filter((z) => z !== tz));
 
   const timeIn = (tz: string) =>
-    now.toLocaleTimeString(locale, { hour: '2-digit', minute: '2-digit', hour12: false, timeZone: tz });
+    now.toLocaleTimeString(locale, { hour: hour12 ? 'numeric' : '2-digit', minute: '2-digit', hour12, timeZone: tz });
   const offsetLabel = (tz: string) => {
     const part = new Intl.DateTimeFormat(locale, { timeZone: tz, timeZoneName: 'short' })
       .formatToParts(now)

@@ -656,6 +656,7 @@ const journey: TranslationStrings = {
   'journey.studio.mapZoomAuto': 'Passend',
   'journey.studio.saving': 'Opslaan',
   'journey.studio.saved': 'Opgeslagen',
+  'journey.studio.loadFailed': 'Het fotoboek kon niet worden geladen.',
   'journey.studio.saveFailed': 'Niet opgeslagen',
   'journey.studio.saveRetry': 'Opnieuw proberen',
   'journey.studio.saveConflict': 'Iemand anders heeft dit boek opgeslagen',

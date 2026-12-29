@@ -678,6 +678,7 @@ const journey: TranslationStrings = {
   'journey.studio.mapZoomAuto': 'По содержимому',
   'journey.studio.saving': 'Сохранение',
   'journey.studio.saved': 'Сохранено',
+  'journey.studio.loadFailed': 'Не удалось загрузить фотокнигу.',
   'journey.studio.saveFailed': 'Не сохранено',
   'journey.studio.saveRetry': 'Повторить',
   'journey.studio.saveConflict': 'Эту книгу сохранил кто-то ещё',

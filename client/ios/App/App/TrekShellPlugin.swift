@@ -52,6 +52,7 @@ public class TrekShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticationPr
         CAPPluginMethod(name: "importClientCertificate", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "removeClientCertificate", returnType: CAPPluginReturnPromise),
         CAPPluginMethod(name: "previewFile", returnType: CAPPluginReturnPromise),
+        CAPPluginMethod(name: "printHtml", returnType: CAPPluginReturnPromise),
     ]
 
     /// What this binary offers the server's UI, raised with every native feature
@@ -63,7 +64,7 @@ public class TrekShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticationPr
     /// builds a snapshot for nothing; "wallet" only where Wallet can take a pass (an
     /// iPhone: an iPad has no Wallet app), so the UI offers no button that does nothing.
     static var features: [String] {
-        var names = ["capabilities", "edgeBack", "tileCache", "biometricLock", "geolocation", "sharedFiles", "nativePush", "widgets", "liveActivity", "widgetTrips", "shareSheet", "keyCommands", "quickActions", "appLinks", "clientCertificate", "filePreview"]
+        var names = ["capabilities", "edgeBack", "tileCache", "biometricLock", "geolocation", "sharedFiles", "nativePush", "widgets", "liveActivity", "widgetTrips", "shareSheet", "keyCommands", "quickActions", "appLinks", "clientCertificate", "filePreview", "printing"]
         if canAddWalletPasses { names.append("wallet") }
         if TrekWatchLink.isAvailable { names.append("watch") }
         return names
@@ -72,6 +73,25 @@ public class TrekShellPlugin: CAPPlugin, CAPBridgedPlugin, ASWebAuthenticationPr
     /// Whether this device can add a pass to Apple Wallet (an iPhone; not an iPad).
     static var canAddWalletPasses: Bool {
         PKPassLibrary.isPassLibraryAvailable() && PKAddPassesViewController.canAddPasses()
+    }
+
+    // Keep the document alive until the user dismisses the print sheet.
+    private var printJob: TrekPrintJob?
+
+    @objc func printHtml(_ call: CAPPluginCall) {
+        DispatchQueue.main.async { [weak self] in
+            guard let self, self.printJob == nil, let page = self.bridge?.webView,
+                  UIPrintInteractionController.isPrintingAvailable else {
+                call.reject("Cannot start printing")
+                return
+            }
+            let job = TrekPrintJob(page: page) { [weak self] success in
+                self?.printJob = nil
+                if success { call.resolve() } else { call.reject("Printing failed") }
+            }
+            self.printJob = job
+            job.start()
+        }
     }
 
     // MARK: - Shared booking documents
@@ -571,6 +591,91 @@ extension TrekShellPlugin {
                 call.resolve(result)
             }.start()
         }
+    }
+}
+
+/// A separate WebView prints just the document, without the app's controls, scripts or bridge.
+@MainActor
+private final class TrekPrintJob: NSObject, WKNavigationDelegate {
+    private weak var page: WKWebView?
+    private var document: WKWebView?
+    private var completion: ((Bool) -> Void)?
+    private var presenting = false
+
+    init(page: WKWebView, completion: @escaping (Bool) -> Void) {
+        self.page = page
+        self.completion = completion
+    }
+
+    func start() {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 60) { [weak self] in
+            guard let self, !self.presenting else { return }
+            self.finish(false)
+        }
+        // The empty template keeps the UI from starting another job while the sheet is open.
+        let readDocument = """
+        (() => { const content = document.getElementById('trek-print-document').content;
+            const html = content.textContent; content.textContent = ''; return html; })()
+        """
+        page?.evaluateJavaScript(readDocument) { [weak self] value, _ in
+            guard let self else { return }
+            guard let page = self.page, let html = value as? String, !html.isEmpty else {
+                self.finish(false)
+                return
+            }
+            let config = WKWebViewConfiguration()
+            config.defaultWebpagePreferences.allowsContentJavaScript = false
+            let view = WKWebView(frame: page.bounds, configuration: config)
+            self.document = view
+            view.navigationDelegate = self
+            view.loadHTMLString(html, baseURL: TrekServerStore.url.flatMap { URL(string: $0) })
+        }
+    }
+
+    func webView(_ webView: WKWebView, didReceive challenge: URLAuthenticationChallenge,
+                 completionHandler: @escaping (URLSession.AuthChallengeDisposition, URLCredential?) -> Void) {
+        if !TrekClientIdentity.answer(challenge, completionHandler) {
+            completionHandler(.performDefaultHandling, nil)
+        }
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        guard !presenting else { return }
+        guard let page, page.window != nil else {
+            finish(false)
+            return
+        }
+        presenting = true
+        let printer = UIPrintInteractionController.shared
+        let info = UIPrintInfo(dictionary: nil)
+        info.jobName = "TREK"
+        printer.printInfo = info
+        printer.printFormatter = webView.viewPrintFormatter()
+        let done: UIPrintInteractionController.CompletionHandler = { [weak self] _, _, error in
+            // Closing the sheet without printing is not an error.
+            self?.finish(error == nil)
+        }
+        let shown: Bool
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            shown = printer.present(from: page.bounds, in: page, animated: true, completionHandler: done)
+        } else {
+            shown = printer.present(animated: true, completionHandler: done)
+        }
+        if !shown { finish(false) }
+    }
+
+    func webView(_ webView: WKWebView, didFail navigation: WKNavigation!, withError error: Error) { finish(false) }
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { finish(false) }
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { finish(false) }
+
+    private func finish(_ success: Bool) {
+        guard let done = completion else { return }
+        completion = nil
+        if presenting { UIPrintInteractionController.shared.printFormatter = nil }
+        document?.navigationDelegate = nil
+        document?.stopLoading()
+        document = nil
+        done(success)
     }
 }
 

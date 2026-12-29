@@ -863,6 +863,19 @@ describe('TripPlannerPage — plan tab', () => {
     expect(hookState.nudgeRight).toHaveBeenCalledWith(-16)
   })
 
+  it.each(['plan', 'tours'])('FE-PAGE-TPW-015d: %s grips sit outside both scroll areas (#3565)', (view) => {
+    const { container } = view === 'plan' ? renderPage() : renderToursPage()
+    const handles = container.querySelectorAll<HTMLElement>('[data-resize]')
+    expect(handles).toHaveLength(2)
+    for (const handle of handles) {
+      const edge = handle.dataset.resize === 'left' ? 'left' : 'right'
+      expect(handle.style[edge]).toBe('100%')
+      expect(handle.parentElement?.style.overflow).not.toBe('hidden')
+      expect(handle.parentElement).not.toHaveClass('overflow-hidden')
+      expect(parseFloat(handle.style.top)).toBeGreaterThanOrEqual(50)
+    }
+  })
+
   it('FE-PAGE-TPW-015: the resize handles start a drag on mouse-down and highlight on hover', () => {
     const { container } = renderPage()
     const handles = container.querySelectorAll('div[style*="col-resize"]')

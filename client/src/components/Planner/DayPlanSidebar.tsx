@@ -698,7 +698,7 @@ function useDayPlanSidebar(props: DayPlanSidebarProps) {
       const wantTop = !(firstTour?.kind === 'tour' && !firstTour.start) && !!(startHotel && firstWay && bookends && day && shouldDrawMorningLeg(bookends, day, firstWay, dayHasCarrier)) && reachable(startHotel, firstWay)
       const lastItem = [...merged].reverse().find(hasRouteWaypoint)
       const lastTour = lastItem?.type === 'place' ? projected.get(lastItem.data.id) : undefined
-      const wantBottom = !(lastTour?.kind === 'tour' && !lastTour.end) && !!(endHotel && lastWay && bookends && day && shouldDrawEveningLeg(bookends, day, lastWay, dayHasCarrier)) && reachable(endHotel, lastWay)
+      const wantBottom = !(lastTour?.kind === 'tour' && !lastTour.end) && !!(endHotel && lastWay && bookends && day && shouldDrawEveningLeg(bookends, day, lastWay)) && reachable(endHotel, lastWay)
       return { runs, startHotel, endHotel, firstWay, lastWay, wantTop, wantBottom }
     }
 
@@ -1409,7 +1409,6 @@ const DayPlanSidebar = React.memo(function DayPlanSidebar(props: DayPlanSidebarP
     // past the panel's clipped edge, so the last day could never be scrolled into view.
     // Where nothing sits above it (the mobile shell), the height still fills the panel.
     <div data-touch-drag={dragDisabled ? undefined : ''} style={{ display: 'flex', flexDirection: 'column', flex: '1 1 0%', minHeight: 0, height: '100%', position: 'relative', fontFamily: "var(--font-system)" }}>
-      {/* Toolbar */}
       {toursEnabled && selectedDayId != null && projectDayItinerary(assignments[String(selectedDayId)] || [], true, places).some(item => item.kind === 'tour' && !item.valid) && (
         <div role="status" style={{ color: 'var(--warning)', padding: '8px 12px' }}>
           <span aria-hidden="true">!</span> {t('tours.dayRoute.endpointUnknown')}
@@ -1422,6 +1421,7 @@ const DayPlanSidebar = React.memo(function DayPlanSidebar(props: DayPlanSidebarP
         places={places}
         categories={categories}
         assignments={assignments} roadtripViasByDay={props.roadtripViasByDay} tourStageStops={props.tourStageStops}
+        tourOfPlace={tourOfPlace}
         reservations={reservations}
         allConnectionsShown={allConnectionsShown}
         onToggleAllConnections={onToggleAllConnections}

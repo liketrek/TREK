@@ -76,6 +76,7 @@ describe('MExportSheet', () => {
   it('FE-MOB-EXPSH-003: hands the planner slices and the flattened day notes to the PDF export', async () => {
     const { planner } = renderSheet({
       places: [{ id: 9, name: 'Fushimi Inari' }],
+      tours: [{ place_id: 9, duration: 283 }],
       categories: [{ id: 3, name: 'Sights' }],
       reservations: [{ id: 4, title: 'Ryokan' }],
     })
@@ -89,6 +90,7 @@ describe('MExportSheet', () => {
     // The raw store, not the hook's filtered list: the export applies the plan's
     // own predicate, and the switch travels with it.
     expect(arg.assignments).toBe(planner.storedAssignments)
+    expect(arg.tourOfPlace?.(9)?.duration).toBe(283)
     expect(arg.showServiceStops).toBe(true)
     expect(arg.reservations).toBe(planner.reservations)
     expect(arg.categories).toBe(planner.categories)

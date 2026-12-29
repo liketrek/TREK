@@ -232,10 +232,12 @@ export function mapFlightsToMultiLegReservation(
 
     const seat = ownPassenger(f);
     const airline = entityName(f.airline);
+    const airlineCode = entityCode(f.airline);
     legs.push({
       from: airportCode(f.from),
       to: airportCode(f.to),
       ...(airline ? { airline } : {}),
+      ...(airlineCode ? { airline_code: airlineCode } : {}),
       ...(f.flightNumber ? { flight_number: f.flightNumber } : {}),
       dep_day_id: resolveDayId(f.date || dep.date),
       dep_time: dep.time,

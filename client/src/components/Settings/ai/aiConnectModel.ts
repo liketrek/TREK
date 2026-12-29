@@ -71,8 +71,8 @@ export function repairModeOf(view: AiConnectionView): AiConnectMode | null {
  * Whether a pasted ChatGPT callback ended this sign-in rather than an earlier
  * one: its `state` is the one the sign-in address carried. The server takes a
  * sign-in only once, so an address from an earlier attempt still on the
- * clipboard would use up the one in progress. Without a state on either side
- * the server decides.
+ * clipboard would use up the one in progress. A truncated address with no
+ * state cannot match a sign-in that has one.
  */
 export function callbackMatchesFlow(callback: string, authorizeUrl: string): boolean {
   const stateOf = (address: string) => {
@@ -84,7 +84,7 @@ export function callbackMatchesFlow(callback: string, authorizeUrl: string): boo
   };
   const expected = stateOf(authorizeUrl);
   const pasted = stateOf(callback);
-  return !expected || !pasted || pasted === expected;
+  return !expected || pasted === expected;
 }
 
 // The OpenRouter sign-in leaves the page and comes back with a code only; the

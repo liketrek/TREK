@@ -71,6 +71,9 @@ function wordsOf(name: string | undefined): string[] {
   return name ? name.toUpperCase().split(/[^A-Z0-9]+/) : [];
 }
 
+/** Airlines with an ICAO code of their own whose flights use the parent's callsign: KLM Cityhopper flies as KLM. */
+const FLIES_AS_PARENT: ReadonlySet<string> = new Set(['KLC']);
+
 /**
  * The operating airline the airline field names by its ICAO code ("TAM"), when the
  * booked IATA code's own airline in the table is another one.
@@ -90,7 +93,7 @@ function operatorOfAirline(
 ): string | null {
   const written = airline.trim();
   const code = written.toUpperCase();
-  if (!/^[A-Z]{3}$/.test(code) || code === tablePrefix) return null;
+  if (!/^[A-Z]{3}$/.test(code) || code === tablePrefix || FLIES_AS_PARENT.has(code)) return null;
   const operatorName = airlineNamesByPrefix.get(code);
   if (operatorName === undefined) return null;
   if (written !== code && !wordsOf(operatorName).includes(code)) return null;

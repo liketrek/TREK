@@ -313,11 +313,13 @@ describe('TripExportModal', () => {
     vi.mocked(downloadTripPDF).mockImplementationOnce(() => new Promise<void>(res => { finish = () => res() }))
     const roadtripViasByDay = { 10: [] }
     const tourStageStops = new Map()
-    render(<TripExportModal {...makeProps({ roadtripViasByDay, tourStageStops })} />)
+    const tourOfPlace = () => undefined
+    render(<TripExportModal {...makeProps({ roadtripViasByDay, tourStageStops, tourOfPlace })} />)
     await user.click(screen.getByText('dayplan.pdf'))
     await waitFor(() => expect(downloadTripPDF).toHaveBeenCalledTimes(1))
     const { route } = vi.mocked(downloadTripPDF).mock.calls[0][0]
     expect(route).toMatchObject({ viasByDay: roadtripViasByDay, tourStageStops })
+    expect(vi.mocked(downloadTripPDF).mock.calls[0][0].tourOfPlace).toBe(tourOfPlace)
 
     act(() => route?.onProgress?.(3, 10))
     expect(screen.getByText('dayplan.pdfRouting|3|10')).toBeInTheDocument()

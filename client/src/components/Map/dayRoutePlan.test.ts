@@ -22,6 +22,19 @@ const inputs = (over: Partial<{
 })
 
 describe('buildDayRouteRuns', () => {
+  it('FE-MAP-DRP-020: on checkout day the route ends at the last local stop (#3553)', () => {
+    const days = [1, 2, 3].map(id => buildDay({ id, day_number: id }))
+    const stay = { id: 1, trip_id: 1, start_day_id: 1, end_day_id: 2, check_out: null, place_lat: 50.84, place_lng: 4.36 }
+    const stops = [at(50.82, 4.39, 0, { day_id: 2 }), at(50.81, 4.38, 1, { day_id: 2 })]
+    const route = (hotel: Accommodation) => buildDayRouteRuns(2, inputs({
+      days, assignments: { '2': stops }, accommodations: [hotel], optimizeFromAccommodation: true,
+    })).map(run => run.map(p => p.lat))
+
+    const outbound = [[50.84, 50.82], [50.82, 50.81]]
+    expect(route({ ...stay, end_day_id: 3 })).toEqual([...outbound, [50.81, 50.84]])
+    expect(route(stay)).toEqual(outbound)
+  })
+
   it('FE-MAP-DRP-001: orders a day\'s located stops into one run', () => {
     const runs = buildDayRouteRuns(1, inputs({
       assignments: { '1': [at(48.86, 2.35, 1), at(45.76, 4.83, 0)] },

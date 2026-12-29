@@ -77,6 +77,66 @@ describe('localToUtc', () => {
 });
 
 describe('legsOfBooking', () => {
+  /** The callsigns a booking FRA to MUC to HND is tracked under, with the real airline table. */
+  const callsigns = (metadata: Record<string, unknown>) =>
+    legsOfBooking(
+      booking({ metadata, reservation_time: '2026-07-01T10:00' }),
+      [endpoint({}), endpoint({ role: 'to', sequence: 1, name: 'Munich (MUC)', code: 'MUC' })],
+      new Map([[1, '2026-07-01']]),
+      lookup,
+    ).map((leg) => leg.callsign);
+
+  it('FLSCH-020: an AirTrail import flies under the airline code it stores beside the name (#3463)', () => {
+    expect(callsigns({ flight_number: 'LA3001', airline: 'LATAM Brasil', airline_code: 'TAM' })).toEqual(['TAM3001']);
+    // Without a code the name alone still leaves the table's airline.
+    expect(callsigns({ flight_number: 'LA3001', airline: 'LATAM Brasil' })).toEqual(['LAN3001']);
+  });
+
+  it('FLSCH-021: every leg of a chain flies under its own airline code (#3463)', () => {
+    const leg = { from: 'FRA', to: 'MUC', dep_day_id: 1 };
+    expect(
+      callsigns({
+        airline: 'LATAM Brasil',
+        airline_code: 'TAM',
+        legs: [
+          { ...leg, flight_number: 'LA3001', airline: 'LATAM Brasil', airline_code: 'TAM' },
+          { ...leg, flight_number: 'LA800', airline: 'LATAM Chile', airline_code: 'LAN' },
+        ],
+      }),
+    ).toEqual(['TAM3001', 'LAN800']);
+  });
+
+  it('FLSCH-023: a leg keeps its own code beside a leg of the same airline name (#3463)', () => {
+    const leg = { from: 'FRA', to: 'MUC', dep_day_id: 1, airline: 'LATAM' };
+    expect(
+      callsigns({
+        legs: [
+          { ...leg, flight_number: 'LA3001', airline_code: 'TAM' },
+          { ...leg, flight_number: 'LA800', airline_code: 'LAN' },
+        ],
+      }),
+    ).toEqual(['TAM3001', 'LAN800']);
+  });
+
+  it('FLSCH-024: a regional arm named after the booked airline flies under its callsign (#3463)', () => {
+    expect(callsigns({ flight_number: 'KL1234', airline: 'KLM Cityhopper', airline_code: 'KLC' })).toEqual(['KLM1234']);
+  });
+
+  it('FLSCH-022: a chain imported before its legs held a code uses the booking code for that airline only (#3463)', () => {
+    const leg = { from: 'FRA', to: 'MUC', dep_day_id: 1 };
+    expect(
+      callsigns({
+        airline: 'LATAM Brasil',
+        airline_code: 'TAM',
+        legs: [
+          { ...leg, flight_number: 'LA3001', airline: 'LATAM Brasil' },
+          { ...leg, flight_number: 'LA800', airline: 'LATAM Chile' },
+          { ...leg, flight_number: 'LA801' },
+        ],
+      }),
+    ).toEqual(['TAM3001', 'LAN800', 'LAN801']);
+  });
+
   it('FLSCH-002: a single leg from its endpoints, with each end in its own zone', () => {
     const legs = legsOfBooking(
       booking({ metadata: { flight_number: 'LH 716', airline: 'Lufthansa' } }),

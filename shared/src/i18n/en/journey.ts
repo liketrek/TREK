@@ -651,6 +651,7 @@ const journey: TranslationStrings = {
   'journey.studio.mapZoomAuto': 'Fit',
   'journey.studio.saving': 'Saving',
   'journey.studio.saved': 'Saved',
+  'journey.studio.loadFailed': 'The photo book could not be loaded.',
   'journey.studio.saveFailed': 'Not saved',
   'journey.studio.saveRetry': 'Try again',
   'journey.studio.saveConflict': 'Someone else saved this book',

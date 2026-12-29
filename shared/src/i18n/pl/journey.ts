@@ -678,6 +678,7 @@ const journey: TranslationStrings = {
   'journey.studio.mapZoomAuto': 'Dopasuj',
   'journey.studio.saving': 'Zapisywanie',
   'journey.studio.saved': 'Zapisano',
+  'journey.studio.loadFailed': 'Nie udało się wczytać fotoksiążki.',
   'journey.studio.saveFailed': 'Niezapisane',
   'journey.studio.saveRetry': 'Spróbuj ponownie',
   'journey.studio.saveConflict': 'Ktoś inny zapisał tę książkę',

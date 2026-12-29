@@ -590,6 +590,56 @@ describe('buildTransportPayload', () => {
     );
   });
 
+  it('FE-PLANNER-TRANSPORTEP-040: a re-save keeps the airline code of a flight while its airline stays (#3463)', () => {
+    const reservation = buildReservation({
+      type: 'flight',
+      metadata: { airline: 'LATAM Brasil', airline_code: 'TAM', flight_number: 'LA3001' } as unknown as string,
+    });
+    const wps = [
+      { ...emptyWaypoint(1), airport: airport('GRU'), airline: 'LATAM Brasil', flight_number: 'LA3001' },
+      { ...emptyWaypoint(1), airport: airport('SDU') },
+    ];
+    const save = (waypoints: typeof wps) =>
+      buildTransportPayload(
+        draft({ form: { ...EMPTY_TRANSPORT_FIELDS, title: 'LA3001', type: 'flight' }, waypoints }),
+        days,
+        { ...DESKTOP_SAVE, reservation }
+      ).metadata as Record<string, unknown>;
+
+    expect(save(wps).airline_code).toBe('TAM');
+    // Another airline is not the one the code was stored for.
+    expect(save([{ ...wps[0], airline: 'Lufthansa' }, wps[1]])).not.toHaveProperty('airline_code');
+  });
+
+  it('FE-PLANNER-TRANSPORTEP-041: a re-save keeps the airline code of every leg (#3463)', () => {
+    const reservation = buildReservation({
+      type: 'flight',
+      metadata: {
+        airline: 'LATAM Brasil',
+        airline_code: 'TAM',
+        legs: [
+          { airline: 'LATAM Brasil', airline_code: 'TAM', flight_number: 'LA3001' },
+          { airline: 'LATAM Chile', airline_code: 'LAN', flight_number: 'LA800' },
+        ],
+      } as unknown as string,
+    });
+    const payload = buildTransportPayload(
+      draft({
+        form: { ...EMPTY_TRANSPORT_FIELDS, title: 'Chain', type: 'flight' },
+        waypoints: [
+          { ...emptyWaypoint(1), airport: airport('SDU'), airline: 'LATAM Brasil', flight_number: 'LA3001' },
+          { ...emptyWaypoint(1), airport: airport('GRU'), airline: 'LATAM Chile', flight_number: 'LA800' },
+          { ...emptyWaypoint(1), airport: airport('SCL') },
+        ],
+      }),
+      days,
+      { ...DESKTOP_SAVE, reservation }
+    );
+    const metadata = payload.metadata as { airline_code?: string; legs: { airline_code?: string }[] };
+    expect(metadata.airline_code).toBe('TAM');
+    expect(metadata.legs.map((leg) => leg.airline_code)).toEqual(['TAM', 'LAN']);
+  });
+
   it('FE-PLANNER-TRANSPORTEP-020: a transit itinerary and AirTrail ids survive a re-save while from and to stay put', () => {
     const reservation = buildReservation({
       type: 'bus',

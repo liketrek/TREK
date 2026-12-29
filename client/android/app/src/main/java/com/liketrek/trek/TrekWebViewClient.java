@@ -187,12 +187,16 @@ class TrekWebViewClient extends BridgeWebViewClient {
      * matching certificate would. The WebView remembers either answer for the
      * host until the app restarts, which a new certificate always brings along.
      */
-    @Override
-    public void onReceivedClientCertRequest(WebView view, ClientCertRequest request) {
+    static void answerClientCertRequest(WebView view, ClientCertRequest request) {
         TrekClientIdentity.Identity identity = TrekClientIdentity.identityFor(view.getContext(), request.getHost(), request.getPort());
         TrekClientIdentity.noteRequest(request.getHost(), request.getPort(), identity != null);
         if (identity != null) request.proceed(identity.getKey(), identity.getChain());
         else request.ignore();
+    }
+
+    @Override
+    public void onReceivedClientCertRequest(WebView view, ClientCertRequest request) {
+        answerClientCertRequest(view, request);
         // The page may still come from the service worker's cache while every
         // request fails: check natively whether the server lets the app in.
         String server = TrekServerStore.getUrl(view.getContext());

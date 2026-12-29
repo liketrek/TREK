@@ -655,6 +655,7 @@ const journey: TranslationStrings = {
   'journey.studio.mapZoomAuto': 'Ajuster',
   'journey.studio.saving': 'Enregistrement',
   'journey.studio.saved': 'Enregistré',
+  'journey.studio.loadFailed': 'Impossible de charger le livre photo.',
   'journey.studio.saveFailed': 'Non enregistré',
   'journey.studio.saveRetry': 'Réessayer',
   'journey.studio.saveConflict': 'Quelqu’un d’autre a enregistré ce livre',

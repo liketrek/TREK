@@ -42,7 +42,8 @@ export default function PanelResizeHandle({ side, width, min, max, onStart, onNu
       onTouchStart={onStart}
       onKeyDown={onKeyDown}
       className="group flex justify-center outline-none"
-      style={{ position: 'absolute', [side === 'left' ? 'right' : 'left']: 0, top: 0, bottom: 0, width: 10, cursor: 'col-resize', zIndex: 2, touchAction: 'none' }}
+      // Start on the map side, below the collapse tab. The full scrollbar stays draggable.
+      style={{ position: 'absolute', [side]: '100%', top: 54, bottom: 14, width: 10, cursor: 'col-resize', zIndex: 2, touchAction: 'none' }}
     >
       <span aria-hidden className="h-full w-[3px] rounded-full transition-colors group-hover:bg-edge group-focus-visible:bg-accent" />
       <span aria-hidden className="pointer-events-none absolute top-1/2 hidden h-10 w-[5px] -translate-y-1/2 rounded-full bg-content-faint opacity-60 [@media(pointer:coarse)]:block" />

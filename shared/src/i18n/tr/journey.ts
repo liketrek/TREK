@@ -655,6 +655,7 @@ const journey: TranslationStrings = {
   'journey.studio.mapZoomAuto': 'Sığdır',
   'journey.studio.saving': 'Kaydediliyor',
   'journey.studio.saved': 'Kaydedildi',
+  'journey.studio.loadFailed': 'Fotoğraf kitabı yüklenemedi.',
   'journey.studio.saveFailed': 'Kaydedilmedi',
   'journey.studio.saveRetry': 'Yeniden dene',
   'journey.studio.saveConflict': 'Bu kitabı başka biri kaydetti',

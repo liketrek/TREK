@@ -11,10 +11,9 @@
  *
  * Kept light for the phone it runs on: the device pixel ratio is capped at 2,
  * the picture drops to a lower resolution when frames come slow and stands still
- * when even that cannot keep up, the loop stops
- * while the app is in the background or the canvas has left the page, and with
- * reduced motion it is one still frame. Without WebGL the box keeps its plain
- * sea colour from the stylesheet.
+ * when that is not enough, the loop stops while the app is in the background or
+ * the canvas has left the page, and with reduced motion it is one still frame.
+ * Without WebGL the box keeps its plain sea colour from the stylesheet.
  */
 
 /** Where the camera stands for a place, in world pixels, for a 390 px frame. */
@@ -32,6 +31,25 @@ export function cameraForPlan(index: number): Camera {
 }
 
 const FRAME_WIDTH = 390;
+
+/** How long, and over how many frames at least, a device is timed before it is judged. */
+const JUDGE_MS = 1500;
+const JUDGE_FRAMES = 3;
+/** The most one frame counts for, so that a single long pause does not decide alone. */
+const LONGEST_FRAME_MS = 600;
+/** A frame longer than this is a slow one. */
+const SLOW_FRAME_MS = 24;
+/** Frames this long on average are beyond what a smaller picture can save. */
+const HOPELESS_FRAME_MS = 100;
+const LOW_QUALITY = 0.7;
+/** How long the box of a still picture has to keep its size before it is drawn again. */
+const REDRAW_DELAY_MS = 150;
+
+/**
+ * What the screens so far showed about the device. Each screen starts a scenery of
+ * its own, and a slow phone must not pay for finding out again on every one (#3364).
+ */
+const device = { quality: 1, tooSlow: false };
 
 const FRAGMENT = `
   precision highp float;
@@ -475,15 +493,16 @@ export function startScenery(box: HTMLElement, opts: SceneryOptions): Scenery | 
   gl.uniform1f(gl.getUniformLocation(program, 'uHaze'), opts.haze === false ? 0 : 1);
 
   // The picture's resolution: the screen's, capped at 2, scaled down when frames come slow.
-  let quality = 1;
   let offset: [number, number] = [0, 0];
+  let drawnSize = '';
+  const boxSize = () => `${box.clientWidth}x${box.clientHeight}`;
   const resize = () => {
+    drawnSize = boxSize();
     const cssWidth = box.clientWidth || FRAME_WIDTH;
     const cssHeight = box.clientHeight || opts.frame;
-    const ratio = Math.min(2, Math.max(1, window.devicePixelRatio || 1)) * quality;
+    const ratio = Math.min(2, Math.max(1, window.devicePixelRatio || 1)) * device.quality;
     canvas.width = Math.max(1, Math.round(cssWidth * ratio));
     canvas.height = Math.max(1, Math.round(cssHeight * ratio));
-    canvas.style.height = `${cssHeight}px`;
     gl.viewport(0, 0, canvas.width, canvas.height);
     gl.uniform2f(uRes, canvas.width, canvas.height);
     gl.uniform1f(uDpr, canvas.width / cssWidth);
@@ -499,11 +518,10 @@ export function startScenery(box: HTMLElement, opts: SceneryOptions): Scenery | 
   let flight: { from: [number, number]; to: Camera; start: number; duration: number } | null = null;
   let running = false;
   let lastFrame = 0;
-  let measured = 0;
-  let slowFrames = 0;
-  // Set once the device cannot keep up even at the lower resolution: the water
-  // stops at that moment and only a camera flight still moves the picture.
-  let settledAt: number | null = null;
+  let judged = { time: 0, frames: 0, slowTime: 0 };
+  let judging = true;
+  // Set once the device cannot keep up: the water stops at that moment.
+  let settledAt: number | null = device.tooSlow ? 0 : null;
   const animating = () => !still && settledAt === null;
 
   const draw = (now: number) => {
@@ -521,27 +539,39 @@ export function startScenery(box: HTMLElement, opts: SceneryOptions): Scenery | 
     gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4);
   };
 
+  // A device that cannot keep up gets a smaller picture first and a still one when
+  // that is not enough, rather than a stutter that slows the whole screen (#3364).
+  // Time is what counts, not frames: at two frames a second, 90 of them took 45
+  // seconds. One long pause among quick frames is the page loading, not the device.
+  const judge = (now: number) => {
+    const took = Math.min(LONGEST_FRAME_MS, now - lastFrame);
+    judged.time += took;
+    judged.frames += 1;
+    if (took > SLOW_FRAME_MS) judged.slowTime += took;
+    if (judged.time < JUDGE_MS || judged.frames < JUDGE_FRAMES) return;
+    const { time, frames, slowTime } = judged;
+    if (slowTime <= time / 2) {
+      judging = false;
+      return;
+    }
+    if (device.quality === 1 && time / frames < HOPELESS_FRAME_MS) {
+      device.quality = LOW_QUALITY;
+      resize();
+      judged = { time: 0, frames: 0, slowTime: 0 };
+      return;
+    }
+    device.tooSlow = true;
+    settledAt = now - born;
+    if (flight) camera = [flight.to[0], flight.to[1]];
+    flight = null;
+  };
+
   const frame = (now: number) => {
     if (!canvas.isConnected || document.hidden) {
       running = false;
       return;
     }
-    // A device that cannot keep up gets a smaller picture first and a still one when
-    // that is not enough, rather than a stutter that slows the whole screen (#3364).
-    if (lastFrame && animating() && measured < 90) {
-      measured += 1;
-      if (now - lastFrame > 24) slowFrames += 1;
-      if (measured === 90 && slowFrames > 45) {
-        if (quality === 1) {
-          quality = 0.7;
-          resize();
-          measured = 0;
-          slowFrames = 0;
-        } else {
-          settledAt = now - born;
-        }
-      }
-    }
+    if (lastFrame && judging && animating()) judge(now);
     lastFrame = now;
     draw(now);
     if (animating() || flight) requestAnimationFrame(frame);
@@ -557,18 +587,30 @@ export function startScenery(box: HTMLElement, opts: SceneryOptions): Scenery | 
 
   // The loop stops in the background (document.hidden) and starts again on return.
   const wake = () => {
+    // The time away is not a slow frame.
+    lastFrame = 0;
     if (!document.hidden && canvas.isConnected) run();
   };
   document.addEventListener('visibilitychange', wake);
   if (typeof ResizeObserver === 'function') {
+    let redraw: ReturnType<typeof setTimeout> | undefined;
     const observer = new ResizeObserver(() => {
       if (!canvas.isConnected) {
         observer.disconnect();
         document.removeEventListener('visibilitychange', wake);
         return;
       }
-      resize();
-      if (!animating()) run();
+      if (animating()) {
+        resize();
+        return;
+      }
+      // Every size on the way (the keyboard coming up) would cost a still picture a full frame.
+      clearTimeout(redraw);
+      redraw = setTimeout(() => {
+        if (drawnSize === boxSize()) return;
+        resize();
+        run();
+      }, REDRAW_DELAY_MS);
     });
     observer.observe(box);
   }
@@ -579,7 +621,7 @@ export function startScenery(box: HTMLElement, opts: SceneryOptions): Scenery | 
 
   return {
     flyTo(to: Camera) {
-      if (still) {
+      if (!animating()) {
         camera = [to[0], to[1]];
         run();
         return;

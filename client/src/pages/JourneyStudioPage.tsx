@@ -1,3 +1,4 @@
+import { useParams } from 'react-router'
 import StudioShell from '../components/Studio/StudioShell'
 import HelpAnchor from '../components/Help/HelpAnchor'
 
@@ -11,10 +12,11 @@ import HelpAnchor from '../components/Help/HelpAnchor'
  * user never sees it.
  */
 export default function JourneyStudioPage() {
+  const { id } = useParams()
   return (
     <>
       <HelpAnchor id="journey-studio" />
-      <StudioShell />
+      <StudioShell key={id} />
     </>
   )
 }
