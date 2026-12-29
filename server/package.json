@@ -147,7 +147,7 @@
     "@types/unzipper": "^0.10.11",
     "@types/ws": "^8.18.2",
     "@vitest/coverage-istanbul": "^5.1.2",
-    "eslint": "^9.39.5",
+    "eslint": "^10.17.0",
     "eslint-config-flat-gitignore": "^2.4.0",
     "eslint-config-prettier": "^10.2.0",
     "polylabel": "^2.0.1",
