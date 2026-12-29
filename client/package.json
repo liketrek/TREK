@@ -67,7 +67,7 @@
     "@capacitor/splash-screen": "^9.0.2",
     "@capacitor/status-bar": "^9.0.2",
     "@fontsource/abril-fatface": "^5.3.1",
-    "@fontsource/alfa-slab-one": "^5.3.1",
+    "@fontsource/alfa-slab-one": "^6.0.0",
     "@fontsource/allura": "^5.3.1",
     "@fontsource/anton": "^5.3.1",
     "@fontsource/archivo-black": "^5.3.1",
