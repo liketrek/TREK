@@ -33,7 +33,8 @@ it('keeps a long entry menu within the visible panel and lets the last entry be 
     </aside>
   );
   const toggle = screen.getByRole('button');
-  const picker = toggle.closest('.st-picker')!;
+  const picker = toggle.closest('.st-picker');
+  if (!picker) throw new Error('Missing photo filter picker');
   vi.spyOn(picker, 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 250, 200, 30));
   vi.spyOn(screen.getByRole('complementary'), 'getBoundingClientRect').mockReturnValue(new DOMRect(0, 100, 220, 500));
   fireEvent.click(toggle);
