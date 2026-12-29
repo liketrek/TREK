@@ -104,7 +104,7 @@ export function chatgptTokenExpiry(accessToken: string, expiresIn: number | unde
 /** What a pasted callback address carries, once it is the callback at all. */
 interface PastedCallback {
   code: string | null;
-  state: string | null;
+  state: string;
   error: string | null;
   clientIds: string[];
 }
@@ -116,13 +116,14 @@ function readPastedCallback(pasted: string): PastedCallback {
   } catch {
     throw aiRefusal('wrong_url', 'That is not the address the sign-in ended on');
   }
-  if (`${url.origin}${url.pathname}` !== CHATGPT_REDIRECT_URI) {
+  const params = url.searchParams;
+  const state = params.get('state');
+  if (`${url.origin}${url.pathname}` !== CHATGPT_REDIRECT_URI || !state) {
     throw aiRefusal('wrong_url', 'That is not the address the sign-in ended on');
   }
-  const params = url.searchParams;
   return {
     code: params.get('code'),
-    state: params.get('state'),
+    state,
     error: params.get('error'),
     clientIds: params.getAll('client_id'),
   };
@@ -208,8 +209,7 @@ export class ChatgptAuthService {
   /**
    * Finishes a sign-in from the pasted callback address and saves the
    * connection, the user's or (started by an admin) the instance's; answers
-   * which. The address is checked before the flow is taken, so a wrong paste
-   * can be corrected without starting over.
+   * which. A wrong paste can be corrected until the code is exchanged.
    */
   async finish(user: { id: number; role: string }, flowId: string, pastedUrl: string): Promise<AiConnectionScope> {
     const callback = readPastedCallback(pastedUrl);
@@ -228,6 +228,9 @@ export class ChatgptAuthService {
       ? issued !== undefined && issued !== flow.savedClientId
       : !ISSUED_CLIENT_ID.test(clientId ?? '');
     if (!callback.code || !clientId || more.length > 0 || foreignClient) {
+      // The client retries a wrong address on the same sign-in. No code has
+      // been exchanged, so keep the original attempt and its expiry.
+      await this.flows.put(flowId, flow);
       throw aiRefusal('wrong_url', 'That is not the address the sign-in ended on');
     }
 

@@ -264,8 +264,8 @@ export function useChatgptConnect({
     } catch (err) {
       const code = refusalCode(err);
       setError({ messageKey: connectErrorKey(err), code });
-      // The server takes a sign-in once, whatever it answers: any refusal it sent
-      // used this one up. Offline the request never left, and a wrong address is refused before the flow is taken.
+      // Offline the request never left. A wrong address can be corrected on
+      // this sign-in, but any other refusal used it up.
       if (code !== null && code !== 'offline' && code !== 'wrong_url') restart();
     } finally {
       finishing.current = false;

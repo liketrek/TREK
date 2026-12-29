@@ -264,6 +264,23 @@ describe('finishing a sign-in', () => {
     expect(await findRow(orm(), AiConnections, { user: user.id })).not.toBeNull();
   });
 
+  it('CGPT-017: correcting a truncated callback works once without restarting sign-in', async () => {
+    const user = await caller();
+    const { flowId, state, nonce } = await started(user.id);
+    const partial = callbackUrl({ code: 'c', state });
+    expect((await refusal(service().finish(user, flowId, callbackUrl({ code: 'c' })))).body.code).toBe('wrong_url');
+    expect((await refusal(service().finish(user, flowId, partial))).body.code).toBe('wrong_url');
+    expect(safeFetch).not.toHaveBeenCalled();
+    safeFetch.mockResolvedValueOnce(
+      tokenAnswer(200, { access_token: 'at', refresh_token: 'rt', id_token: 'id', scope: PLAN_SCOPES }),
+    );
+    verifyIdToken.mockResolvedValueOnce(claims({ nonce }));
+    const complete = partial + '&client_id=oaiapp_x';
+    expect(await service().finish(user, flowId, complete)).toBe('user');
+    expect((await refusal(service().finish(user, flowId, complete))).status).toBe(410);
+    expect(safeFetch).toHaveBeenCalledTimes(1);
+  });
+
   it('CGPT-012: another state, an unknown or foreign flow, and a used one read as expired', async () => {
     const user = await caller();
     const other = await caller();

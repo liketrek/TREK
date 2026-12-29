@@ -1,4 +1,4 @@
-// FE-HOOK-AI-CONNECT-001 to FE-HOOK-AI-CONNECT-017: pasting a key, an own server, the ChatGPT sign-in and the OpenRouter return.
+// FE-HOOK-AI-CONNECT-001 to FE-HOOK-AI-CONNECT-018: pasting a key, an own server, the ChatGPT sign-in and the OpenRouter return.
 import { act, fireEvent, renderHook, waitFor } from '@testing-library/react';
 import { createElement, type ReactNode } from 'react';
 import { MemoryRouter, useLocation } from 'react-router';
@@ -310,25 +310,32 @@ describe('useChatgptConnect', () => {
     expect(result.current.error).toBeNull();
   });
 
-  it('FE-HOOK-AI-CONNECT-015: an address from an earlier sign-in is not sent, and the one in progress stays usable', async () => {
+  it.each([
+    { id: '015', kind: 'stale', address: CALLBACK },
+    { id: '018', kind: 'truncated', address: CALLBACK.slice(0, CALLBACK.indexOf('&state=')) },
+  ])('FE-HOOK-AI-CONNECT-$id: a $kind address is not sent, and the sign-in stays usable', async ({ address }) => {
     repo.chatgptStart.mockResolvedValue({ ...FLOW, authorizeUrl: 'https://auth.openai.com/oauth/authorize?state=s2' });
-    const readText = vi.fn(async () => CALLBACK);
+    const readText = vi.fn(async () => address);
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { readText } });
     Object.defineProperty(window, 'isSecureContext', { configurable: true, value: true });
     const onConnected = vi.fn();
-    const { result } = renderHook(() => useChatgptConnect({ active: true, onConnected }), { wrapper: wrapperAt() });
+    const { result, rerender } = renderHook(() => useChatgptConnect({ active: true, onConnected }), {
+      wrapper: wrapperAt(),
+    });
     await waitFor(() => expect(result.current.flow).not.toBeNull());
 
-    // Back from the sign-in window with the old address still on the clipboard: nothing is sent.
+    // Returning from the sign-in window can fire both events.
     act(() => result.current.markOpened());
     fireEvent.focus(window);
+    fireEvent(document, new Event('visibilitychange'));
+    rerender();
     await waitFor(() => expect(readText).toHaveBeenCalled());
     expect(repo.chatgptFinish).not.toHaveBeenCalled();
     expect(result.current.error).toBeNull();
 
     // Pasted by hand it is refused here, and the address this sign-in ended on still goes through.
     act(() => {
-      result.current.paste(CALLBACK);
+      result.current.paste(address);
     });
     expect(result.current.error).toEqual({ messageKey: 'assistant.connect.chatgptWrong', code: 'wrong_url' });
     const current = CALLBACK.replace('state=s1', 'state=s2');
