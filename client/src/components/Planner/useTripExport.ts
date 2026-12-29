@@ -10,6 +10,7 @@ import type { ViasByDay } from '../../utils/dayRouteVias';
 import { downloadBlob } from '../../utils/fileDownload';
 import type { TourStageStops } from '../Map/dayTourProjection';
 import { hasPersonalPlan } from '../PDF/pdfScope';
+import type { TourOf } from '../Tours/walk/walkTransit';
 
 type Translate = (key: string, params?: Record<string, string | number>) => string;
 
@@ -28,6 +29,7 @@ export interface TripExportData {
   /** The road trip's vias and the multi-day tour stages, so the PDF map routes what the planner map does. */
   viasByDay?: ViasByDay;
   tourStageStops?: TourStageStops;
+  tourOfPlace?: TourOf;
 }
 
 /** How far the PDF's route map has got: legs answered or given up on, out of all of them. */
@@ -191,6 +193,7 @@ export function useTripExport({
         showServiceStops,
         costsEnabled,
         toursEnabled,
+        tourOfPlace: data.tourOfPlace,
         onlyUserId: mine ? myId : undefined,
         route: { viasByDay: data.viasByDay, tourStageStops: data.tourStageStops, ...routing },
         signal: givenUp,

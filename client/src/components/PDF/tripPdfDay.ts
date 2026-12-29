@@ -29,6 +29,8 @@ export interface PdfDayContext {
   categories: readonly Category[];
   /** The trip's full places by id: an assignment carries only a projection of its place. */
   placesById: ReadonlyMap<number, Place>;
+  /** Moving time by visit, null for a tour whose time is unknown. */
+  tourMinutes?: ReadonlyMap<number, number | null>;
   /** The picture to print for a place, already shrunk where it could be; null for none. */
   photoOf: (place: Assignment['place']) => string | null;
   /** A place's description or notes as sanitized markdown, laid out as an info row. */
@@ -320,6 +322,9 @@ export function placeItem(assignment: Assignment, number: number, day: Day, ctx:
   const media = photo
     ? `<img class="place-thumb" src="${escHtml(photo)}" alt="" />`
     : `<div class="place-thumb-fallback">${categoryIcon(category?.icon)}</div>`;
+  // Only replace the default. A stay or a departure on this visit still takes precedence.
+  const moving = ctx.tourMinutes?.get(assignment.id);
+  if (moving !== undefined) place.duration_minutes = moving;
   const facts = placeFacts(place, plannedStayOf({ ...assignment, place }), ctx);
   const details = placeDetails(place, assignment, day, ctx);
   const hasPosition = place.lat != null && place.lng != null;

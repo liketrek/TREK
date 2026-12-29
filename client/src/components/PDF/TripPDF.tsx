@@ -11,6 +11,8 @@ import { useSettingsStore } from '../../store/settingsStore'
 import { useTripStore } from '../../store/tripStore'
 import { tripAddonEnabledNow } from '../../store/tripAddonsStore'
 import { projectDayItinerary } from '../Map/dayTourProjection'
+import type { TourOf } from '../Tours/walk/walkTransit'
+import { pdfTourMinutes } from './pdfTourMinutes'
 import { dayRouteColor } from '../Map/tripRouteGeometry'
 import { planCosts } from '../Planner/planCosts'
 import { routeDistanceLabel } from '../Map/tripRouteLabels'
@@ -93,6 +95,7 @@ interface downloadTripPDFProps {
   costsEnabled?: boolean
   /** Whether the Tours addon is on for this trip. Read from the trip's addons when left out. */
   toursEnabled?: boolean
+  tourOfPlace?: TourOf
   /** Prints only this member's plan (#2168): the stops and bookings that name them, and the ones that name nobody. */
   onlyUserId?: number
   /** The planner's road trip vias and tour stages, and the routing progress and stop (#2876). */
@@ -114,7 +117,7 @@ function staysForDay(day: Day, days: Day[], stays: Accommodation[]): Accommodati
 
 // `assignments` is normalised here once, to the plan's own list; every read below
 // (and fetchPlacePhotos) relies on it being an object.
-export async function downloadTripPDF({ trip, days, places, assignments: allStored = {}, categories, dayNotes, reservations: allReservations = [], t: _t, locale: _locale, timeFormat: _timeFormat, distanceUnit: _distanceUnit, showServiceStops = true, budgetItems, costsEnabled, toursEnabled: toursOn, onlyUserId, route, signal }: downloadTripPDFProps) {
+export async function downloadTripPDF({ trip, days, places, assignments: allStored = {}, categories, dayNotes, reservations: allReservations = [], t: _t, locale: _locale, timeFormat: _timeFormat, distanceUnit: _distanceUnit, showServiceStops = true, budgetItems, costsEnabled, toursEnabled: toursOn, tourOfPlace, onlyUserId, route, signal }: downloadTripPDFProps) {
   const { assignments: stored, reservations } = onlyUserId != null
     ? onlyMyPlan(allStored, allReservations, onlyUserId)
     : { assignments: allStored, reservations: allReservations }
@@ -233,13 +236,15 @@ export async function downloadTripPDF({ trip, days, places, assignments: allStor
   // pre-fetched rates, or listed per-currency when rates are unavailable (#1561).
   const dayCost = (dayId: number) => formatMoneySum(costs.byDay.get(dayId) || [], tripCur, loc || 'en', fxRates)
 
+  const placesById = new Map((places || []).map(p => [p.id, p]))
   const ctx: PdfDayContext = {
     tr,
     fmtTime,
     locale: loc,
     tripCurrency: tripCur,
     categories,
-    placesById: new Map((places || []).map(p => [p.id, p])),
+    placesById,
+    tourMinutes: toursEnabled ? await pdfTourMinutes({ tripId: trip.id, assignments, placesById, tourOfPlace, signal }) : undefined,
     photoOf: place => {
       const url = placeImage(place, photoMap)
       return url ? thumbs.get(url) ?? url : null

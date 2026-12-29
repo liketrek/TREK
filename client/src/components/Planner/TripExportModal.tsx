@@ -7,6 +7,7 @@ import { SoftPill } from './planParts'
 import { useToast } from '../shared/Toast'
 import type { Trip, Day, Place, Category, AssignmentsMap, Reservation, DayNote } from '../../types'
 import type { TourStageStops } from '../Map/dayTourProjection'
+import type { TourOf } from '../Tours/walk/walkTransit'
 import type { ViasByDay } from '../../utils/dayRouteVias'
 import { useTripExport } from './useTripExport'
 
@@ -36,6 +37,7 @@ interface TripExportModalProps {
   /** The road trip's vias and the tour stages, so the PDF's route map matches the planner's. */
   roadtripViasByDay?: ViasByDay
   tourStageStops?: TourStageStops
+  tourOfPlace?: TourOf
   t: (key: string, params?: Record<string, string | number>) => string
   locale: string
   toast: ReturnType<typeof useToast>
@@ -59,7 +61,7 @@ interface TripExportModalProps {
  */
 export function TripExportModal({
   isOpen, onClose, tripId, trip, days, places, categories, assignments, reservations, dayNotes,
-  roadtripViasByDay, tourStageStops, t, locale, toast, canManageShare = true,
+  roadtripViasByDay, tourStageStops, tourOfPlace, t, locale, toast, canManageShare = true,
 }: TripExportModalProps) {
   const [subscribeOpen, setSubscribeOpen] = useState(false)
   const titleId = useId()
@@ -69,7 +71,7 @@ export function TripExportModal({
   } = useTripExport({
     tripId,
     open: isOpen,
-    data: { trip, days, places, assignments, categories, reservations, dayNotes, viasByDay: roadtripViasByDay, tourStageStops },
+    data: { trip, days, places, assignments, categories, reservations, dayNotes, viasByDay: roadtripViasByDay, tourStageStops, tourOfPlace },
     t,
     locale,
     toast,

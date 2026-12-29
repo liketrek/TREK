@@ -12,6 +12,7 @@ import type { DayAddControls } from '../../utils/dayAdd'
 import type { DayDeleteQuestion } from '../../utils/dayImpactLines'
 import type { Trip, Day, Place, Category, AssignmentsMap, Reservation, DayNote } from '../../types'
 import type { TourStageStops } from '../Map/dayTourProjection'
+import type { TourOf } from '../Tours/walk/walkTransit'
 import type { ViasByDay } from '../../utils/dayRouteVias'
 
 interface DayPlanSidebarToolbarProps {
@@ -25,6 +26,7 @@ interface DayPlanSidebarToolbarProps {
   /** Handed on to the export, so the PDF's route map bends where the planner's does. */
   roadtripViasByDay?: ViasByDay
   tourStageStops?: TourStageStops
+  tourOfPlace?: TourOf
   allConnectionsShown?: boolean
   onToggleAllConnections?: () => void
   dayNotes: Record<string, DayNote[]>
@@ -56,7 +58,7 @@ interface DayPlanSidebarToolbarProps {
 }
 
 export function DayPlanSidebarToolbar({
-  tripId, trip, days, places, categories, assignments, reservations, dayNotes, roadtripViasByDay, tourStageStops,
+  tripId, trip, days, places, categories, assignments, reservations, dayNotes, roadtripViasByDay, tourStageStops, tourOfPlace,
   allConnectionsShown = false, onToggleAllConnections,
   t, locale, toast,
   expandedDays, setExpandedDays, onUndo, canUndo, undoHover, setUndoHover, lastActionLabel,
@@ -105,6 +107,7 @@ export function DayPlanSidebarToolbar({
         dayNotes={dayNotes}
         roadtripViasByDay={roadtripViasByDay}
         tourStageStops={tourStageStops}
+        tourOfPlace={tourOfPlace}
         t={t}
         locale={locale}
         toast={toast}
