@@ -113,9 +113,9 @@
     "eslint-config-prettier": "^10.2.0",
     "prettier": "3.10.3",
     "prettier-plugin-organize-imports": "^4.3.0",
-    "tsdown": "^0.23.10",
+    "tsdown": "^0.23.12",
     "typescript": "^6.0.3",
-    "typescript-eslint": "^8.76.0",
+    "typescript-eslint": "^8.77.0",
     "vitest": "^5.1.2"
   }
 }
