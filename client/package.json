@@ -66,7 +66,7 @@
     "@capacitor/share": "^9.0.2",
     "@capacitor/splash-screen": "^9.0.2",
     "@capacitor/status-bar": "^9.0.2",
-    "@fontsource/abril-fatface": "^5.3.1",
+    "@fontsource/abril-fatface": "^6.0.0",
     "@fontsource/alfa-slab-one": "^5.3.1",
     "@fontsource/allura": "^5.3.1",
     "@fontsource/anton": "^5.3.1",
