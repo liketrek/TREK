@@ -49,6 +49,22 @@ describe('Etc/GMT zones (#3175)', () => {
 });
 
 describe('useDashboardTimezones', () => {
+  it('FE-COMP-TZHOOK-012: switches all clocks between 12 and 24 hours without waiting for a tick', () => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-01-15T08:58:00Z'));
+    const setFormat = (timeFormat: string) =>
+      act(() => {
+        useSettingsStore.setState((s) => ({ settings: { ...s.settings, time_format: timeFormat } }));
+      });
+    const { result } = renderHook(() => useDashboardTimezones('en-US'));
+    setFormat('12h');
+    expect(result.current.timeIn('UTC')).toMatch(/^8:58\sAM$/);
+    expect(result.current.timeIn('Asia/Tokyo')).toMatch(/^5:58\sPM$/);
+    setFormat('24h');
+    expect(result.current.timeIn('UTC')).toBe('08:58');
+    expect(result.current.timeIn('Asia/Tokyo')).toBe('17:58');
+  });
+
   it('FE-COMP-TZHOOK-002: an unset list falls back to home plus the defaults, a stored one is honoured', () => {
     const fallback = renderHook(() => useDashboardTimezones('en'));
     expect(fallback.result.current.zones).toEqual([home, 'Europe/London', 'Asia/Tokyo']);
