@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import type { Accommodation, Assignment, Day } from '../../types';
 import { dayCoMapsUrl, dayExportStops, dayGoogleMapsUrl, fillAroundLocked, optimizeDayOrder } from './dayRoute';
 
-// FE-MOBILE-DAYROUTE-001 to FE-MOBILE-DAYROUTE-015
+// FE-MOBILE-DAYROUTE-001 to FE-MOBILE-DAYROUTE-016
 
 const days = [
   { id: 10, day_number: 1 },
@@ -73,8 +73,13 @@ describe('dayExportStops', () => {
     expect(stops.map((s) => s.name)).toEqual(['Hotel Lutetia', 'Home']);
   });
 
-  // Day 2 checks out of one stay and into the next, with no stop of its own.
   const hotelA = { ...hotel, place_name: 'Hotel A', start_day_id: 10, end_day_id: 20 } as Accommodation;
+  it('FE-MOBILE-DAYROUTE-016: a local stop ends the route on checkout day, even without a carrier (#3553)', () => {
+    const stops = dayExportStops(days[1], days, [louvre], [hotelA], true);
+    expect(stops.map((s) => s.name)).toEqual(['Hotel A', 'Louvre']);
+  });
+
+  // Day 2 checks out of one stay and into the next, with no stop of its own.
   const hotelB = {
     ...hotel,
     place_lat: 53.55,

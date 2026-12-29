@@ -95,9 +95,8 @@ export function fillAroundLocked<T>(length: number, locked: Map<number, T>, queu
 /**
  * What the day's carrier bookings (flight, train, ferry, coach) tell the
  * exports. `located`: one has an endpoint with coordinates on the day, which
- * keeps the no-time bookend default from opening a leg out of a hotel only
- * reached tonight or back into one already left (#2157), same as the drawn
- * route. `booked`: one is booked on the day at all, located or not, which
+ * prevents a leg from a hotel first reached tonight (#2157), as on the map.
+ * `booked`: one is booked on the day at all, located or not, which
  * leaves a day without stops with nothing to export: the hotels at either end
  * are joined by that booking, not by a road (#2476).
  */
@@ -145,7 +144,7 @@ export function dayExportStops(
       : null;
   const evening =
     bookends &&
-    shouldDrawEveningLeg(bookends, day, lastStop, carrier.located) &&
+    shouldDrawEveningLeg(bookends, day, lastStop) &&
     bookends.evening?.place_lat != null &&
     bookends.evening?.place_lng != null
       ? { lat: bookends.evening.place_lat, lng: bookends.evening.place_lng, name: bookends.evening.place_name }
