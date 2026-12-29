@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from 'react'
 import type { BookElement, BookFrame, BookPageSetup, BookSpread } from '@trek/shared'
 import { expandToGroups } from '@trek/shared'
 import { useStudioStore } from '../../store/studioStore'
-import { MIN_FRAME_MM, boxOf, mapFrame, marqueeHits, rectBetween, resizeBox, type HandleId } from './studioGestures'
+import { MIN_FRAME_MM, mapFrame, marqueeHits, rectBetween, resizeBox, selectionBounds, visibleFrame, type HandleId } from './studioGestures'
 
 /**
  * Moving and resizing on the sheet.
@@ -39,6 +39,8 @@ interface Gesture {
   handle?: HandleId
   /** The box around the frames being resized, as it was. */
   baseBox?: BookFrame
+  /** A shared selection box stays upright, even with only one unlocked member. */
+  boxRotation?: number
   /**
    * A marquee: where it started on the spread, in millimetres, and what was
    * selected before it when shift was held (a marquee with shift adds).
@@ -56,10 +58,8 @@ interface Gesture {
   narrowTo?: string[]
   startX: number
   startY: number
-  /** Frames as they were when the gesture started, by element id. */
-  base: Map<string, BookFrame>
-  /** Rotations as they were, for the turn. */
-  baseRotation?: Map<string, number>
+  /** Elements as they were when the gesture started, including their turns. */
+  base: BookElement[]
   /**
    * Where the turn is measured from and where it started, both in screen
    * pixels: the centre of the selection, and the angle the pointer stood at
@@ -122,9 +122,10 @@ export function snapTargets(spread: BookSpread, page: BookPageSetup, exclude: Se
   ys.push(h * 0.25, h * 0.75)
 
   for (const el of spread.elements) {
-    if (exclude.has(el.id)) continue
-    xs.push(el.frame.x, el.frame.x + el.frame.w / 2, el.frame.x + el.frame.w)
-    ys.push(el.frame.y, el.frame.y + el.frame.h / 2, el.frame.y + el.frame.h)
+    if (exclude.has(el.id) || el.hidden) continue
+    const f = visibleFrame(el.frame, el.rotation)
+    xs.push(f.x, f.x + f.w / 2, f.x + f.w)
+    ys.push(f.y, f.y + f.h / 2, f.y + f.h)
   }
   return { xs, ys }
 }
@@ -142,39 +143,11 @@ function bestSnap(edges: number[], targets: number[], tolMm: number): { delta: n
   return best
 }
 
-/**
- * A resized box with the edges being dragged snapped onto the nearest line,
- * and the lines it snapped to added to `guides`. A box never turns inside out,
- * snapped or not: it stops at the minimum against the edge that stays.
- */
-function snapBox(
-  box: BookFrame,
-  h: HandleId,
-  base: BookFrame,
-  targets: { xs: number[]; ys: number[]; tolMm: number },
-  guides: Guide[],
-): BookFrame {
-  let { x, y, w } = box
-  let hh = box.h
-  if (h.includes('w')) {
-    const s = bestSnap([x], targets.xs, targets.tolMm)
-    if (s) { w += x - s.at; x = s.at; guides.push({ axis: 'x', at: s.at }) }
-  }
-  if (h.includes('e')) {
-    const s = bestSnap([x + w], targets.xs, targets.tolMm)
-    if (s) { w = s.at - x; guides.push({ axis: 'x', at: s.at }) }
-  }
-  if (h.includes('n')) {
-    const s = bestSnap([y], targets.ys, targets.tolMm)
-    if (s) { hh += y - s.at; y = s.at; guides.push({ axis: 'y', at: s.at }) }
-  }
-  if (h.includes('s')) {
-    const s = bestSnap([y + hh], targets.ys, targets.tolMm)
-    if (s) { hh = s.at - y; guides.push({ axis: 'y', at: s.at }) }
-  }
-  if (w < MIN_FRAME_MM) { if (h.includes('w')) x = base.x + base.w - MIN_FRAME_MM; w = MIN_FRAME_MM }
-  if (hh < MIN_FRAME_MM) { if (h.includes('n')) y = base.y + base.h - MIN_FRAME_MM; hh = MIN_FRAME_MM }
-  return { x, y, w, h: hh }
+/** The handles disappear during a drag. Their stage stays mounted until release. */
+function captureHandle(e: React.PointerEvent) {
+  const stage = e.currentTarget.closest('.st-stage')
+  stage?.setPointerCapture?.(e.pointerId)
+  return stage
 }
 
 export function useSpreadInteraction(opts: {
@@ -204,7 +177,7 @@ export function useSpreadInteraction(opts: {
   const tolMm = SNAP_PX / Math.max(pxPerMm, 0.0001)
 
   const finish = useCallback((e: PointerEvent | React.PointerEvent) => {
-    if (!gesture.current) return
+    if (!gesture.current || gesture.current.pointerId !== e.pointerId) return
     try {
       (e.target as Element)?.releasePointerCapture?.(gesture.current.pointerId)
     } catch {
@@ -228,7 +201,7 @@ export function useSpreadInteraction(opts: {
 
   const onPointerMove = useCallback((e: React.PointerEvent) => {
     const g = gesture.current
-    if (!g || !spread) return
+    if (!g || !spread || g.pointerId !== e.pointerId) return
     e.preventDefault()
 
     const dxMm = (e.clientX - g.startX) / pxPerMm
@@ -245,7 +218,7 @@ export function useSpreadInteraction(opts: {
       return
     }
 
-    const moving = new Set(g.base.keys())
+    const moving = new Set(g.base.map(el => el.id))
     const { xs, ys } = snapTargets(spread, page, moving)
     const nextGuides: Guide[] = []
 
@@ -264,8 +237,8 @@ export function useSpreadInteraction(opts: {
       // Held to the nearest 15° unless shift is down, and always within a few
       // degrees of straight: the angles people actually want are square, a
       // slight tilt, and whatever the picture beside it is at.
-      for (const [id, base] of g.baseRotation ?? []) {
-        let next = base + delta
+      for (const { id, rotation } of g.base) {
+        let next = rotation + delta
         if (!e.shiftKey) {
           const stepped = Math.round(next / ROTATE_STEP) * ROTATE_STEP
           if (Math.abs(next - stepped) <= ROTATE_SNAP_DEG) next = stepped
@@ -283,7 +256,8 @@ export function useSpreadInteraction(opts: {
       // a block rather than each element fighting for its own line.
       const movedX: number[] = []
       const movedY: number[] = []
-      for (const f of g.base.values()) {
+      for (const el of g.base) {
+        const f = visibleFrame(el.frame, el.rotation)
         movedX.push(f.x + dxMm, f.x + f.w / 2 + dxMm, f.x + f.w + dxMm)
         movedY.push(f.y + dyMm, f.y + f.h / 2 + dyMm, f.y + f.h + dyMm)
       }
@@ -292,7 +266,7 @@ export function useSpreadInteraction(opts: {
       if (sx) nextGuides.push({ axis: 'x', at: sx.at })
       if (sy) nextGuides.push({ axis: 'y', at: sy.at })
 
-      for (const [id, f] of g.base) {
+      for (const { id, frame: f } of g.base) {
         setFrame(spreadIndex, id, {
           x: f.x + dxMm + (sx?.delta ?? 0),
           y: f.y + dyMm + (sy?.delta ?? 0),
@@ -311,24 +285,25 @@ export function useSpreadInteraction(opts: {
        * proportions; the snap then stays out of it, since an edge pulled onto
        * a line would bend the ratio Shift is holding.
        */
-      const h = g.handle
-      const keep = e.shiftKey
-      let box = resizeBox(g.baseBox, h, { dx: dxMm, dy: dyMm }, keep)
+      const box = resizeBox(g.baseBox, g.handle, { dx: dxMm, dy: dyMm }, e.shiftKey, {
+        rotation: g.boxRotation,
+        snap: (axis, edge, projection, size) => {
+          const hit = bestSnap([edge], axis === 'x' ? xs : ys, tolMm)
+          if (!hit) return size
+          const next = size + hit.delta / projection
+          if (next < MIN_FRAME_MM) return size
+          nextGuides.push({ axis, at: hit.at })
+          return next
+        },
+      })
 
-      if (!keep) box = snapBox(box, h, g.baseBox, { xs, ys, tolMm }, nextGuides)
-
-      for (const [id, f] of g.base) setFrame(spreadIndex, id, mapFrame(f, g.baseBox, box))
+      for (const { id, frame, rotation } of g.base) {
+        setFrame(spreadIndex, id, g.boxRotation === undefined ? mapFrame(frame, g.baseBox, box, rotation) : box)
+      }
     }
 
     setGuides(nextGuides)
   }, [spread, page, pxPerMm, tolMm, setFrame, setRotation, spreadIndex, select])
-
-  const framesFor = useCallback((ids: string[]) => {
-    const map = new Map<string, BookFrame>()
-    if (!spread) return map
-    for (const el of spread.elements) if (ids.includes(el.id)) map.set(el.id, el.frame)
-    return map
-  }, [spread])
 
   /**
    * Draw a marquee from where the press landed. `keep` is what stays selected
@@ -349,19 +324,21 @@ export function useSpreadInteraction(opts: {
       originY: (e.clientY - (rect?.top ?? 0)) / pxPerMm,
       keep,
       moved: false,
-      base: new Map(),
+      base: [],
       pointerId: e.pointerId,
     }
   }, [pxPerMm])
 
   /** A press on bare paper: a marquee, or with no drag, nothing selected. */
   const startPaper = useCallback((e: React.PointerEvent) => {
+    if (gesture.current) return
     const additive = e.shiftKey || e.metaKey || e.ctrlKey
     startMarquee(e, additive ? useStudioStore.getState().selection : undefined, !additive)
   }, [startMarquee])
 
   const startMove = useCallback((e: React.PointerEvent, el: BookElement) => {
     e.stopPropagation()
+    if (gesture.current) return
     const additive = e.shiftKey || e.metaKey || e.ctrlKey
     const before = useStudioStore.getState().selection
 
@@ -390,7 +367,7 @@ export function useSpreadInteraction(opts: {
     // What moves is the selection as the press left it, less what is locked.
     const state = useStudioStore.getState()
     const onPage = state.doc?.spreads[spreadIndex]?.elements ?? spread?.elements ?? []
-    const targets = onPage.filter(x => state.selection.includes(x.id) && !x.locked).map(x => x.id)
+    const targets = onPage.filter(x => state.selection.includes(x.id) && !x.locked)
     const own = el.group && el.group === state.enteredGroup
       ? [el.id]
       : expandToGroups({ elements: onPage } as BookSpread, [el.id])
@@ -401,12 +378,12 @@ export function useSpreadInteraction(opts: {
       kind: 'move',
       startX: e.clientX,
       startY: e.clientY,
-      base: framesFor(targets.length ? targets : [el.id]),
+      base: targets.length ? targets : [el],
       narrowTo: state.selection.length > own.length ? own : undefined,
       pointerId: e.pointerId,
     }
     setDragging(true)
-  }, [pick, spreadIndex, spread, startMarquee, beginGesture, framesFor])
+  }, [pick, spreadIndex, spread, startMarquee, beginGesture])
 
   /**
    * Take hold of the rotation handle.
@@ -417,8 +394,7 @@ export function useSpreadInteraction(opts: {
    */
   const startRotate = useCallback((e: React.PointerEvent) => {
     e.stopPropagation()
-    ;(e.target as Element).setPointerCapture?.(e.pointerId)
-    if (!spread) return
+    if (!spread || gesture.current) return
 
     const chosen = spread.elements.filter(el => selection.includes(el.id) && !el.locked)
     if (chosen.length === 0) return
@@ -429,7 +405,7 @@ export function useSpreadInteraction(opts: {
     const y1 = Math.max(...chosen.map(el => el.frame.y + el.frame.h))
 
     // The stage's own box, so the centre is in the same pixels the pointer is.
-    const stage = (e.currentTarget as Element).closest('.st-stage')
+    const stage = captureHandle(e)
     const rect = stage?.getBoundingClientRect()
     const centreX = (rect?.left ?? 0) + ((x0 + x1) / 2) * pxPerMm
     const centreY = (rect?.top ?? 0) + ((y0 + y1) / 2) * pxPerMm
@@ -439,22 +415,22 @@ export function useSpreadInteraction(opts: {
       kind: 'rotate',
       startX: e.clientX,
       startY: e.clientY,
-      base: framesFor(selection),
-      baseRotation: new Map(chosen.map(el => [el.id, el.rotation])),
+      base: chosen,
       centreX,
       centreY,
       startAngle: angleAt(centreX, centreY, e.clientX, e.clientY),
       pointerId: e.pointerId,
     }
     setDragging(true)
-  }, [spread, selection, pxPerMm, beginGesture, framesFor])
+  }, [spread, selection, pxPerMm, beginGesture])
 
   const startResize = useCallback((e: React.PointerEvent, handle: HandleId) => {
     e.stopPropagation()
-    const unlocked = (spread?.elements ?? []).filter(el => selection.includes(el.id) && !el.locked).map(el => el.id)
-    const base = framesFor(unlocked)
-    if (!base.size) return
-    ;(e.target as Element).setPointerCapture?.(e.pointerId)
+    if (gesture.current) return
+    const visible = (spread?.elements ?? []).filter(el => selection.includes(el.id) && !el.hidden)
+    const base = visible.filter(el => !el.locked)
+    if (!base.length) return
+    captureHandle(e)
     beginGesture()
     gesture.current = {
       kind: 'resize',
@@ -462,11 +438,12 @@ export function useSpreadInteraction(opts: {
       startX: e.clientX,
       startY: e.clientY,
       base,
-      baseBox: boxOf([...base.values()]),
+      baseBox: visible.length === 1 ? visible[0].frame : selectionBounds(base),
+      boxRotation: visible.length === 1 ? visible[0].rotation : undefined,
       pointerId: e.pointerId,
     }
     setDragging(true)
-  }, [spread, selection, beginGesture, framesFor])
+  }, [spread, selection, beginGesture])
 
   return { guides, dragging, marquee, startMove, startPaper, startResize, startRotate, onPointerMove, finish }
 }

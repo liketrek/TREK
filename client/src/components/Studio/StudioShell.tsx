@@ -73,6 +73,28 @@ export default function StudioShell() {
     ? ({ '--st-ox': `${s.origin.x}px`, '--st-oy': `${s.origin.y}px` } as React.CSSProperties)
     : undefined
 
+  if (!s.doc) {
+    return createPortal(
+      <div className="st-root trek-dash" role="dialog" aria-modal="true" aria-label={s.t('journey.studio.title')}>
+        <div className="row-span-2 flex flex-col items-center justify-center gap-3">
+          <BookOpen size={30} aria-hidden />
+          {s.loadFailed ? (
+            <>
+              <p role="alert">{s.t('journey.studio.loadFailed')}</p>
+              <button type="button" className="st-tool is-primary" onClick={s.retryLoad}>
+                {s.t('common.errorRetry')}
+              </button>
+            </>
+          ) : <p role="status">{s.t('common.loading')}</p>}
+          <button type="button" className="st-tool" onClick={s.close}>
+            {s.t('journey.studio.backToJourney')}
+          </button>
+        </div>
+      </div>,
+      document.body,
+    )
+  }
+
   return createPortal(
     <>
       <div
@@ -141,7 +163,7 @@ export default function StudioShell() {
         <StudioAssistantColumn assistant={assistant} title={s.journey?.title} bookVersion={s.bookVersion} />
         <StudioPageStage assistant={assistant} />
 
-        {exporting && s.doc && (
+        {exporting && (
           <StudioExport
             doc={s.doc}
             title={s.doc.title || s.journey?.title || ''}

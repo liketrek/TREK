@@ -663,6 +663,7 @@ const journey: TranslationStrings = {
   'journey.studio.mapZoomAuto': 'Προσαρμογή',
   'journey.studio.saving': 'Αποθήκευση',
   'journey.studio.saved': 'Αποθηκεύτηκε',
+  'journey.studio.loadFailed': 'Δεν ήταν δυνατή η φόρτωση του φωτογραφικού λευκώματος.',
   'journey.studio.saveFailed': 'Δεν αποθηκεύτηκε',
   'journey.studio.saveRetry': 'Δοκιμή ξανά',
   'journey.studio.saveConflict': 'Κάποιος άλλος αποθήκευσε αυτό το βιβλίο',

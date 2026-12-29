@@ -651,6 +651,7 @@ const journey: TranslationStrings = {
   'journey.studio.mapZoomAuto': 'Anpassa',
   'journey.studio.saving': 'Sparar',
   'journey.studio.saved': 'Sparat',
+  'journey.studio.loadFailed': 'Det gick inte att läsa in fotoboken.',
   'journey.studio.saveFailed': 'Inte sparat',
   'journey.studio.saveRetry': 'Försök igen',
   'journey.studio.saveConflict': 'Någon annan har sparat den här boken',

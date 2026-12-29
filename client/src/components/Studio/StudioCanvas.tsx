@@ -10,7 +10,7 @@ import { fontStack, nearestWeight } from './bookFonts'
 import { LineHandles } from './LineHandles'
 import { useSpreadInteraction } from './useSpreadInteraction'
 import { useStudioKeys } from './useStudioKeys'
-import { selectClass, selectionShape } from './studioGestures'
+import { frameContains, selectClass, selectionBounds, selectionShape } from './studioGestures'
 import { MarqueeRect, ResizeHandles, SelectionBox } from './StudioSelectionChrome'
 import '../../styles/studio-layers.css'
 import { useStudioStore } from '../../store/studioStore'
@@ -135,8 +135,7 @@ export function StudioCanvas({
     el.kind === 'photo'
     && !el.locked
     && !el.hidden
-    && x >= el.frame.x && x <= el.frame.x + el.frame.w
-    && y >= el.frame.y && y <= el.frame.y + el.frame.h,
+    && frameContains(el, x, y),
   ) ?? null
   const scaled = pxPerMm * zoom
 
@@ -169,6 +168,7 @@ export function StudioCanvas({
       onPointerLeave={() => onCursor?.(null, null)}
       onPointerUp={finish}
       onPointerCancel={finish}
+      onLostPointerCapture={finish}
       onDragOver={e => {
         // A sticker from its panel lands where it is let go; it fills no frame.
         if (e.dataTransfer.types.includes(STICKER_DRAG_TYPE)) {
@@ -361,6 +361,7 @@ export function StudioCanvas({
                 top: el.frame.y * scaled,
                 width: el.frame.w * scaled,
                 height: el.frame.h * scaled,
+                transform: el.rotation ? `rotate(${el.rotation}deg)` : undefined,
               }}
             />
           )
@@ -414,7 +415,7 @@ export function StudioCanvas({
               <LineHandles el={el} spreadIndex={spreadIndex} scaled={scaled} t={t} />
             )}
 
-            {sel.length === 1 && !dragging && !el.locked && el.kind !== 'line' && <ResizeHandles onResize={startResize} />}
+            {sel.length === 1 && !dragging && !el.locked && el.kind !== 'line' && <ResizeHandles rotation={el.rotation} onResize={startResize} />}
           </div>
         ))}
 
@@ -437,14 +438,12 @@ export function StudioCanvas({
           you drag — chrome that follows your hand around is noise.
         */}
         {sel.length >= 1 && !dragging && (() => {
-          const x0 = Math.min(...sel.map(e => e.frame.x)) * scaled
-          const x1 = Math.max(...sel.map(e => e.frame.x + e.frame.w)) * scaled
-          const y0 = Math.min(...sel.map(e => e.frame.y)) * scaled
+          const bounds = box ?? selectionBounds(sel)
           const locked = sel.every(e => e.locked)
           return (
             <div
               className="st-quickbar"
-              style={{ left: (x0 + x1) / 2, top: Math.max(6, y0 - 12) }}
+              style={{ left: (bounds.x + bounds.w / 2) * scaled, top: Math.max(6, bounds.y * scaled - 12) }}
               onPointerDown={e => e.stopPropagation()}
             >
               <button type="button" onClick={() => duplicate(spreadIndex, selection)} title={t('journey.studio.duplicate')}>

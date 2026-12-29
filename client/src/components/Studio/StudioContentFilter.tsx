@@ -3,6 +3,7 @@ import { Check, ChevronDown, X } from 'lucide-react'
 import { formatDate } from '../../utils/formatters'
 import type { JourneySource, StudioT } from './StudioSidebar'
 import type { PhotoFilter } from './photoFilter'
+import { StudioMenu } from './StudioMenu'
 
 /**
  * Which day's pictures the content browser is showing.
@@ -92,7 +93,7 @@ export function StudioContentFilter({
         </span>
 
         {open && (
-          <div className="st-menu" role="menu">
+          <StudioMenu role="menu">
             <FilterItem
               on={filter.kind === 'all'}
               label={t('journey.studio.filterAll')}
@@ -118,7 +119,7 @@ export function StudioContentFilter({
                 onPick={() => pick({ kind: 'entry', id: e.id })}
               />
             ))}
-          </div>
+          </StudioMenu>
         )}
       </div>
 

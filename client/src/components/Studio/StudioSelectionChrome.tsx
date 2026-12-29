@@ -20,13 +20,22 @@ const onScreen = (f: BookFrame, scaled: number) => ({
 });
 
 /** The eight resize handles of a box, corners round and edges as short bars. */
-export function ResizeHandles({ onResize }: { onResize: (e: React.PointerEvent, handle: HandleId) => void }) {
+export function ResizeHandles({
+  onResize,
+  rotation = 0,
+}: {
+  onResize: (e: React.PointerEvent, handle: HandleId) => void;
+  rotation?: number;
+}) {
+  // CSS turns the handles with the selection, but cursors remain screen-aligned.
+  const steps = Math.round(rotation / 45) % HANDLES.length;
   return (
     <>
-      {HANDLES.map((h) => {
+      {HANDLES.map((h, index) => {
         const kind = h.length === 2 ? 'is-corner' : h === 'n' || h === 's' ? 'is-h' : 'is-v';
         const at = HANDLE_POS[h];
-        const place = { left: at.x, top: at.y, cursor: at.cursor }; // rtl-lint-disable: a corner of the box, not a side of the text
+        const direction = HANDLES[(index + steps + HANDLES.length) % HANDLES.length];
+        const place = { left: at.x, top: at.y, cursor: HANDLE_POS[direction].cursor }; // rtl-lint-disable: a corner of the box, not a side of the text
         return <span key={h} className={`st-handle ${kind}`} style={place} onPointerDown={(e) => onResize(e, h)} />;
       })}
     </>

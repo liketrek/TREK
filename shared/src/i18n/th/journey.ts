@@ -628,6 +628,7 @@ const journey: TranslationStrings = {
   'journey.studio.mapZoomAuto': 'พอดี',
   'journey.studio.saving': 'กำลังบันทึก',
   'journey.studio.saved': 'บันทึกแล้ว',
+  'journey.studio.loadFailed': 'ไม่สามารถโหลดสมุดภาพได้',
   'journey.studio.saveFailed': 'ไม่ได้บันทึก',
   'journey.studio.saveRetry': 'ลองอีกครั้ง',
   'journey.studio.saveConflict': 'มีคนอื่นบันทึกหนังสือเล่มนี้ไว้',

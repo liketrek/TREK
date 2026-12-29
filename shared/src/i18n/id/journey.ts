@@ -642,6 +642,7 @@ const journey: TranslationStrings = {
   'journey.studio.mapZoomAuto': 'Sesuaikan',
   'journey.studio.saving': 'Menyimpan',
   'journey.studio.saved': 'Tersimpan',
+  'journey.studio.loadFailed': 'Buku foto tidak dapat dimuat.',
   'journey.studio.saveFailed': 'Belum tersimpan',
   'journey.studio.saveRetry': 'Coba lagi',
   'journey.studio.saveConflict': 'Orang lain menyimpan buku ini',

@@ -652,6 +652,7 @@ const journey: TranslationStrings = {
   'journey.studio.mapZoomAuto': 'Igazítás',
   'journey.studio.saving': 'Mentés',
   'journey.studio.saved': 'Mentve',
+  'journey.studio.loadFailed': 'Nem sikerült betölteni a fotókönyvet.',
   'journey.studio.saveFailed': 'Nincs mentve',
   'journey.studio.saveRetry': 'Újra',
   'journey.studio.saveConflict': 'Ezt a könyvet valaki más mentette',

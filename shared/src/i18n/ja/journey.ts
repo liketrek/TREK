@@ -640,6 +640,7 @@ const journey: TranslationStrings = {
   'journey.studio.mapZoomAuto': '自動',
   'journey.studio.saving': '保存中',
   'journey.studio.saved': '保存しました',
+  'journey.studio.loadFailed': 'フォトブックを読み込めませんでした。',
   'journey.studio.saveFailed': '未保存',
   'journey.studio.saveRetry': '再試行',
   'journey.studio.saveConflict': 'ほかの人がこの本を保存しました',

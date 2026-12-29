@@ -150,6 +150,7 @@
   -webkit-backdrop-filter: blur(30px) saturate(1.8);
   animation: st-menu-in 140ms cubic-bezier(0.23, 1, 0.32, 1) both;
 }
+.trek-dash .st-menu > * { flex-shrink: 0; }
 @keyframes st-menu-in {
   from { opacity: 0; transform: translateY(-6px); }
   to { opacity: 1; transform: translateY(0); }

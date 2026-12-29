@@ -666,6 +666,7 @@ const journey: TranslationStrings = {
   'journey.studio.mapZoomAuto': 'Podľa obsahu',
   'journey.studio.saving': 'Ukladá sa',
   'journey.studio.saved': 'Uložené',
+  'journey.studio.loadFailed': 'Fotoknihu sa nepodarilo načítať.',
   'journey.studio.saveFailed': 'Neuložené',
   'journey.studio.saveRetry': 'Skúsiť znova',
   'journey.studio.saveConflict': 'Túto knihu uložil niekto iný',

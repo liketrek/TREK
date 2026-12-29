@@ -93,6 +93,16 @@ interface RemoteBookMeta {
   undoable: boolean
 }
 
+async function fetchBook(journeyId: number) {
+  const { book } = await journeyApi.getBook(journeyId)
+  // Only an explicit null means the server has no book for this journey.
+  if (book === null) return null
+  if (book?.journeyId !== journeyId || !Number.isInteger(book.version) || !Array.isArray(book.document?.spreads)) {
+    throw new Error('Invalid Studio book response')
+  }
+  return book
+}
+
 export function useBookStore(
   journeyId: number,
   /** Called when another editor's version is taken, with their document. */
@@ -101,7 +111,14 @@ export function useBookStore(
   selfId?: number | null,
 ) {
   const [record, setRecord] = useState<BookRecord | null>(null)
-  const [loaded, setLoaded] = useState(false)
+  const [loadState, setLoadState] = useState<'loading' | 'loaded' | 'failed'>('loading')
+  const [attempt, setAttempt] = useState(0)
+  const loaded = loadState === 'loaded'
+  const retryLoad = () => {
+    if (loadState !== 'failed') return
+    setLoadState('loading')
+    setAttempt(n => n + 1)
+  }
   const [state, setState] = useState<SaveState>({ status: 'idle' })
 
   /** The version every save is made against, and what a conflict compares to. */
@@ -173,8 +190,8 @@ export function useBookStore(
   useEffect(() => {
     if (!Number.isFinite(journeyId)) return
     let cancelled = false
-    journeyApi.getBook(journeyId)
-      .then(res => {
+    fetchBook(journeyId)
+      .then(stored => {
         if (cancelled) return
         /*
          * Normalised here rather than by whoever renders it.
@@ -188,8 +205,8 @@ export function useBookStore(
          * agreed document by identity, so a consumer that normalised on its own
          * would hand back a different object and turn every open into a save.
          */
-        const read = res.book ? readBookDocument(res.book.document) : null
-        const book = res.book && read ? { ...res.book, document: read.document } : null
+        const read = stored ? readBookDocument(stored.document) : null
+        const book = stored && read ? { ...stored, document: read.document } : null
         if (read?.newer) {
           blocked.current = true
           setState({ status: 'newer' })
@@ -199,11 +216,11 @@ export function useBookStore(
         bookId.current = book?.id ?? null
         synced.current = book?.document ?? null
         latest.current = book?.document ?? null
+        setLoadState('loaded')
       })
-      .catch(() => { /* A book that will not load is a book that gets created. */ })
-      .finally(() => { if (!cancelled) setLoaded(true) })
+      .catch(() => { if (!cancelled) setLoadState('failed') })
     return () => { cancelled = true }
-  }, [journeyId])
+  }, [journeyId, attempt])
 
   const write = useCallback(async () => {
     const next = pending.current
@@ -220,7 +237,8 @@ export function useBookStore(
         title: next.title,
         // Stamped on the way out only: `synced` below keeps the editor's own object.
         document: stampBookSchemaRev(next.document),
-        baseVersion: version.current ?? undefined,
+        // Stored versions start at one. If another tab created the book first, show a conflict.
+        baseVersion: version.current ?? 0,
       })
       setRecord(saved)
       version.current = saved.version
@@ -273,6 +291,7 @@ export function useBookStore(
    * pause is no longer reasonable.
    */
   const queueSave = useCallback((document: BookDocument, title: string) => {
+    if (!loaded) return
     latest.current = document
     lastTitle.current = title
     // The document we already agree on is not an edit — see `synced`.
@@ -285,17 +304,18 @@ export function useBookStore(
     const waited = Date.now() - firstDirtyAt.current
     const delay = waited >= AUTOSAVE_MAX_MS ? 0 : AUTOSAVE_QUIET_MS
     timer.current = window.setTimeout(() => { void write() }, delay)
-  }, [write])
+  }, [loaded, write])
 
   /** Write immediately — for closing the editor, or a save the user asked for. */
   const saveNow = useCallback((document?: BookDocument, title?: string) => {
+    if (!loaded) return Promise.resolve()
     if (document) {
       if (title != null) lastTitle.current = title
       pending.current = { document, title: title ?? lastTitle.current }
     }
     if (timer.current != null) window.clearTimeout(timer.current)
     return write()
-  }, [write])
+  }, [loaded, write])
 
   /**
    * Hand everything this client holds to the server, and say whether it landed.
@@ -308,6 +328,7 @@ export function useBookStore(
    * viewer, a failed request), so the caller can hold off instead of racing it.
    */
   const flush = useCallback(async (): Promise<boolean> => {
+    if (!loaded) return false
     if (timer.current != null) {
       window.clearTimeout(timer.current)
       timer.current = null
@@ -323,7 +344,7 @@ export function useBookStore(
       else break
     }
     return !blocked.current && !hasLocalWork()
-  }, [write])
+  }, [loaded, write])
 
   /** Take the other version, discarding the local one. */
   const acceptTheirs = useCallback((current: BookRecord) => {
@@ -376,7 +397,7 @@ export function useBookStore(
    * has work of their own that a silent replacement would throw away.
    */
   useEffect(() => {
-    if (!Number.isFinite(journeyId)) return
+    if (!loaded) return
     let cancelled = false
     /** A read is open; events that arrive meanwhile ask for one more after it. */
     let fetching = false
@@ -394,9 +415,9 @@ export function useBookStore(
       fetching = true
       again = false
       missed = false
-      void journeyApi.getBook(journeyId)
-        .then(res => {
-          if (cancelled || !res.book) return
+      void fetchBook(journeyId)
+        .then(book => {
+          if (cancelled || !book) return
           // Re-checked after the round trip: the user may have started editing
           // while it was in the air, and their work outranks the refresh. Kept
           // for later, in case that work lands without a conflict.
@@ -406,25 +427,25 @@ export function useBookStore(
           }
           // An answer overtaken by one already taken would roll the editor
           // back. A different book (deleted and made again) is never stale.
-          const sameBook = bookId.current == null || res.book.id === bookId.current
-          if (sameBook && !isNewer(res.book.version)) return
+          const sameBook = bookId.current == null || book.id === bookId.current
+          if (sameBook && !isNewer(book.version)) return
           // Normalised for the same reason the initial load is: a document
           // written by an older build is missing whatever the contract has
           // gained since. One written by a newer build is shown and held.
-          const { document, newer } = readBookDocument(res.book.document)
+          const { document, newer } = readBookDocument(book.document)
           if (newer) {
             blocked.current = true
             setState({ status: 'newer' })
           }
           const held = version.current
-          const taken = res.book.version
+          const taken = book.version
           // Undoable only when every save it folds in, past the version held,
           // was this user's own.
           const undoable = sameBook && !foreign.some(v => held == null || (v > held && v <= taken))
           foreign = foreign.filter(v => v > taken)
-          setRecord({ ...res.book, document })
+          setRecord({ ...book, document })
           version.current = taken
-          bookId.current = res.book.id
+          bookId.current = book.id
           synced.current = document
           latest.current = document
           onRemoteRef.current?.(document, { undoable })
@@ -475,11 +496,11 @@ export function useBookStore(
       catchUp.current = () => {}
       removeListener(handler)
     }
-  }, [journeyId, selfId])
+  }, [journeyId, selfId, loaded])
 
   useEffect(() => () => {
     if (timer.current != null) window.clearTimeout(timer.current)
   }, [])
 
-  return { record, loaded, state, queueSave, saveNow, flush, acceptTheirs, keepMine, version }
+  return { record, loaded, loadFailed: loadState === 'failed', retryLoad, state, queueSave, saveNow, flush, acceptTheirs, keepMine, version }
 }

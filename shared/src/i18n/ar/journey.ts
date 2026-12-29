@@ -692,6 +692,7 @@ const journey: TranslationStrings = {
   'journey.studio.mapZoomAuto': 'ملائم',
   'journey.studio.saving': 'يجري الحفظ',
   'journey.studio.saved': 'تم الحفظ',
+  'journey.studio.loadFailed': 'تعذّر تحميل كتاب الصور.',
   'journey.studio.saveFailed': 'لم يُحفظ',
   'journey.studio.saveRetry': 'إعادة المحاولة',
   'journey.studio.saveConflict': 'حفظ شخص آخر هذا الكتاب',

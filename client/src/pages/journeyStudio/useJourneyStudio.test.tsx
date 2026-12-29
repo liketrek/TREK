@@ -89,6 +89,42 @@ async function mountStudio() {
   return view
 }
 
+describe('opening a book', () => {
+  const saved = {
+    id: 3, journeyId: 9, title: 'Iceland', version: 7, updatedAt: '', updatedBy: 1,
+    document: shared.blankBook({ title: 'My photos' }),
+  }
+
+  it('never autosaves a blank book after a failed read and opens the stored book on retry', async () => {
+    vi.mocked(journeyApi.getBook).mockRejectedValueOnce(new Error('offline')).mockResolvedValue({ book: saved })
+    vi.useFakeTimers()
+    try {
+      const { result } = renderHook(() => useJourneyStudio())
+      await act(async () => { await vi.advanceTimersByTimeAsync(0) })
+      await act(async () => { await vi.advanceTimersByTimeAsync(1500) })
+      expect(journeyApi.saveBook).not.toHaveBeenCalled()
+      expect(useStudioStore.getState().doc).toBeNull()
+      expect(result.current.loadFailed).toBe(true)
+      await act(async () => { result.current.retryLoad() })
+      expect(result.current.doc?.title).toBe('My photos')
+      expect(result.current.bookVersion).toBe(7)
+      await act(async () => { await result.current.flushBook() })
+      expect(journeyApi.saveBook).not.toHaveBeenCalled()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('never queues the previous journey document while opening the next book', async () => {
+    useStudioStore.getState().load(shared.blankBook({ title: 'Another journey' }))
+    vi.mocked(journeyApi.getBook).mockResolvedValue({ book: saved })
+    const { result } = renderHook(() => useJourneyStudio())
+    await waitFor(() => expect(result.current.doc?.title).toBe('My photos'))
+    await act(async () => { await result.current.flushBook() })
+    expect(journeyApi.saveBook).not.toHaveBeenCalled()
+  })
+})
+
 describe('the keyboard', () => {
   /*
    * Studio text commits on blur, so the sentence being typed is not in the undo
@@ -243,6 +279,21 @@ describe('pictures and stops', () => {
   })
 
   const file = () => new File(['x'], 'p.jpg', { type: 'image/jpeg' })
+
+  it('does not insert an unfinished drop into the next book', async () => {
+    let finish = () => {}
+    vi.mocked(uploadStudioPhotos).mockImplementationOnce(() => new Promise(resolve => {
+      finish = () => resolve({ photoIds: [17], failed: 0, skippedVideos: 0 })
+    }))
+    const { result, unmount } = await mountStudio()
+    let drop: Promise<void> | undefined
+    act(() => { drop = result.current.dropFiles([file()], { x: 30, y: 30 }, null) })
+    unmount()
+    const next = shared.blankBook({ title: 'Next journey' })
+    useStudioStore.getState().load(next)
+    await act(async () => { finish(); await drop })
+    expect(useStudioStore.getState().doc).toBe(next)
+  })
 
   it('says so when a picture did not arrive, and when a video was left out', async () => {
     vi.mocked(uploadStudioPhotos).mockResolvedValue({ photoIds: [5], failed: 2, skippedVideos: 1 })

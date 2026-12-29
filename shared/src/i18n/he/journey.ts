@@ -655,6 +655,7 @@ const journey: TranslationStrings = {
   'journey.studio.mapZoomAuto': 'התאמה',
   'journey.studio.saving': 'שומר',
   'journey.studio.saved': 'נשמר',
+  'journey.studio.loadFailed': 'לא ניתן היה לטעון את אלבום התמונות.',
   'journey.studio.saveFailed': 'לא נשמר',
   'journey.studio.saveRetry': 'נסו שוב',
   'journey.studio.saveConflict': 'מישהו אחר שמר את הספר הזה',

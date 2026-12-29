@@ -662,6 +662,7 @@ const journey: TranslationStrings = {
   'journey.studio.mapZoomAuto': 'Podle obsahu',
   'journey.studio.saving': 'Ukládání',
   'journey.studio.saved': 'Uloženo',
+  'journey.studio.loadFailed': 'Fotoknihu se nepodařilo načíst.',
   'journey.studio.saveFailed': 'Neuloženo',
   'journey.studio.saveRetry': 'Zkusit znovu',
   'journey.studio.saveConflict': 'Tuto knihu uložil někdo jiný',

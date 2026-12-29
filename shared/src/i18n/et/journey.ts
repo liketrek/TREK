@@ -652,6 +652,7 @@ const journey: TranslationStrings = {
   'journey.studio.mapZoomAuto': 'Mahuta',
   'journey.studio.saving': 'Salvestamine',
   'journey.studio.saved': 'Salvestatud',
+  'journey.studio.loadFailed': 'Fotoraamatut ei õnnestunud laadida.',
   'journey.studio.saveFailed': 'Salvestamata',
   'journey.studio.saveRetry': 'Proovi uuesti',
   'journey.studio.saveConflict': 'Keegi teine salvestas selle raamatu',

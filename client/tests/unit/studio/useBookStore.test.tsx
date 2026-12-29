@@ -132,16 +132,22 @@ describe('loading', () => {
     expect(result.current.record!.document.page.pageNumbers.show).toBe(false)
   })
 
-  /*
-   * A book that will not load is a book that gets created. Studio has to open
-   * either way — refusing to start because the GET failed would turn a blip
-   * into "I cannot get at my book".
-   */
-  it('still opens when the load fails', async () => {
-    api.getBook.mockRejectedValue(new Error('offline'))
+  it('guards a first save against another tab creating the book first', async () => {
     const { result } = await mount()
-    expect(result.current.loaded).toBe(true)
+    act(() => { result.current.queueSave(doc(), 'T') })
+    await tick()
+    expect(api.saveBook).toHaveBeenCalledWith(9, expect.objectContaining({ baseVersion: 0 }))
+  })
+
+  it.each([{}, { book: {} }, { book: record({ journeyId: 8 }) }])('blocks writes on an invalid reply %j', async reply => {
+    api.getBook.mockResolvedValue(reply)
+    const { result } = await mount()
+    expect(result.current.loaded).toBe(false)
     expect(result.current.record).toBeNull()
+    act(() => { result.current.queueSave(doc(), 'T') })
+    await act(async () => { await result.current.saveNow(doc(), 'T') })
+    expect(await result.current.flush()).toBe(false)
+    expect(api.saveBook).not.toHaveBeenCalled()
   })
 })
 

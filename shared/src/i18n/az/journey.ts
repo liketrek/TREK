@@ -714,6 +714,7 @@ const journey: TranslationStrings = {
 
   'journey.studio.saving': 'Yadda saxlanılır',
   'journey.studio.saved': 'Yadda saxlandı',
+  'journey.studio.loadFailed': 'Fotoalbomu yükləmək mümkün olmadı.',
   'journey.studio.saveFailed': 'Yadda saxlanılmadı',
   'journey.studio.saveRetry': 'Yenidən cəhd et',
   'journey.studio.saveConflict': 'Başqa biri bu kitabı yadda saxlayıb',

@@ -8,6 +8,7 @@ import { PAGE_PRESET_ORDER, PAGE_PRESETS } from './pagePresets';
 import { PeerBadges } from './PeerBadges';
 import { SaveIndicator } from './SaveIndicator';
 import { StudioAssistantToggle } from './StudioAssistantPanel';
+import { StudioMenu } from './StudioMenu';
 import type { Studio } from './StudioShell';
 import { StudioWordmark } from './StudioWordmark';
 import { TrimField } from './TrimField';
@@ -204,7 +205,7 @@ function AutoLayoutButton({ s }: { s: Studio }) {
       </button>
 
       {open && (
-        <div className="st-menu" role="menu">
+        <StudioMenu role="menu">
           <button
             type="button"
             className="st-menu-item"
@@ -236,7 +237,7 @@ function AutoLayoutButton({ s }: { s: Studio }) {
               <span className="st-menu-dim">{s.t('journey.studio.relayoutBookHint')}</span>
             </span>
           </button>
-        </div>
+        </StudioMenu>
       )}
     </div>
   );
@@ -288,7 +289,7 @@ function FormatPicker({ s }: { s: Studio }) {
       </button>
 
       {open && (
-        <div className="st-menu" role="listbox">
+        <StudioMenu role="listbox">
           {PAGE_PRESET_ORDER.map((id) => {
             const p = PAGE_PRESETS[id];
             const on = id === s.preset;
@@ -373,7 +374,7 @@ function FormatPicker({ s }: { s: Studio }) {
             />
             <span className="st-menu-unit">mm</span>
           </div>
-        </div>
+        </StudioMenu>
       )}
     </div>
   );

@@ -65,7 +65,8 @@ interface StudioState extends StudioLayerActions {
   readOnly: boolean
   setReadOnly: (readOnly: boolean) => void
 
-  load: (doc: BookDocument) => void
+  /** Clear the previous book and its undo history while the next one loads. */
+  load: (doc: BookDocument | null) => void
   /**
    * Take a version saved somewhere else (another editor, the assistant) into
    * the open book without throwing the user out of it.
