@@ -259,13 +259,18 @@ describe('MCollectionsWidget', () => {
 });
 
 describe('MTimezonesWidget', () => {
-  it('FE-MOB-DWID-019: renders the stored zones with their local time', () => {
-    seedStore(useSettingsStore, { settings: buildSettings({ dashboard_timezones: ['Asia/Tokyo'] }) });
+  it.each([
+    ['12h', '5:58 PM'],
+    ['24h', '17:58'],
+  ])('FE-MOB-DWID-019: renders the stored zones in %s time', (format, expected) => {
+    vi.useFakeTimers();
+    vi.setSystemTime(new Date('2026-01-15T08:58:00Z'));
+    seedStore(useSettingsStore, { settings: buildSettings({ dashboard_timezones: ['Asia/Tokyo'], time_format: format }) });
     render(<MobileDashWidget id="timezones" upcoming={[]} />);
 
     expect(screen.getByText('Timezones')).toBeInTheDocument();
     expect(screen.getByText('Tokyo')).toBeInTheDocument();
-    expect(screen.getByText(/^\d{2}:\d{2}$/)).toBeInTheDocument();
+    expect(screen.getByText(expected)).toBeInTheDocument();
   });
 
   it('FE-MOB-DWID-020: an explicitly empty list shows the empty hint', () => {
