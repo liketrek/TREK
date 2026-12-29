@@ -69,7 +69,7 @@ export function useCollections({ placeLinkState }: { placeLinkState?: unknown } 
   const {
     collections, activeId, places, members, labels, incomingInvites,
     view, statusFilter, categoryFilter, ratingFilter, labelFilter, sortMode, search, selectedPlaceId, selectMode, selectedIds,
-    loading, placesLoading,
+    loading, placesLoading: readingPlaces,
     loadAll, setActive, refreshActive, loadCollection,
     deleteCollection,
     setStatus, updatePlace, uploadPlaceImage, ratePlace, deletePlace, deleteMany, copyToTrip, clearSelection,
@@ -99,7 +99,7 @@ export function useCollections({ placeLinkState }: { placeLinkState?: unknown } 
   // Initial load. listsLoaded says the rail is fresh from this visit, which
   // the route check below waits for before it calls a list id unknown. A load
   // that fails leaves it off, so an offline page never drops the route.
-  const [listsLoaded, setListsLoaded] = useState(false)
+  const [listsLoaded, setListsLoaded] = useState<boolean | null>(null)
   useEffect(() => { loadAll().then(() => setListsLoaded(true), () => setListsLoaded(false)) }, [])
   // All places and All saved in the rail, each place once; read again when a list changes.
   const libraryCount = useLibraryCount(collections);
@@ -140,16 +140,23 @@ export function useCollections({ placeLinkState }: { placeLinkState?: unknown } 
     [routeInvite, incomingInvites],
   )
 
+  // The store survives a visit to a trip. A save there can change the list
+  // we return to without reaching this page's subscription.
+  const [staleList, setStaleList] = useState(activeId)
+  const requestedList = routeId && !routeInvite ? Number(routeId) : ALL_SAVED
+  const returning = activeId === requestedList && activeId === staleList
+  const placesLoading = readingPlaces || listsLoaded === null || (listsLoaded && returning)
+
   // Keep the active list in sync with the URL (/places/:id, or the
   // "All saved" union at /places/saved and behind the overview at /places). A pending invite on the route shows
   // the union behind its card.
   useEffect(() => {
-    const next: ActiveCollectionId = routeId && !routeInvite ? Number(routeId) : ALL_SAVED
-    if (Number.isNaN(next as number)) return
-    if (next !== activeId) setActive(next)
+    // All saved needs the current list ids, including lists added in a trip.
+    if (listsLoaded === null || Number.isNaN(requestedList)) return
+    if (requestedList !== activeId) setActive(requestedList)
     // Only re-run when the route, the loaded list set or the invite on it changes.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [routeId, collections.length, routeInvite])
+  }, [requestedList, collections.length, listsLoaded])
 
   // A route id that is neither one of the lists nor a pending invite is a link
   // to something gone: a declined or withdrawn invite, a deleted list, one the
@@ -227,7 +234,6 @@ export function useCollections({ placeLinkState }: { placeLinkState?: unknown } 
   // A change made in this tab (a place added, saved, copied into a trip, merged) has no
   // echo: read the lists again, which brings their counts and those of the rail. Over the
   // overview the open list's rows wait until they are on screen.
-  const rowsStale = useRef(false)
   useEffect(() => useSaveToCollectionStore.subscribe((now, before) => {
     // An event from the server bumps the version too; its own reload is on the way.
     if (now.version === before.version || wsReloadTimer.current !== null) return
@@ -237,15 +243,16 @@ export function useCollections({ placeLinkState }: { placeLinkState?: unknown } 
     })
     // A copy into a trip changes the counts, not the rows of a list.
     if (now.listsVersion === before.listsVersion) return
-    if (isLibrary) rowsStale.current = true
+    if (isLibrary) setStaleList(ALL_SAVED)
     else void refreshActive()
   }), [isLibrary, loadAll, refreshActive])
   useEffect(() => {
-    if (isLibrary || !rowsStale.current) return
-    rowsStale.current = false
-    // Another list is read as it opens; only All saved was open behind the overview.
-    if (!routeId) void refreshActive()
-  }, [isLibrary, routeId, refreshActive])
+    if (!listsLoaded || isLibrary || !returning) return
+    let cancelled = false
+    const done = () => { if (!cancelled) setStaleList(null) }
+    void refreshActive().then(done, done)
+    return () => { cancelled = true }
+  }, [listsLoaded, isLibrary, returning, refreshActive])
 
   // ── Derived ─────────────────────────────────────────────────────────
   const activeCollection = useMemo(

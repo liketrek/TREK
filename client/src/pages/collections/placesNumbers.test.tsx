@@ -1,9 +1,9 @@
-// FE-PAGE-PLACENUM-001 to FE-PAGE-PLACENUM-008: the numbers of the Places page (each list, All places,
+// FE-PAGE-PLACENUM-001 to FE-PAGE-PLACENUM-011: the numbers of the Places page (each list, All places,
 // All saved, possible duplicates) after every kind of change, over the real stores and a small fake server.
 import { act, renderHook, waitFor } from '@testing-library/react';
 import type { Collection, CollectionPlace } from '@trek/shared';
 import React from 'react';
-import { MemoryRouter } from 'react-router';
+import { MemoryRouter, Route, Routes } from 'react-router';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 import { duplicatePair, libraryPage } from '../../../tests/helpers/placesLibrary';
@@ -77,7 +77,13 @@ function wrapperAt(path: string) {
   return function Wrapper({ children }: { children: React.ReactNode }) {
     return (
       <TranslationProvider>
-        <MemoryRouter initialEntries={[path]}>{children}</MemoryRouter>
+        <MemoryRouter initialEntries={[path]}>
+          <Routes>
+            <Route path="/places" element={children} />
+            <Route path="/places/saved" element={children} />
+            <Route path="/places/:id" element={children} />
+          </Routes>
+        </MemoryRouter>
       </TranslationProvider>
     );
   };
@@ -253,5 +259,55 @@ describe('the numbers of the Places page', () => {
 
     await waitFor(() => expect(result.current.libraryCount).toEqual({ all: 2, saved: 1 }));
     expect(collectionsApi.get).not.toHaveBeenCalled();
+  });
+
+  it.each(['/places/saved', '/places/1', '/places'])(
+    'FE-PAGE-PLACENUM-009: a place saved in a trip is there on returning to %s (#3561)',
+    async (path) => {
+      saved = [];
+      tripPlaces = 1;
+      const renderPage = () => renderHook(() => useCollections(), { wrapper: wrapperAt(path) });
+      const first = renderPage();
+      await waitFor(() => expect(first.result.current.libraryCount).toEqual({ all: 1, saved: 0 }));
+      await waitFor(() => expect(first.result.current.activeId).toBe(path === '/places/1' ? 1 : 'all'));
+      await waitFor(() => expect(first.result.current.placesLoading).toBe(false));
+      expect(first.result.current.places).toEqual([]);
+      first.unmount();
+
+      saved = [savedPlace(2)];
+      useSaveToCollectionStore.getState().bumpVersion();
+
+      const { result } = renderPage();
+      if (path !== '/places') expect(result.current.placesLoading).toBe(true);
+      await waitFor(() => expect(result.current.libraryCount).toEqual({ all: 2, saved: 1 }));
+      if (path === '/places') act(() => result.current.handleSelectList('all'));
+      await waitFor(() => expect(result.current.places).toEqual(saved));
+    }
+  );
+
+  it.each(['/places/saved', '/places'])(
+    'FE-PAGE-PLACENUM-010: returning from a trip to %s includes lists created there',
+    async (path) => {
+      const first = renderHook(() => useCollections(), { wrapper: wrapperAt('/places/1') });
+      await waitFor(() => expect(first.result.current.places).toEqual(saved));
+      first.unmount();
+      lists = [...lists, { id: 2, owner_id: 1, name: 'New list', is_owner: true }];
+      saved = [...saved, savedPlace(2, 2)];
+      useSaveToCollectionStore.getState().bumpVersion();
+      const { result } = renderHook(() => useCollections(), { wrapper: wrapperAt(path) });
+      await waitFor(() => expect(result.current.libraryCount?.saved).toBe(2));
+      if (path === '/places') act(() => result.current.handleSelectList('all'));
+      await waitFor(() => expect(result.current.places).toEqual(saved));
+    }
+  );
+
+  it('FE-PAGE-PLACENUM-011: a link to a newly saved place waits for the cached list to refresh', async () => {
+    const first = renderHook(() => useCollections(), { wrapper: wrapperAt('/places/1') });
+    await waitFor(() => expect(first.result.current.places).toEqual(saved));
+    first.unmount();
+    saved = [...saved, savedPlace(2)];
+    useSaveToCollectionStore.getState().bumpVersion();
+    const { result } = renderHook(() => useCollections(), { wrapper: wrapperAt('/places/1?place=2') });
+    await waitFor(() => expect(result.current.selectedPlaceId).toBe(2));
   });
 });
