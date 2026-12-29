@@ -1,5 +1,7 @@
 import { escapeHtml } from '@trek/shared';
 
+import { isNativeApp } from '../../native/platform';
+import { printFrame } from '../../native/printing';
 import { isIosStandalone } from '../../utils/iosDevice';
 import { pdfExportUrl } from '../../utils/pdfSafariHandoff';
 import { rememberPdfSwitch } from '../../utils/pdfSwitch';
@@ -76,7 +78,7 @@ export interface PdfPreviewOptions {
  * Safari with the export dialog up, and a line under the header says why.
  */
 function saveControl(tripId: number | undefined, tr: Translate): { html: string; hint: string | null } {
-  if (tripId == null || !isIosStandalone()) {
+  if (tripId == null || isNativeApp() || !isIosStandalone()) {
     return {
       html: `<button type="button" id="pdf-print-btn" style="${HEADER_ACTION}">${escapeHtml(tr('pdf.saveAsPdf'))}</button>`,
       hint: null,
@@ -177,10 +179,7 @@ export function openPdfPreview({
   const closeBtn = header.querySelector<HTMLElement>('#pdf-close-btn');
   if (closeBtn) closeBtn.onclick = () => overlay.remove();
   const printBtn = header.querySelector<HTMLElement>('#pdf-print-btn');
-  if (printBtn)
-    printBtn.onclick = () => {
-      iframe.contentWindow?.print();
-    };
+  if (printBtn) printBtn.onclick = () => printFrame(iframe, tr);
 
   // Each choice differs by one class on <body>, so switching is instant in the
   // preview and there is no need to re-fetch photos or rebuild the document.

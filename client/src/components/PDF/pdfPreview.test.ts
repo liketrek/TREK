@@ -1,5 +1,5 @@
 /**
- * FE-PDFPREVIEW-001 to FE-PDFPREVIEW-010: the trip PDF's preview and the control
+ * FE-PDFPREVIEW-001 to FE-PDFPREVIEW-014: the trip PDF's preview and the control
  * that saves it. An iPhone or iPad ignores print() in the Home Screen app, so
  * there the preview hands the export to Safari instead of offering a button that
  * does nothing.
@@ -18,6 +18,17 @@ import {
 } from './pdfPreview';
 
 const tr = (key: string) => key;
+
+const shell = vi.hoisted(() => ({
+  native: vi.fn(() => false),
+  hasFeature: vi.fn((name: string) => name === 'printing'),
+  printHtml: vi.fn<() => Promise<void>>(),
+  notify: vi.fn(),
+}));
+vi.mock('../../store/notify', () => ({ notify: shell.notify }));
+vi.mock('../../native/platform', () => ({ isNativeApp: shell.native }));
+vi.mock('../../native/capabilities', () => ({ hasNativeFeature: shell.hasFeature }));
+vi.mock('../../native/trekShell', () => ({ TrekShell: { printHtml: shell.printHtml } }));
 
 function open(overrides: Partial<PdfPreviewOptions> = {}) {
   openPdfPreview({
@@ -42,6 +53,10 @@ function standalone(value: boolean) {
 }
 
 afterEach(() => {
+  shell.native.mockReset();
+  shell.hasFeature.mockReset();
+  shell.printHtml.mockReset();
+  shell.notify.mockReset();
   document.getElementById('pdf-preview-overlay')?.remove();
   delete (navigator as unknown as Record<string, unknown>).standalone;
   localStorage.clear();
@@ -172,5 +187,57 @@ describe('openPdfPreview', () => {
     expect(card?.style.maxHeight).toBe('100%');
     expect(card?.style.height).toBe('95dvh');
     expect(overlay?.style.alignItems).toBe('safe center');
+  });
+
+  it('FE-PDFPREVIEW-011: the app sends the current preview to the system printer (#3453)', async () => {
+    shell.native.mockReturnValue(true);
+    let html: string | undefined;
+    shell.printHtml.mockImplementation(() => {
+      html = document.querySelector<HTMLTemplateElement>('#trek-print-document')?.content.textContent ?? '';
+      return Promise.resolve();
+    });
+    open();
+    const frame = document.querySelector<HTMLIFrameElement>('#pdf-preview-overlay iframe');
+    const doc = document.implementation.createHTMLDocument();
+    doc.body.textContent = 'plan';
+    const print = vi.fn();
+    Object.defineProperty(frame, 'contentWindow', { value: { print }, configurable: true });
+    Object.defineProperty(frame, 'contentDocument', { value: doc, configurable: true });
+    document.getElementById('pdf-photos-toggle')?.click();
+    document.getElementById('pdf-print-btn')?.click();
+    await vi.waitFor(() => expect(shell.printHtml).toHaveBeenCalledOnce());
+    expect(document.getElementById('trek-print-document')).toBeNull();
+    expect(html).toContain('Content-Security-Policy');
+    expect(html).toContain('<body class="pdf-no-photos">plan</body>');
+    expect(html).not.toContain('pdf-settings-row');
+    expect(print).not.toHaveBeenCalled();
+  });
+
+  it('FE-PDFPREVIEW-012: an old app asks for an update instead of silently ignoring Save (#3453)', async () => {
+    shell.native.mockReturnValue(true);
+    shell.hasFeature.mockReturnValue(false);
+    open();
+    document.getElementById('pdf-print-btn')?.click();
+    await vi.waitFor(() => expect(shell.notify).toHaveBeenCalledWith('native.update.title', 'error'));
+    expect(shell.printHtml).not.toHaveBeenCalled();
+  });
+
+  it('FE-PDFPREVIEW-013: an app reports a failed print job and keeps the preview for a retry (#3453)', async () => {
+    shell.native.mockReturnValue(true);
+    shell.printHtml.mockRejectedValueOnce(new Error('Printer unavailable')).mockResolvedValueOnce(undefined);
+    open();
+    const button = document.getElementById('pdf-print-btn');
+    button?.click();
+    await vi.waitFor(() => expect(shell.notify).toHaveBeenCalledWith('common.errorTitle', 'error'));
+    button?.click();
+    await vi.waitFor(() => expect(shell.printHtml).toHaveBeenCalledTimes(2));
+  });
+
+  it('FE-PDFPREVIEW-014: the native shell takes precedence over the standalone flag (#3453)', () => {
+    shell.native.mockReturnValue(true);
+    standalone(true);
+    open();
+    expect(document.getElementById('pdf-print-btn')).not.toBeNull();
+    expect(document.getElementById('pdf-safari-link')).toBeNull();
   });
 });

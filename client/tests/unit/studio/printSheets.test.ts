@@ -19,6 +19,7 @@ function open(over: Partial<Parameters<typeof printSheets>[0]> = {}) {
     sheetWidth: 224,
     sheetHeight: 224,
     title: 'Iceland',
+    t: key => key,
     labels,
     ...over,
   })

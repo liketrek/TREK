@@ -80,6 +80,7 @@ export function StudioExport({
       singleWidth: single.width,
       singleHeight: single.height,
       title,
+      t,
       labels: {
         save: t('journey.studio.exportSave'),
         close: t('common.close'),

@@ -72,6 +72,7 @@ public class TrekShellPlugin extends Plugin {
         "windowLayout",
         "clientCertificate",
         "filePreview",
+        "printing",
     };
 
     /** liketrek's push relay: the endpoint for this device's FCM token (trek-hosted push-relay.ts). */
@@ -100,6 +101,14 @@ public class TrekShellPlugin extends Plugin {
         for (String feature : FEATURES) features.put(feature);
         result.put("features", features);
         call.resolve(result);
+    }
+
+    // Keep the print view alive until Android takes over the document.
+    private final TrekPrinter printer = new TrekPrinter();
+
+    @PluginMethod
+    public void printHtml(PluginCall call) {
+        handler.post(() -> printer.print(getActivity(), getBridge().getWebView(), call));
     }
 
     // ---- Shared booking documents ----
@@ -772,6 +781,7 @@ public class TrekShellPlugin extends Plugin {
     /** The page and the activity are gone: nothing can stop the stream any more but this. */
     @Override
     protected void handleOnDestroy() {
+        handler.post(printer::cancel);
         locationActive = false;
         if (location != null) location.stop();
         super.handleOnDestroy();

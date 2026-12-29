@@ -64,6 +64,8 @@ export interface TrekShellPlugin {
   openOfflineCopy(): Promise<{ opened: boolean }>;
   /** What this binary offers the UI (native/capabilities.ts). Missing before shell API 2. */
   getCapabilities(): Promise<NativeCapabilities>;
+  /** Feature printing: read the pending document and present the system print sheet. */
+  printHtml(): Promise<void>;
   /** Feature tileCache: what the map tile store takes on disk, and its limit (iOS: every map; Android: Mapbox's). */
   getTileCacheUsage(): Promise<{ bytes: number; limit: number }>;
   /** Feature tileCache: empties the map tile store. */

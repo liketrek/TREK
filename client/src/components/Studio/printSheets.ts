@@ -23,6 +23,7 @@
  * standalone PWA. An overlay with a `srcdoc` iframe works everywhere.
  */
 
+import { printFrame } from '../../native/printing'
 import { loadPrintImages } from './printImages'
 import { whenReady } from './printReady'
 
@@ -56,6 +57,7 @@ export interface PrintSheetsInput {
   singleWidth?: number
   singleHeight?: number
   title: string
+  t: (key: string) => string
   /** Chrome for the overlay itself. */
   labels: { save: string; close: string; count: string; preparing: string }
 }
@@ -217,8 +219,7 @@ ${singleRule(input)}
 
   const iframe = document.createElement('iframe')
   iframe.style.cssText = `flex:1;width:100%;border:none;background:${WORKTOP};`
-  // Nothing inside the document runs — printing is triggered from here through
-  // contentWindow.print() — so allow-scripts is deliberately withheld.
+  // Only the parent starts printing, so the document needs no scripts.
   iframe.setAttribute('sandbox', 'allow-same-origin allow-modals')
   iframe.srcdoc = doc
 
@@ -233,7 +234,7 @@ ${singleRule(input)}
   header.querySelector<HTMLButtonElement>('#bx-close')!.onclick = close
 
   const save = header.querySelector<HTMLButtonElement>('#bx-save')!
-  save.onclick = () => { iframe.contentWindow?.print() }
+  save.onclick = () => printFrame(iframe, input.t)
 
   /** CSS millimetres are defined against 96dpi, so this ratio is exact. */
   const PX_PER_MM = 96 / 25.4
