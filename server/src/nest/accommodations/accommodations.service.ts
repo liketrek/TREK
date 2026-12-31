@@ -783,7 +783,7 @@ export class AccommodationsService {
 
     // The stay, its partner hotel reservation and the day stop it implies are one
     // logical write, and an atomic one, so a failed insert halfway can't leave an orphan.
-    const written = await this.uow.transactional(async () => {
+    return this.uow.transactional(async () => {
       // AC30
       const newId = await this.dayAccommodationsRepo.insertStay({
         trip_id: tripId,
@@ -819,10 +819,9 @@ export class AccommodationsService {
         metadata: Object.keys(meta).length > 0 ? encodeJson(RESERVATION_METADATA, meta) : null,
       });
 
-      return { accommodationId: newId, mirror: await this.mirrorStay(newId, place_id ?? null, start_day_id, check_in) };
+      const mirror = await this.mirrorStay(newId, place_id ?? null, start_day_id, check_in);
+      return { accommodation: await this.getAccommodationWithPlace(newId), mirror };
     });
-
-    return { accommodation: await this.getAccommodationWithPlace(written.accommodationId), mirror: written.mirror };
   }
 
   async getAccommodation(id: string | number, tripId: string | number): Promise<DayAccommodationRow | undefined> {

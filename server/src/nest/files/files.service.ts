@@ -522,7 +522,7 @@ export class FilesService {
   async toggleStarred(id: string | number, currentStarred: number | undefined) {
     const idNum = toRowId(id) ?? -1;
     const newStarred = currentStarred ? 0 : 1;
-    await this.tripFilesRepo.setStarred(idNum, newStarred);
+    await this.uow.transactional(() => this.tripFilesRepo.setStarred(idNum, newStarred));
 
     const updated = await this.tripFilesRepo.findByIdWithJoins(idNum);
     return this.withLinks(updated!);

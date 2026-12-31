@@ -385,6 +385,7 @@ export async function createPluginRpcHostParts(
     realtime,
     await createTestDayNotesRepo(db),
     await createTestDaysRepo(db),
+    await createTestUnitOfWork(db),
   );
   const assignments = new AssignmentsService(
     new TripAccessService(await createTestTripsRepo(db)),

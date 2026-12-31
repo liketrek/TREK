@@ -285,8 +285,9 @@ export class AssignmentsService {
    */
   async createAssignment(dayId: string | number, placeId: unknown, notes?: string | null, opts: NewAssignment = {}) {
     const { dayIdNum, placeIdNum } = this.newVisitIds(dayId, placeId);
-    const insertedId = await this.uow.transactional(() => this.insertInDay(dayIdNum, placeIdNum, notes, opts));
-    return await this.getAssignmentWithPlace(insertedId);
+    return this.uow.transactional(async () =>
+      this.getAssignmentWithPlace(await this.insertInDay(dayIdNum, placeIdNum, notes, opts)),
+    );
   }
 
   /**
