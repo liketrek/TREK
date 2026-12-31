@@ -1,3 +1,4 @@
+import { BOOT, runWithChange } from '../../../src/nest/common/changes-once';
 import { RealtimeService } from '../../../src/nest/realtime/realtime.service';
 import {
   InMemoryRoomRegistry,
@@ -101,6 +102,25 @@ describe('RealtimeService', () => {
 
     expect(owner.sent()).toHaveLength(1);
     expect(member.sent()).toEqual([]);
+  });
+
+  it.each([
+    ['closes the sockets it would have reached, so that their apps read the trip again', BOOT, true],
+    ['reaches nobody after a restart, since every app has read its trip again', 'the boot before', false],
+  ])('RTSVC-003b: a retry answered from its note %s', (_what, boot, closes) => {
+    const origin = connect(1);
+    const member = connect(2);
+    const elsewhere = connect(3);
+    const close = [origin, member, elsewhere].map(({ ws }) => (ws.close = vi.fn()));
+    joinRoom(origin.ws, 7);
+    joinRoom(member.ws, 7);
+    joinRoom(elsewhere.ws, 8);
+
+    const retry = { earlier: { result: 1, boot }, note: () => Promise.resolve() };
+    runWithChange(retry, () => svc.broadcast(7, 'day:updated', { day: null }, origin.sid));
+
+    expect(member.sent()).toEqual([]);
+    expect(close.map((closed) => closed.mock.calls)).toEqual([[], closes ? [[1012, 'Read the trip again']] : [], []]);
   });
 
   it('RTSVC-004: broadcastToUser sends the payload as is to every open socket of that user', () => {

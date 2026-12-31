@@ -10,6 +10,7 @@ import { RuntimeEnvService } from '../app-config/runtime-env.service';
 import { logError } from '../audit/audit-log.logger';
 import { CurrentUser } from '../auth-core/current-user.decorator';
 import { JwtAuthGuard } from '../auth-core/jwt-auth.guard';
+import { ChangesOnce } from '../common/changes-once';
 import { isDemoWriteBlocked, DEMO_WRITE_ERROR } from '../common/demo-write';
 import { ResponseContract } from '../common/response-contract';
 import { TripAccessGuard } from '../permissions/trip-access.guard';
@@ -293,6 +294,7 @@ export class FilesController {
 
   @UseGuards(TripAccessGuard, TripAddonGuard)
   @Patch(':id/star')
+  @ChangesOnce()
   @ResponseContract(tripFileResponseSchema)
   async star(
     @CurrentUser() user: User,

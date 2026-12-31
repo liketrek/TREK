@@ -1,5 +1,21 @@
 import type { IdempotencyKeys } from '../entities/IdempotencyKeys.entity';
+import type { DB } from '../kysely/db';
 import { TrekRepository } from './_shared/trek-repository';
+
+/**
+ * The status of a change that was saved and has no answer yet, HTTP's own 102
+ * Processing. Such a row holds what the change's transaction returned
+ * (`@ChangesOnce()`), never a body to replay.
+ */
+export const CHANGE_NOTED = 102;
+
+/** The request a row stands for: its key, whose it is and where it went. */
+export interface KeyedRequest {
+  key: string;
+  user_id: number;
+  method: string;
+  path: string;
+}
 
 /** The cached response `idempotency.interceptor.ts#lookup`/`#replay` need. */
 export interface IdempotencyResponseRow {
@@ -43,15 +59,9 @@ export class IdempotencyKeysRepository extends TrekRepository<IdempotencyKeys> {
    * racing to store the SAME key must leave whichever one won untouched,
    * never overwritten by the loser.
    */
-  async insertIfAbsent(input: {
-    key: string;
-    user_id: number;
-    method: string;
-    path: string;
-    status_code: number;
-    response_body: string;
-    created_at: number;
-  }): Promise<void> {
+  async insertIfAbsent(
+    input: KeyedRequest & { status_code: number; response_body: string; created_at: number },
+  ): Promise<void> {
     await this.upsert(
       {
         key: input.key,
@@ -64,6 +74,31 @@ export class IdempotencyKeysRepository extends TrekRepository<IdempotencyKeys> {
       },
       { onConflictFields: ['key', 'user', 'method', 'path'], onConflictAction: 'ignore' },
     );
+  }
+
+  /**
+   * Notes a change under its request's key, called inside the transaction that
+   * makes it. A plain INSERT on purpose: with a row there already the change
+   * was made before, and this one is rolled back with the refused statement.
+   */
+  async noteChange(input: KeyedRequest & { response_body: string; created_at: number }): Promise<void> {
+    await this.kysely<Pick<DB, 'idempotency_keys'>>()
+      .insertInto('idempotency_keys')
+      .values({ ...input, status_code: CHANGE_NOTED })
+      .execute();
+  }
+
+  /** The answer of a noted change, in the place of the note. */
+  async answerNoted(
+    { user_id, ...request }: KeyedRequest,
+    answer: { status_code: number; response_body: string },
+  ): Promise<void> {
+    await this.nativeUpdate({ ...request, user: user_id, status_code: CHANGE_NOTED }, answer);
+  }
+
+  /** Removes a note that is too large to keep, once its change was answered. */
+  async dropNote({ user_id, ...request }: KeyedRequest): Promise<void> {
+    await this.nativeDelete({ ...request, user: user_id, status_code: CHANGE_NOTED });
   }
 
   /**

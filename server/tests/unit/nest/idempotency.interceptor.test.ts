@@ -1,9 +1,13 @@
+import { SqliteEngine } from '../../../src/db/engine/sqlite/sqlite-engine';
+import { Days } from '../../../src/db/entities/Days.entity';
 import { IdempotencyKeys } from '../../../src/db/entities/IdempotencyKeys.entity';
-import type { IdempotencyKeysRepository } from '../../../src/db/repositories/IdempotencyKeys.repository';
+import { CHANGE_NOTED, type IdempotencyKeysRepository } from '../../../src/db/repositories/IdempotencyKeys.repository';
+import { BOOT, ChangesOnce } from '../../../src/nest/common/changes-once';
 import { IdempotencyInterceptor } from '../../../src/nest/common/idempotency.interceptor';
+import { UnitOfWork } from '../../../src/nest/database/unit-of-work';
 import { createSnapshotTestDb } from '../../helpers/db-mock';
-import { createUser } from '../../helpers/factories';
-import { findRow as findStoredRow, insertRow } from '../../helpers/factories/rows';
+import { createTrip, createUser } from '../../helpers/factories';
+import { countRows, findRow as findStoredRow, findRows, insertRow } from '../../helpers/factories/rows';
 import { resetTestDb } from '../../helpers/test-db';
 import { createTestOrm, type TestOrm } from '../../helpers/test-orm';
 import { HttpException } from '@nestjs/common';
@@ -31,9 +35,20 @@ function makeRes() {
   return res;
 }
 
-function ctx(req: ReqShape, res: ReturnType<typeof makeRes>): ExecutionContext {
+class Routes {
+  plain(): void {}
+
+  @ChangesOnce()
+  marked(): void {}
+
+  @ChangesOnce((result) => result === 'refused')
+  mayRefuse(): void {}
+}
+
+function ctx(req: ReqShape, res: ReturnType<typeof makeRes>, route = Routes.prototype.plain): ExecutionContext {
   return {
     switchToHttp: () => ({ getRequest: () => req, getResponse: () => res }),
+    getHandler: () => route,
   } as unknown as ExecutionContext;
 }
 
@@ -504,6 +519,173 @@ describe('IdempotencyInterceptor (parity with the legacy applyIdempotency middle
       writes[0].finish();
       expect((await thirdSent).body).toEqual({ id: 'second' });
       expect(third.handle).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('when the server goes down between a change and its answer (@ChangesOnce)', () => {
+    const PATH = '/api/trips/1/days';
+    let uow: UnitOfWork;
+    let tripId: number;
+
+    beforeAll(() => {
+      uow = new UnitOfWork(t.em, new SqliteEngine());
+    });
+    beforeEach(() => {
+      tripId = createTrip(testDb, userId).id;
+    });
+
+    const addDay = (day_number: number) =>
+      t.repo(Days).createDay({ trip_id: tripId, day_number, date: null, notes: null });
+    const days = () => countRows(t, Days, { trip: tripId });
+    const stored = () => findRow('k', userId, 'POST', PATH);
+
+    /** Runs a request the way Nest does, an error answered by the exception filter included. */
+    async function send(handle: () => Promise<unknown>, route = Routes.prototype.marked) {
+      const req = { method: 'POST', headers: { 'x-idempotency-key': 'k' }, path: PATH, user: { id: userId } };
+      const res = makeRes();
+      try {
+        const next = { handle: () => from(handle()) };
+        const answer = await new IdempotencyInterceptor(idempotencyKeys).intercept(ctx(req, res, route), next);
+        const body = await lastValueFrom(answer);
+        // Read now: the interceptor put its own res.json there.
+        res.json(body);
+      } catch (err) {
+        res.status(err instanceof HttpException ? err.getStatus() : 500).json({ error: (err as Error).message });
+      }
+      await new Promise((resolve) => setTimeout(resolve, 5));
+      return res.statusCode;
+    }
+
+    /** A handler that adds a day and answers with it, stopped in between while `answer` throws. */
+    const create = (answer: (id: number) => unknown) => async () => {
+      const day = await uow.transactional(() => addDay(1));
+      return answer(day.id);
+    };
+    const down = (): never => {
+      throw new Error('the server goes down');
+    };
+
+    it('IDEMP-ONCE-001: the change commits with a note of what it returned, and the answer takes the place of it', async () => {
+      const seen: unknown[] = [];
+      await send(async () => {
+        const id = await uow.transactional(async () => (await addDay(1)).id);
+        seen.push(id, await stored());
+        return { day: { id } };
+      });
+      const [id, note] = seen;
+      expect(note).toEqual({ status_code: CHANGE_NOTED, response_body: JSON.stringify({ result: id, boot: BOOT }) });
+      expect(await stored()).toEqual({ status_code: 200, response_body: JSON.stringify({ day: { id } }) });
+    });
+
+    it('IDEMP-ONCE-002: a retry of a request that never answered gets what its change returned instead of a second one', async () => {
+      expect(await send(create(down))).toBe(500);
+      expect(await days()).toBe(1);
+
+      const answers: number[] = [];
+      expect(await send(create((id) => ({ day: answers.push(id) })))).toBe(200);
+      expect(await days()).toBe(1);
+      expect(await stored()).toEqual({ status_code: 200, response_body: '{"day":1}' });
+      expect(answers).toEqual((await findRows(t, Days, { trip: tripId })).map((day) => day.id));
+    });
+
+    it('IDEMP-ONCE-003: a change that is rolled back leaves no note, so the retry makes it', async () => {
+      const failing = async () => uow.transactional(async () => addDay(1).then(down));
+      expect(await send(failing)).toBe(500);
+      expect([await days(), await stored()]).toEqual([0, undefined]);
+      await send(create((id) => ({ id })));
+      expect(await days()).toBe(1);
+    });
+
+    it('IDEMP-ONCE-004: a refusal the change returns is not noted, so the same key can be sent with something else', async () => {
+      const refused = (answer: () => unknown) => async () => {
+        await uow.transactional(() => Promise.resolve('refused'));
+        return answer();
+      };
+      const conflict = (): never => {
+        throw new HttpException({ error: 'conflict' }, 409);
+      };
+      expect(await send(refused(down), Routes.prototype.mayRefuse)).toBe(500);
+      expect(await stored()).toBeUndefined();
+      expect(await send(refused(conflict), Routes.prototype.mayRefuse)).toBe(409);
+      expect(await stored()).toBeUndefined();
+      await send(
+        create((id) => ({ id })),
+        Routes.prototype.mayRefuse,
+      );
+      expect(await days()).toBe(1);
+    });
+
+    it('IDEMP-ONCE-005: only the first transaction is the change; those inside it and after it run again', async () => {
+      const follow = vi.fn(async () => undefined);
+      const handle = (answer: () => unknown) => async () => {
+        await uow.transactional(async () => {
+          await addDay(1);
+          await uow.transactional(() => addDay(2));
+        });
+        await uow.transactional(follow);
+        return answer();
+      };
+      await send(handle(down));
+      await send(handle(() => 'done'));
+      expect(await days()).toBe(2);
+      expect(follow).toHaveBeenCalledTimes(2);
+    });
+
+    it('IDEMP-ONCE-006: an answer too large to keep leaves the note, and the retry answers from it', async () => {
+      const large = create((id) => ({ id, text: 'x'.repeat(256 * 1024) }));
+      await send(large);
+      expect(await stored()).toMatchObject({ status_code: CHANGE_NOTED });
+      expect(await send(large)).toBe(200);
+      expect(await days()).toBe(1);
+    });
+
+    /** The same with a change that returns more than is kept of an answer. */
+    const large = (answer: (row: string) => unknown) => async () =>
+      answer(await uow.transactional(async () => addDay(1).then(() => 'x'.repeat(256 * 1024))));
+
+    it('IDEMP-ONCE-007: a change that returns too much to keep is noted all the same, for the retry', async () => {
+      expect(await send(large(down))).toBe(500);
+      expect(await stored()).toMatchObject({ status_code: CHANGE_NOTED });
+      // The retry's answer is too large to keep as well, so the note stays for the next one.
+      expect(await send(large((row) => row))).toBe(200);
+      expect(await stored()).toMatchObject({ status_code: CHANGE_NOTED });
+      expect(await send(large((row) => row.length))).toBe(200);
+      expect(await stored()).toMatchObject({ status_code: 200 });
+      expect(await days()).toBe(1);
+    });
+
+    it('IDEMP-ONCE-011: a note too large to keep goes once its change was answered', async () => {
+      expect(await send(large((row) => row))).toBe(200);
+      expect([await days(), await stored()]).toEqual([1, undefined]);
+    });
+
+    it('IDEMP-ONCE-008: a key that was taken meanwhile refuses the change with its note', async () => {
+      const handle = async () =>
+        uow.transactional(async () => {
+          await addDay(1);
+          await idempotencyKeys.noteChange({
+            ...{ key: 'k', user_id: userId, method: 'POST', path: PATH },
+            response_body: '{}',
+            created_at: 1,
+          });
+        });
+      expect(await send(handle)).toBe(500);
+      expect([await days(), await stored()]).toEqual([0, undefined]);
+    });
+
+    it('IDEMP-ONCE-009: a route without the mark notes nothing', async () => {
+      expect(await send(create(down), Routes.prototype.plain)).toBe(500);
+      expect([await days(), await stored()]).toEqual([1, undefined]);
+    });
+
+    it('IDEMP-ONCE-010: a refusal that comes after a create was saved leaves the note, so no retry makes it again', async () => {
+      const gone = (): never => {
+        throw new HttpException({ error: 'Tour not found' }, 404);
+      };
+      expect(await send(create(down))).toBe(500);
+      expect(await send(create(gone))).toBe(404);
+      expect(await send(create(gone))).toBe(404);
+      expect(await days()).toBe(1);
     });
   });
 });

@@ -2,6 +2,7 @@ import type { User } from '../../types';
 import { RuntimeEnvService } from '../app-config/runtime-env.service';
 import { CurrentUser } from '../auth-core/current-user.decorator';
 import { JwtAuthGuard } from '../auth-core/jwt-auth.guard';
+import { ChangesOnce } from '../common/changes-once';
 import { isUpdateConflict } from '../common/conflictResult';
 import { contentDisposition } from '../common/content-disposition';
 import { isDemoWriteBlocked, DEMO_WRITE_ERROR } from '../common/demo-write';
@@ -159,6 +160,7 @@ export class PlacesController {
   }
 
   @Post()
+  @ChangesOnce()
   @TrackPlaceOrigins('client')
   async create(
     @CurrentUser() user: User,
@@ -530,6 +532,7 @@ export class PlacesController {
   }
 
   @Put(':id')
+  @ChangesOnce<{ result: unknown }>(({ result }) => !result || isUpdateConflict(result))
   @TrackPlaceOrigins('client')
   async update(
     @CurrentUser() user: User,

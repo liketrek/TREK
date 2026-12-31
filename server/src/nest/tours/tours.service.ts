@@ -339,7 +339,7 @@ export class ToursService {
     const tid = toRowId(tripId)!;
     const row = await this.toursRepo.findInTrip(tid, placeId);
     const place = await this.placesRepo.findWithTagsAndRatings(placeId);
-    if (!row || !place) throw new Error('Created tour could not be loaded');
+    if (!row || !place) throw new NotFoundException('Tour not found'); // deleted since: a retry of its create comes late
     const waypoints = await this.waypointsRepo.listForPlace(placeId);
 
     // Only announce after every row committed. The originating client reloads

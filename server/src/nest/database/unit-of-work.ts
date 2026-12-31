@@ -1,5 +1,6 @@
 import type { DatabaseEngine } from '../../db/engine';
 import { writeTransaction } from '../../db/engine/write-transaction';
+import { changeOnce } from '../common/changes-once';
 import { DATABASE_ENGINE } from './database-engine.module';
 import { EntityManager } from '@mikro-orm/core';
 import { Inject, Injectable } from '@nestjs/common';
@@ -28,6 +29,10 @@ import { Inject, Injectable } from '@nestjs/common';
  * which keeps that guarantee. No other transaction is opened under src/
  * (ESLint, `trek/transactions-through-unit-of-work`), so a check read
  * inside one of these is never raced by a write outside the lock.
+ *
+ * In a request to a `@ChangesOnce()` route the first transaction is the change
+ * the route makes: it notes what it returns before it commits, and a retry of a
+ * request that never got to its answer gets that instead of a second change.
  */
 @Injectable()
 export class UnitOfWork {
@@ -37,6 +42,6 @@ export class UnitOfWork {
   ) {}
 
   transactional<T>(fn: () => Promise<T>): Promise<T> {
-    return writeTransaction(this.em, this.engine, () => fn());
+    return changeOnce((change) => writeTransaction(this.em, this.engine, () => change()), fn);
   }
 }

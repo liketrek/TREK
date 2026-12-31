@@ -5,6 +5,7 @@ import type { DaysRepository } from '../../db/repositories/Days.repository';
 import type { TripAccess } from '../../db/repositories/Trips.repository';
 import type { User } from '../../types';
 import { toRowId, withRowId } from '../common/row-id';
+import { UnitOfWork } from '../database/unit-of-work';
 import { PermissionsService } from '../permissions/permissions.service';
 import { RealtimeService } from '../realtime/realtime.service';
 import { TripAccessService } from '../trip-membership/trip-access.service';
@@ -49,6 +50,7 @@ export class DayNotesService {
     private readonly realtime: RealtimeService,
     @InjectRepository(DayNotes) private readonly dayNotes: DayNotesRepository,
     @InjectRepository(Days) private readonly days: DaysRepository,
+    private readonly uow: UnitOfWork,
   ) {}
 
   async verifyTripAccess(tripId: string | number, userId: number): Promise<TripAccess | undefined> {
@@ -99,15 +101,17 @@ export class DayNotesService {
     // a route/permission check earlier in the request; `Number(...)` mirrors
     // that seam exactly (same shape `TripMembersRepository.addIgnoringConflict`'s
     // docstring documents for an INSERT-shaped write behind a raw-bind guard).
-    return this.dayNotes.createNote({
-      day_id: Number(dayId),
-      trip_id: Number(tripId),
-      text: text.trim(),
-      time: time || null,
-      icon: icon || '📝',
-      sort_order: sortOrder ?? 9999,
-      color: normalizeNoteColor(color),
-    });
+    return this.uow.transactional(() =>
+      this.dayNotes.createNote({
+        day_id: Number(dayId),
+        trip_id: Number(tripId),
+        text: text.trim(),
+        time: time || null,
+        icon: icon || '📝',
+        sort_order: sortOrder ?? 9999,
+        color: normalizeNoteColor(color),
+      }),
+    );
   }
 
   async update(

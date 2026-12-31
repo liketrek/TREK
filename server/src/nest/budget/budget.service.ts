@@ -1398,16 +1398,16 @@ export class BudgetService {
     data: { from_user_id: number; to_user_id: number; amount: number; currency?: string | null; exchange_rate?: number; settled_at?: string | null; note?: string | null },
     createdByUserId?: number,
   ) {
-    const newId = await this.budgetSettlementsRepo.insertSettlement({
+    const row = {
       trip_id: tripId, from_user_id: data.from_user_id, to_user_id: data.to_user_id,
       amount: Math.round(data.amount * 100) / 100,
       currency: data.currency ? data.currency.toUpperCase() : null,
       exchange_rate: data.exchange_rate != null ? data.exchange_rate : 1,
-      settled_at: data.settled_at || null,
-      note: settlementNote(data.note),
+      settled_at: data.settled_at || null, note: settlementNote(data.note),
       created_by_user_id: createdByUserId ?? null,
-    });
-    return await this.getSettlement(newId, tripId);
+    };
+    return this.uow.transactional(async () =>
+      this.getSettlement(await this.budgetSettlementsRepo.insertSettlement(row), tripId));
   }
 
   /**

@@ -65,9 +65,11 @@ over an injected `AddonsService`.
 ## Cross-cutting pieces
 
 - `common/`: the exception filter, the Zod validation pipe, the idempotency
-  interceptor (`X-Idempotency-Key` replay), `@ResponseContract` (the shared
-  response schema a handler answers with, checked in every test that reaches
-  it), `validate-route-guards.ts`, and
+  interceptor (`X-Idempotency-Key` replay), `@ChangesOnce()` (on a write the
+  app's offline queue may send twice: its transaction also notes what it
+  returns, so a retry after a crash gets that instead of a second change),
+  `@ResponseContract` (the shared response schema a handler answers with,
+  checked in every test that reaches it), `validate-route-guards.ts`, and
   stateless helpers (`avatarUrl`, `conflictResult`, `demo`, `passwordPolicy`,
   `timezoneService`, `cookie`, `rowShape`, `geo`, `crypto/`). The helpers are
   free functions on purpose: numbered migrations and `src/demo/demo-seed.ts`

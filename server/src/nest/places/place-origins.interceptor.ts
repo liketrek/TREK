@@ -1,3 +1,4 @@
+import { answersFromNote } from '../common/changes-once';
 import { toRowId } from '../common/row-id';
 import type { OriginSnapshot, OriginWriter } from './place-origins.helpers';
 import { PlaceOriginsService } from './place-origins.service';
@@ -47,6 +48,8 @@ export class PlaceOriginsInterceptor implements NestInterceptor {
   ) {}
 
   async intercept(context: ExecutionContext, next: CallHandler): Promise<Observable<unknown>> {
+    // The retry of a write that was saved before writes nothing, and the place may hold what others typed since.
+    if (answersFromNote()) return next.handle();
     const route = this.reflector.get<PlaceOriginRoute | undefined>(ROUTE_KEY, context.getHandler()) ?? 'client';
     const req = context.switchToHttp().getRequest<Request>();
     const placeId = route === 'import' ? null : toRowId(req.params?.id);

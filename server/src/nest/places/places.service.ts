@@ -351,7 +351,7 @@ export class PlacesService {
     // the value as a stay, and a stop added from the corridor search brings its own
     // figure — ten minutes for fuel, twenty for a rest area — so the kinds that would
     // be misread as an hour never take the default in the first place.
-    const placeId = await this.uow.transactional(async () => {
+    return this.uow.transactional(async () => {
       const id = await this.placesRepo.insertPlace({
         trip_id: tid,
         name,
@@ -384,9 +384,8 @@ export class PlacesService {
 
       // PL5: the row and its tags are one write.
       if (tags && tags.length > 0) await this.tagsRepo.insertIgnore(id, await this.tagsOnTrip(tid, tags));
-      return id;
+      return (await this.placesRepo.findWithTagsAndRatings(id))!; // PL6
     });
-    return (await this.placesRepo.findWithTagsAndRatings(placeId))!; // PL6
   }
 
   // -------------------------------------------------------------------------

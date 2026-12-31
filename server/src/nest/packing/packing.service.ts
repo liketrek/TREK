@@ -287,7 +287,7 @@ export class PackingService {
 
     // The MAX read and the insert share the transaction, so two items added at
     // once cannot take the same position.
-    const itemId = await this.uow.transactional(async () => {
+    return this.uow.transactional(async () => {
       const bringers = foreignBringers([{ ...data, is_private: isPrivate }], actingUserId);
       await Promise.all(bringers.map((owner) => this.requireTripMember(tripId, owner)));
       const sortOrder = ((await this.itemsRepo.maxSortOrder(tripId)) ?? -1) + 1;
@@ -309,10 +309,8 @@ export class PackingService {
         const recipients = data.recipient_ids.filter(uid => uid !== ownerId && roster.has(uid));
         await this.itemsRepo.insertRecipientsIgnore(id, recipients);
       }
-      return id;
+      return (await this.enrichItems([await this.itemsRepo.findById(id)]))[0];
     });
-
-    return (await this.enrichItems([await this.itemsRepo.findById(itemId)]))[0];
   }
 
   /** `id: number` — same Plan 4 Task 8b (U6) gate-level narrowing as {@link getItemPrivacy} (`PackingController.update`/`packing.mcp.ts`'s Zod-typed `itemId`/`packing.rpc.ts`'s `rowIdParam()`-derived `itemId`). */

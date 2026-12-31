@@ -82,9 +82,9 @@ export class TodoService {
   ) {
     // The next position and the row that takes it in one transaction, so two items
     // added at once cannot both read the same MAX.
-    const id = await this.uow.transactional(async () => {
+    return this.uow.transactional(async () => {
       const maxOrder = await this.todoItemsRepo.maxSortOrder(tripId);
-      return await this.todoItemsRepo.insertItem({
+      const id = await this.todoItemsRepo.insertItem({
         trip_id: tripId,
         name: data.name,
         category: data.category || null,
@@ -94,9 +94,8 @@ export class TodoService {
         assigned_user_id: data.assigned_user_id || null,
         priority: data.priority || 0,
       });
+      return this.todoItemsRepo.findById(id);
     });
-
-    return this.todoItemsRepo.findById(id);
   }
 
   /**
