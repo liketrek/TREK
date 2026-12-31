@@ -4,6 +4,7 @@ import { RequireAddon } from '../addons/require-addon.decorator';
 import { TripAddonGuard } from '../addons/trip-addon.guard';
 import { CurrentUser } from '../auth-core/current-user.decorator';
 import { JwtAuthGuard } from '../auth-core/jwt-auth.guard';
+import { ChangesOnce } from '../common/changes-once';
 import { ResponseContract } from '../common/response-contract';
 import { toRowId } from '../common/row-id';
 import { RequirePermission, TripAccessGuard } from '../permissions/trip-access.guard';
@@ -47,6 +48,7 @@ export class TodoController {
 
   @RequirePermission('packing_edit')
   @Post()
+  @ChangesOnce()
   @ResponseContract(todoItemResponseSchema)
   async create(
     @CurrentUser() user: User,

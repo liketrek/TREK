@@ -4,6 +4,8 @@ import { RequireAddon } from '../addons/require-addon.decorator';
 import { TripAddonGuard } from '../addons/trip-addon.guard';
 import { CurrentUser } from '../auth-core/current-user.decorator';
 import { JwtAuthGuard } from '../auth-core/jwt-auth.guard';
+import { ChangesOnce } from '../common/changes-once';
+import { isUpdateConflict } from '../common/conflictResult';
 import { toRowId } from '../common/row-id';
 import { RequirePermission, TripAccessGuard } from '../permissions/trip-access.guard';
 import { PackingWritesService } from './packing-writes.service';
@@ -21,7 +23,7 @@ import {
   PackingUpdateBagDto,
   PackingUpdateItemDto,
 } from './packing.dto';
-import { PackingService } from './packing.service';
+import { PackingService, isInvalidBagRef } from './packing.service';
 import {
   Body,
   Controller,
@@ -97,6 +99,7 @@ export class PackingController {
 
   @RequirePermission('packing_edit')
   @Post()
+  @ChangesOnce()
   async create(
     @CurrentUser() user: User,
     @Param('tripId') tripId: string,
@@ -139,6 +142,7 @@ export class PackingController {
 
   @RequirePermission('packing_edit')
   @Put(':id')
+  @ChangesOnce((item) => !item || isUpdateConflict(item) || isInvalidBagRef(item))
   async update(
     @CurrentUser() user: User,
     @Param('tripId') tripId: string,

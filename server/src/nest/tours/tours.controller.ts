@@ -4,6 +4,7 @@ import { RequireAddon } from '../addons/require-addon.decorator';
 import { TripAddonGuard } from '../addons/trip-addon.guard';
 import { CurrentUser } from '../auth-core/current-user.decorator';
 import { JwtAuthGuard } from '../auth-core/jwt-auth.guard';
+import { ChangesOnce } from '../common/changes-once';
 import { contentDisposition } from '../common/content-disposition';
 import { ResponseContract } from '../common/response-contract';
 import { RequirePermission, TripAccessGuard } from '../permissions/trip-access.guard';
@@ -62,6 +63,7 @@ export class ToursController {
 
   @RequirePermission('place_edit')
   @Post()
+  @ChangesOnce()
   async create(
     @Param('tripId') tripId: string,
     @Body() body: TourCreateDto,

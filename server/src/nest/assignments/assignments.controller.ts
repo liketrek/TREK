@@ -1,6 +1,7 @@
 import type { User } from '../../types';
 import { CurrentUser } from '../auth-core/current-user.decorator';
 import { JwtAuthGuard } from '../auth-core/jwt-auth.guard';
+import { ChangesOnce } from '../common/changes-once';
 import { ResponseContract } from '../common/response-contract';
 import { RequirePermission, TripAccessGuard } from '../permissions/trip-access.guard';
 import {
@@ -46,6 +47,7 @@ export class DayAssignmentsController {
 
   @RequirePermission('day_edit')
   @Post()
+  @ChangesOnce()
   async create(
     @CurrentUser() user: User,
     @Param('tripId') tripId: string,

@@ -1,4 +1,5 @@
 import type { User } from '../../types';
+import { afterChange } from '../common/changes-once';
 import { DomainError } from '../common/domain-error';
 import { requireTripWrite, restTripWriter, type TripWriter } from '../common/trip-writer';
 import { PermissionsService } from '../permissions/permissions.service';
@@ -50,7 +51,8 @@ export class BudgetWritesService {
     const refusal = await this.budget.linkRefusal(tripId, data);
     if (refusal) throw new DomainError(400, refusal);
     const item = await this.budget.create(String(tripId), data);
-    if (item.reservation_id) await this.budget.resyncReservationPrice(tripId, item.reservation_id, writer.socketId);
+    const { reservation_id: booking } = item;
+    if (booking) await afterChange(() => this.budget.resyncReservationPrice(tripId, booking, writer.socketId));
     writer.events.emit('budget:created', { item });
     return item;
   }

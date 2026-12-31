@@ -1,5 +1,6 @@
 import { emitPluginEvent, pluginEventMeta } from '../../plugin-event-sink';
 import { User } from '../../types';
+import { answersFromNote } from '../common/changes-once';
 import { ProcessStoreSlot } from '../common/process-store-slot';
 
 import { WebSocketServer, WebSocket } from 'ws';
@@ -299,7 +300,20 @@ export function broadcast(
   // plugins — before the room check so it fires even with no connected viewers
   // and with no ws server at all, and skipping plugin:* re-broadcasts so a
   // plugin's own events can't loop back.
-  if (!eventType.startsWith('plugin:')) emitPluginEvent(tripId, eventType, pluginEventMeta(eventType, payload));
+  // A retry answered from its note holds the change as it was saved, and others
+  // may have edited or deleted it since. So plugins get its events without the
+  // old fields, and no app is sent them. After a restart every open app has read
+  // the trip again, all but what any reconnect leaves for the next opening (the
+  // drawn roads of a day). With the server still up the first request may have
+  // failed before it told them: their sockets are closed, as after a restore, and
+  // they connect again and read it.
+  const note = answersFromNote();
+  if (!eventType.startsWith('plugin:')) {
+    const meta = pluginEventMeta(eventType, payload);
+    if (note) delete meta?.snapshot;
+    emitPluginEvent(tripId, eventType, meta);
+  }
+  if (note?.restarted) return;
   const room = roomsSlot.get().members(tripId);
   if (!room || room.size === 0) return;
 
@@ -309,7 +323,8 @@ export function broadcast(
     if (ws.readyState !== 1) continue; // WebSocket.OPEN === 1
     if (excludeNum && socketId.get(ws) === excludeNum) continue;
     if (onlyUserId != null && socketUser.get(ws)?.id !== onlyUserId) continue;
-    ws.send(JSON.stringify({ type: eventType, tripId, ...payload }));
+    if (note) ws.close(1012, 'Read the trip again');
+    else ws.send(JSON.stringify({ type: eventType, tripId, ...payload }));
   }
 }
 

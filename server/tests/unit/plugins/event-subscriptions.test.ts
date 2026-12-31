@@ -5,6 +5,7 @@
  *   2. supervisor.deliverEvent only invokes plugins that are active, hold
  *      'events:subscribe', AND subscribed to the event (or '*').
  */
+import { runWithChange } from '../../../src/nest/common/changes-once';
 import { PluginSupervisor } from '../../../src/nest/plugins/supervisor/plugin-supervisor';
 import { broadcast } from '../../../src/nest/realtime/ws-state';
 import { setPluginEventSink } from '../../../src/plugin-event-sink';
@@ -121,5 +122,13 @@ describe('websocket broadcast → plugin event sink', () => {
         meta: { entity: 'reservation', entityId: 40, snapshot: { id: 40, title: 'Flight', status: 'confirmed' } },
       },
     ]);
+  });
+
+  it('leaves the snapshot out for a retry answered from its note, which is older than what may be there now', () => {
+    const seen: unknown[] = [];
+    setPluginEventSink((_tripId, _event, meta) => seen.push(meta));
+    const retry = { earlier: { result: 40 }, note: () => Promise.resolve() };
+    runWithChange(retry, () => broadcast(42, 'reservation:created', { reservation: { id: 40, title: 'Flight' } }));
+    expect(seen).toEqual([{ entity: 'reservation', entityId: 40 }]);
   });
 });

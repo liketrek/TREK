@@ -1,8 +1,11 @@
 import { IdempotencyKeys } from '../../db/entities/IdempotencyKeys.entity';
-import type {
-  IdempotencyKeysRepository,
-  IdempotencyResponseRow,
+import {
+  CHANGE_NOTED,
+  type IdempotencyKeysRepository,
+  type IdempotencyResponseRow,
+  type KeyedRequest,
 } from '../../db/repositories/IdempotencyKeys.repository';
+import { BOOT, changesOnce, runWithChange, type OneChange } from './changes-once';
 import { InjectRepository } from '@mikro-orm/nestjs';
 import { CallHandler, ExecutionContext, HttpException, Injectable, NestInterceptor } from '@nestjs/common';
 
@@ -24,6 +27,8 @@ import { finalize, mergeAll, switchMap } from 'rxjs/operators';
  *   - key longer than the cap -> 400 with the exact legacy message
  *   - (key, user, method, path) already stored -> replay the cached response
  *   - the same key still in flight -> wait for it, then replay its response
+ *   - its change saved but never answered (`@ChangesOnce()`) -> run the handler
+ *     again without the change, and capture that response
  *   - otherwise -> capture a successful JSON response under the key
  *
  * The in-flight step is the one thing the Express wrapper did not do. The row
@@ -63,6 +68,11 @@ const MAX_STORE_WAIT_MS = 30_000;
  */
 const inFlight = new Map<string, Promise<void>>();
 
+/** The change of a request to a `@ChangesOnce()` route, and the size of its note in the table, 0 without one. */
+type NotedChange = OneChange & { noted: number };
+
+const now = (): number => Math.floor(Date.now() / 1000);
+
 @Injectable()
 export class IdempotencyInterceptor implements NestInterceptor {
   constructor(@InjectRepository(IdempotencyKeys) private readonly idempotencyKeys: IdempotencyKeysRepository) {}
@@ -85,7 +95,9 @@ export class IdempotencyInterceptor implements NestInterceptor {
       throw new HttpException({ error: 'X-Idempotency-Key exceeds maximum length of 128 characters' }, 400);
     }
 
-    return this.claimOrWait(`${userId}|${req.method}|${req.path}|${key}`, key, userId, req, res, next);
+    const request: KeyedRequest = { key, user_id: userId, method: req.method, path: req.path };
+    const refused = changesOnce(context.getHandler());
+    return this.claimOrWait(`${userId}|${req.method}|${req.path}|${key}`, request, refused, res, next);
   }
 
   /**
@@ -96,9 +108,8 @@ export class IdempotencyInterceptor implements NestInterceptor {
    */
   private async claimOrWait(
     signature: string,
-    key: string,
-    userId: number,
-    req: Request,
+    request: KeyedRequest,
+    refused: ((result: unknown) => boolean) | undefined,
     res: Response,
     next: CallHandler,
   ): Promise<Observable<unknown>> {
@@ -109,7 +120,7 @@ export class IdempotencyInterceptor implements NestInterceptor {
       // What switchMap emits is itself an Observable and needs the extra
       // mergeAll to be flattened.
       return from(pending).pipe(
-        switchMap(() => this.claimOrWait(signature, key, userId, req, res, next)),
+        switchMap(() => this.claimOrWait(signature, request, refused, res, next)),
         mergeAll(),
       );
     }
@@ -123,18 +134,20 @@ export class IdempotencyInterceptor implements NestInterceptor {
     // Claiming here, synchronously, means the SECOND request always finds
     // the `pending` branch above instead.
     const release = this.claim(signature);
+    let change: NotedChange | null = null;
     try {
-      const existing = await this.lookup(key, userId, req);
-      if (existing) {
+      const existing = await this.lookup(request);
+      if (existing && existing.status_code !== CHANGE_NOTED) {
         release();
         return this.replay(existing, res);
       }
+      if (existing || refused) change = this.changeOf(request, existing, refused);
     } catch (err) {
       release();
       throw err;
     }
 
-    return this.execute(key, userId, req, res, next, release);
+    return this.execute(request, change, res, next, release);
   }
 
   /**
@@ -165,8 +178,59 @@ export class IdempotencyInterceptor implements NestInterceptor {
    * Scope the lookup by method + path as well as user, so the same key replayed
    * against a different endpoint can't return an unrelated cached body.
    */
-  private async lookup(key: string, userId: number, req: Request): Promise<IdempotencyResponseRow | null> {
-    return this.idempotencyKeys.findResponse(key, userId, req.method, req.path);
+  private async lookup({ key, user_id, method, path }: KeyedRequest): Promise<IdempotencyResponseRow | null> {
+    return this.idempotencyKeys.findResponse(key, user_id, method, path);
+  }
+
+  /**
+   * The change of this request: the one an earlier run noted, or one that still
+   * has to be made and noted.
+   *
+   * @txStandalone the note is written by the change's own transaction, which
+   * UnitOfWork.transactional opens, never by a caller of this.
+   */
+  private changeOf(
+    request: KeyedRequest,
+    earlier: IdempotencyResponseRow | null,
+    refused?: (result: unknown) => boolean,
+  ): NotedChange {
+    const change: NotedChange = {
+      noted: earlier?.response_body.length ?? 0,
+      ...(earlier ? { earlier: JSON.parse(earlier.response_body) as OneChange['earlier'] } : {}),
+      note: async (result) => {
+        if (refused?.(result)) return;
+        const response_body = JSON.stringify({ result, boot: BOOT });
+        await this.idempotencyKeys.noteChange({ ...request, response_body, created_at: now() });
+        change.noted = response_body.length;
+      },
+    };
+    return change;
+  }
+
+  /**
+   * What an answer writes under the key, or null when it writes nothing. A
+   * success is kept for the next retry, in the place of the note its change
+   * left. One too large to keep leaves that note, which is enough to answer
+   * from; a note of that size goes with it, unless a retry already needed it.
+   *
+   * A refusal or an error writes nothing. Where there is a note its change is
+   * saved whatever came after it (its tour was deleted before the retry), and
+   * without the note the next retry would make it again.
+   */
+  private record(
+    request: KeyedRequest,
+    change: NotedChange | null,
+    status_code: number,
+    body: unknown,
+  ): Promise<void> | null {
+    if (status_code < 200 || status_code >= 300) return null;
+    const response_body = JSON.stringify(body);
+    if (response_body.length > MAX_CACHED_BODY_BYTES) {
+      const tooLarge = change && !change.earlier && change.noted > MAX_CACHED_BODY_BYTES;
+      return tooLarge ? this.idempotencyKeys.dropNote(request) : null;
+    }
+    if (change?.noted) return this.idempotencyKeys.answerNoted(request, { status_code, response_body });
+    return this.idempotencyKeys.insertIfAbsent({ ...request, status_code, response_body, created_at: now() });
   }
 
   private replay(row: IdempotencyResponseRow, res: Response): Observable<unknown> {
@@ -175,55 +239,43 @@ export class IdempotencyInterceptor implements NestInterceptor {
   }
 
   private execute(
-    key: string,
-    userId: number,
-    req: Request,
+    request: KeyedRequest,
+    change: NotedChange | null,
     res: Response,
     next: CallHandler,
     release: () => void,
   ): Observable<unknown> {
     const originalJson = res.json.bind(res);
-    const idempotencyKeys = this.idempotencyKeys;
+    const record = (body: unknown) => this.record(request, change, res.statusCode, body);
     let storing = false;
 
     res.json = function (body: unknown): Response {
-      if (res.statusCode >= 200 && res.statusCode < 300) {
-        try {
-          const serialized = JSON.stringify(body);
-          if (serialized.length <= MAX_CACHED_BODY_BYTES) {
-            // Fire-and-forget, not awaited: `res.json` is Express's synchronous
-            // override contract (it must return `Response` for the caller to
-            // keep chaining), and the store write's own errors are already
-            // non-fatal (below) — same shape as the legacy synchronous
-            // `database.run` this replaces, just genuinely async underneath.
-            // The claim is held until the write settles, because on Postgres it
-            // outlasts the response and a retry may arrive before it is done.
-            // The timer frees the waiter of a write that never settles.
-            storing = true;
-            const giveUp = setTimeout(release, MAX_STORE_WAIT_MS);
-            giveUp.unref();
-            void idempotencyKeys
-              .insertIfAbsent({
-                key,
-                user_id: userId,
-                method: req.method,
-                path: req.path,
-                status_code: res.statusCode,
-                response_body: serialized,
-                created_at: Math.floor(Date.now() / 1000),
-              })
-              .catch(() => {
-                /* Non-fatal: if storage fails, the request still succeeds. */
-              })
-              .finally(() => {
-                clearTimeout(giveUp);
-                release();
-              });
-            return originalJson(body);
-          }
-        } catch {
-          // Non-fatal: if storage fails, the request still succeeds.
+      try {
+        const write = record(body);
+        if (write !== null) {
+          // Fire-and-forget, not awaited: `res.json` is Express's synchronous
+          // override contract (it must return `Response` for the caller to
+          // keep chaining), and the store write's own errors are already
+          // non-fatal (below) — same shape as the legacy synchronous
+          // `database.run` this replaces, just genuinely async underneath.
+          // The claim is held until the write settles, because on Postgres it
+          // outlasts the response and a retry may arrive before it is done.
+          // The timer frees the waiter of a write that never settles.
+          storing = true;
+          const giveUp = setTimeout(release, MAX_STORE_WAIT_MS);
+          giveUp.unref();
+          void write
+            .catch(() => {
+              /* Non-fatal: if storage fails, the request still succeeds. */
+            })
+            .finally(() => {
+              clearTimeout(giveUp);
+              release();
+            });
+          return originalJson(body);
         }
+      } catch {
+        // Non-fatal: if storage fails, the request still succeeds.
       }
       // Release here, not in finalize: this is the point the row exists, and a
       // waiter woken any earlier looks the key up, misses, and runs the handler
@@ -232,7 +284,8 @@ export class IdempotencyInterceptor implements NestInterceptor {
       return originalJson(body);
     };
 
-    return next.handle().pipe(
+    const answer = change ? runWithChange(change, () => next.handle()) : next.handle();
+    return answer.pipe(
       finalize(() => {
         // Backstop for a handler that never reaches res.json: it threw, or it
         // answered through @Res() with send/end. Deferred by a full tick because
